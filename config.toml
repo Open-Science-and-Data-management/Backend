@@ -42,3 +42,18 @@ chat = "deepseek/deepseek-v4.1-flash-1017"
 [notifications]                     # src/features/notifications/
 _appliesTo = ["src/features/notifications/"]
 # (ยังไม่มี tunable — SSE/polling ตาม ADR-0024, ไม่มี SMTP จริงใน v1)
+
+[rdm]                               # src/features/rdm/ — ADR-0032, SPEC-rdm-sync
+_appliesTo = ["src/features/rdm/"]
+enabled = true                      # false = enqueue อย่างเดียว worker ไม่ส่ง (เปิดทีหลังคิวค้างส่งเอง)
+mock = true                         # true = MockRdmClient ไม่ยิง network; false ต้องมี env RDM_TOKEN
+apiUrl = "https://api.rdm.nii.ac.jp/v2"   # OSF API v2 ของ instance — เปลี่ยนเป็นของปันสาร
+filesUrl = "https://files.rdm.nii.ac.jp/v1" # WaterButler ของ instance
+fileName = "dmp.json"               # ชื่อไฟล์ใน project — ส่งซ้ำเขียนทับไฟล์นี้
+pollSeconds = 30
+batchSize = 5
+maxAttempts = 6                     # ครบแล้ว → failed + แจ้งผู้เขียนแผน
+retryBaseSeconds = 60               # 1, 2, 4, 8, 16 นาที …
+retryMaxSeconds = 3600
+staleMinutes = 10                   # sending ค้างนานกว่านี้ = worker ตาย → claim ใหม่
+requestTimeoutMs = 20000

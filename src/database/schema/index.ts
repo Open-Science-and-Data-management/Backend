@@ -53,7 +53,10 @@ export const notificationTypeEnum = pgEnum("notification_type", [
   "proposal_superseded",
   "review_requested",
   "dmp_returned",
+  "rdm_sync_failed", // ADR-0032 — ส่งไป GakuNin RDM ไม่สำเร็จจนเลิก retry
 ]);
+// ADR-0032 — outbox ส่งแผนที่มีผลไป GakuNin RDM
+export const rdmSyncStatusEnum = pgEnum("rdm_sync_status", ["queued", "sending", "synced", "failed"]);
 export const threadEntryKindEnum = pgEnum("ai_thread_entry_kind", ["user", "event", "assistant"]);
 export const aiDecisionEnum = pgEnum("ai_decision", ["accepted", "rejected", "stale"]);
 export const cancelReasonEnum = pgEnum("cancel_reason", ["manual", "output_removed"]);
@@ -248,6 +251,33 @@ export const dmpVersions = pgTable(
     fieldChangeArrayCheck(t.droppedEdits, "dmp_versions_dropped_edits_field_changes"),
     // D4 — decision_approver: null หรือ object key ⊆ APPROVER_KEYS, value string ทั้งหมด
     check("dmp_versions_decision_approver_keys", sql`${t.decisionApprover} is null or (jsonb_typeof(${t.decisionApprover}) = 'object' and not jsonb_path_exists(${t.decisionApprover}, '$.keyvalue() ? (!(@.key == $ks) || @.value.type() != "string")', '{"ks":["user_id","name","position","mbox"]}', true))`),
+  ],
+);
+
+// ── rdm_syncs (ADR-0032) ───────────────────────────────────────────────────
+// outbox: หนึ่งแถวต่อแผน — upsert ใน tx เดียวกับ approve/finalize/minor-edits
+export const rdmSyncs = pgTable(
+  "rdm_syncs",
+  {
+    dmpId: uuid("dmp_id")
+      .primaryKey()
+      .references(() => dmps.dmpId, { onDelete: "cascade" }),
+    versionNumber: integer("version_number").notNull(), // version in force ที่ต้องส่ง
+    status: rdmSyncStatusEnum("status").notNull().default("queued"),
+    attempts: integer("attempts").notNull().default(0),
+    nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }).notNull().defaultNow(),
+    claimToken: uuid("claim_token"), // worker ที่ถืออยู่ — enqueue ใหม่ล้างทิ้ง กันผลรอบเก่าทับ
+    lastError: text("last_error"),
+    rdmNodeId: varchar("rdm_node_id", { length: 128 }), // project ใน RDM — ส่งครั้งต่อไปเขียนทับที่เดิม
+    rdmUrl: text("rdm_url"),
+    syncedVersion: integer("synced_version"),
+    syncedAt: timestamp("synced_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("rdm_syncs_due_idx").on(t.status, t.nextAttemptAt),
+    check("rdm_syncs_attempts_nonnegative", sql`${t.attempts} >= 0`),
   ],
 );
 

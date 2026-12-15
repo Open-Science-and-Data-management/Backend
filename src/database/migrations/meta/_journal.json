@@ -78,6 +78,13 @@
       "when": 1794467551811,
       "tag": "0011_gray_forge",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797322244885,
+      "tag": "0012_rdm_syncs",
+      "breakpoints": true
     }
   ]
 }

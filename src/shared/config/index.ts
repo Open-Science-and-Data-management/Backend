@@ -34,6 +34,23 @@ const configSchema = z.object({
   }),
   ai: z.object({ mock: z.boolean().default(false), models: z.record(z.string()) }),
   notifications: z.object({}),
+  // ADR-0032 — ส่งแผนที่มีผลไป GakuNin RDM; ไม่มี section = ค่า default (mock, worker เปิด)
+  rdm: z
+    .object({
+      enabled: z.boolean().default(true), // false = enqueue อย่างเดียว ไม่ส่ง
+      mock: z.boolean().default(true), // true = MockRdmClient ไม่ยิง network
+      apiUrl: z.string().url().default("https://api.rdm.nii.ac.jp/v2"),
+      filesUrl: z.string().url().default("https://files.rdm.nii.ac.jp/v1"),
+      fileName: z.string().min(1).default("dmp.json"),
+      pollSeconds: z.number().positive().default(30),
+      batchSize: z.number().int().positive().default(5),
+      maxAttempts: z.number().int().positive().default(6),
+      retryBaseSeconds: z.number().positive().default(60),
+      retryMaxSeconds: z.number().positive().default(3600),
+      staleMinutes: z.number().positive().default(10),
+      requestTimeoutMs: z.number().int().positive().default(20_000),
+    })
+    .default({}),
 });
 
 export type Config = z.infer<typeof configSchema>;

@@ -7,7 +7,7 @@ import { diffDraft, type FieldChange } from "@/shared/domain-engine/diff-draft.j
 import { classify } from "@/shared/domain-engine/classify.js";
 import { foldMinor } from "@/shared/domain-engine/fold-minor.js";
 import type { DmpDraftInput } from "@/shared/contracts/dmp.js";
-import { dmpVersions, dmps, notifications, projects, tasks, users } from "@/database/schema/index.js";
+import { dmpVersions, dmps, notifications, projects, rdmSyncs, tasks, users } from "@/database/schema/index.js";
 import type * as schema from "@/database/schema/index.js";
 
 export type Db = NodePgDatabase<typeof schema>;
@@ -16,6 +16,22 @@ export type VersionRow = typeof dmpVersions.$inferSelect;
 export type AuthorRow = typeof users.$inferSelect;
 
 export type DmpWithAuthor = { dmp: DmpRow; author: AuthorRow };
+type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+
+/**
+ * outbox ไป GakuNin RDM (ADR-0032) — เรียกใน tx เดียวกับที่ทำให้ version in force เปลี่ยน
+ * แถวเดียวต่อแผน: enqueue ซ้ำ = ส่งเวอร์ชันล่าสุดครั้งเดียว, ล้าง claim_token กันผลรอบเก่าทับ
+ */
+export async function enqueueRdmSync(tx: Tx | Db, dmpId: string, versionNumber: number): Promise<void> {
+  const now = new Date();
+  await tx
+    .insert(rdmSyncs)
+    .values({ dmpId, versionNumber, status: "queued", attempts: 0, nextAttemptAt: now, updatedAt: now })
+    .onConflictDoUpdate({
+      target: rdmSyncs.dmpId,
+      set: { versionNumber, status: "queued", attempts: 0, nextAttemptAt: now, claimToken: null, lastError: null, updatedAt: now },
+    });
+}
 
 export function findById(db: Db, dmpId: string): Promise<DmpWithAuthor[]> {
   return db
@@ -259,6 +275,7 @@ export async function finalizeTx(
         .returning()
     ).at(0);
     if (dmp === undefined) throw new Error("dmp disappeared during finalize");
+    await enqueueRdmSync(tx, input.dmpId, number);
     await tx.insert(notifications).values({
       userId: input.notification.userId,
       type: "dmp_finalized",
@@ -406,6 +423,7 @@ export async function approveTx(
         .returning()
     ).at(0);
     if (updated === undefined) throw new Error("dmp update failed during approve");
+    await enqueueRdmSync(tx, input.dmpId, input.number);
 
     const notes: (typeof notifications.$inferInsert)[] = [
       {
@@ -607,6 +625,8 @@ export async function minorEditsTx(
       .returning();
     const version = updated.at(0);
     if (version === undefined) throw new Error("minor edits update failed");
+    // snapshot ของ version in force เปลี่ยน → ส่งให้ RDM ใหม่
+    await enqueueRdmSync(tx, input.dmpId, input.activeVersion);
     return version;
   });
 }
