@@ -51,14 +51,7 @@ export async function consumeRefreshToken(db: Db, token: string): Promise<
   if (row === undefined || row.expiresAt.getTime() < Date.now()) return { kind: "invalid" };
   if (row.revokedAt !== null) return { kind: "reuse", row };
   // leaf = ยังไม่ถูก replace; ถ้าถูก replace แล้วแต่ revokedAt ยัง null (หายาก) ก็ถือ reuse
-  const replacementExists = (
-    await db
-      .select({ id: refreshTokens.tokenId })
-      .from(refreshTokens)
-      .where(and(eq(refreshTokens.familyId, row.familyId), eq(refreshTokens.replacedBy, row.tokenId)))
-      .limit(1)
-  ).at(0);
-  if (replacementExists !== undefined) return { kind: "reuse", row };
+  if (row.replacedBy !== null) return { kind: "reuse", row };
   return { kind: "active", row };
 }
 

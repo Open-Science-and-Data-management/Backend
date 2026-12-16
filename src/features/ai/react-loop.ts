@@ -134,12 +134,26 @@ function toReport(u: { promptTokens: number; completionTokens: number; totalToke
   };
 }
 
+// LOCAL PATCH (frontend dev, 2026-12-14): prompts (e.g. analyze_proposal) ask for summary
+// text *before* the JSON, so the whole answer isn't valid JSON. Accept a JSON object that
+// ends the answer (optionally inside a ```json fence); text-only answers stay non-proposals.
 function parseProposal(content: string | null): unknown {
   if (content === null) return undefined;
-  try {
-    const parsed = JSON.parse(content) as unknown;
-    return parsed !== null && typeof parsed === "object" ? parsed : undefined;
-  } catch {
-    return undefined;
+  const asObject = (text: string): unknown => {
+    try {
+      const parsed = JSON.parse(text) as unknown;
+      return parsed !== null && typeof parsed === "object" ? parsed : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+  const whole = asObject(content);
+  if (whole !== undefined) return whole;
+  const trimmed = content.trim().replace(/```\s*$/, "").trimEnd();
+  if (!trimmed.endsWith("}")) return undefined;
+  for (let i = trimmed.indexOf("{"); i !== -1; i = trimmed.indexOf("{", i + 1)) {
+    const candidate = asObject(trimmed.slice(i));
+    if (candidate !== undefined) return candidate;
   }
+  return undefined;
 }

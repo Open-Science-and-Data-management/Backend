@@ -115,8 +115,8 @@ export class TransformersEmbedding implements Embedding {
 
   private async run(texts: string[]): Promise<number[][]> {
     this.session ??= loadSession(this.cudaActive ? "cuda" : "cpu");
-    const session = await this.session;
     try {
+      const session = await this.session;
       const out: number[][] = [];
       for (let i = 0; i < texts.length; i += BATCH_SIZE) {
         out.push(...(await this.embedBatch(session, texts.slice(i, i + BATCH_SIZE))));
