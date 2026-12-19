@@ -465,7 +465,14 @@ curl http://localhost:3000/dmps/019a2c7e-9d4b-7e6f-a3c1-8b2d5e9f0a47/draft/resto
 
 $\color{green}{\textsf{POST}}$ /dmps/:dmpId/archive
 
-เก็บแผนไว้นอกรายการปกติ (ตั้ง `archived_at`) — ระบบไม่มีการลบแผน (preservation) แผนที่มี version ใช้บังคับอยู่ archive ไม่ได้ เพราะ tasks/evidence เป็นหลักฐานการทำงาน
+เก็บแผนไว้นอกรายการปกติ (ตั้ง `archived_at`) — ระบบไม่มีการลบแผน (preservation) archive ได้เฉพาะแผนที่ไม่ได้อยู่ใน workflow:
+
+- แผนร่าง (ไม่เคยส่ง หรือคณะกรรมการส่งกลับมาเป็นร่างแล้ว) — archive ได้
+- แผนที่รอคณะกรรมการตัดสิน (`status: pending`) — 409 `plan_pending_review` การ archive เป็นการจัดเก็บของผู้เขียน ต้องไม่ทำให้การตัดสินของคณะกรรมการค้าง (ถ้าต้องการถอนแผนที่ส่งไปแล้ว ควรเป็น action แยก)
+- แผนที่มี version ใช้บังคับอยู่ — 409 `plan_in_force` เพราะ tasks/evidence เป็นหลักฐานการทำงาน
+- แผนที่ archive อยู่แล้ว — ไม่เปลี่ยนแปลง (`archived_at` คงเดิม)
+
+เงื่อนไขเหล่านี้ตรวจในคำสั่ง UPDATE ที่เขียน `archived_at` เอง archive ที่มาพร้อมกับ submit, revision หรือการตัดสินของคณะกรรมการ จึงได้ผลตามลำดับที่ transaction commit จริง ไม่มีทางได้แผนที่ทั้ง archive และรอตัดสินหรือใช้บังคับ
 
 แผนที่ archive แล้วอ่านได้ตามปกติ แต่ไม่รับการเขียนใดๆ จนกว่าจะ unarchive: บันทึก draft, discard, restore, submit, finalize, minor edits, revision, การตัดสินของคณะกรรมการ และ AI run/redraft/adopt ลงแผนนั้น จะได้ 409 `plan_archived` (การอ่าน แก้ entry และล้าง AI thread ยังทำได้) backend ตรวจที่ตัวคำสั่งเขียนเอง (เงื่อนไข `archived_at is null` ใน UPDATE หรือล็อกแถวแผนใน transaction) ไม่ใช่แค่ตรวจก่อนเขียน การ archive ที่มาพร้อมกับการเขียนจึงไม่มีทางทำให้การเขียนลงแผนที่ archive แล้ว และแผนที่เพิ่งมีผลบังคับระหว่างนั้นจะ archive ไม่ได้ (409 `plan_in_force`) ถ้า AI redraft เสร็จหลังแผนถูก archive จะจบ stream ด้วย error event `plan_archived` และไม่เขียน draft
 
@@ -498,6 +505,7 @@ $\color{green}{\textsf{POST}}$ /dmps/:dmpId/archive
 | 403    | `not_a_researcher` — ผู้เรียกไม่ใช่ researcher           |
 | 404    | `dmp_not_found` — ไม่พบแผน หรือไม่ใช่เจ้าของแผน          |
 | 409    | `plan_in_force` — แผนมี version ใช้บังคับอยู่ archive ไม่ได้ |
+| 409    | `plan_pending_review` — แผนรอคณะกรรมการตัดสินอยู่ archive ไม่ได้ |
 
 ---
 
@@ -602,7 +610,7 @@ curl http://localhost:3000/dmps/019a2c7e-9d4b-7e6f-a3c1-8b2d5e9f0a47/versions/1/
 | 403    | `permission_denied` — admin; `plan_not_reviewable` — แผน independent            |
 | 404    | `dmp_not_found` — ไม่พบแผน; researcher จะเห็น 404 เสมอ                           |
 | 409    | `version_not_pending` — version นั้นถูกตัดสินไปแล้ว                             |
-| 409    | `plan_archived` — ผู้เขียนเก็บแผนถาวรไว้ระหว่างรอ ตัดสินไม่ได้จนกว่าจะ unarchive |
+| 409    | `plan_archived` — แผนถูก archive ไว้ระหว่างรอ (ข้อมูลจากก่อนมีกฎ `plan_pending_review`) ตัดสินไม่ได้จนกว่าจะ unarchive |
 
 ---
 
@@ -670,7 +678,7 @@ curl http://localhost:3000/dmps/019a2c7e-9d4b-7e6f-a3c1-8b2d5e9f0a47/versions/1/
 | 403    | `permission_denied` — admin; `plan_not_reviewable` — แผน independent                |
 | 404    | `dmp_not_found` — ไม่พบแผน; researcher จะเห็น 404 เสมอ                              |
 | 409    | `version_not_pending` — version นั้นถูกตัดสินไปแล้ว                                 |
-| 409    | `plan_archived` — ผู้เขียนเก็บแผนถาวรไว้ระหว่างรอ ตัดสินไม่ได้จนกว่าจะ unarchive |
+| 409    | `plan_archived` — แผนถูก archive ไว้ระหว่างรอ (ข้อมูลจากก่อนมีกฎ `plan_pending_review`) ตัดสินไม่ได้จนกว่าจะ unarchive |
 
 ---
 
