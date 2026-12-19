@@ -1,7 +1,7 @@
 // ai.service — use cases: scope resolve, quota pre-flight + reconcile, idempotency replay, thread persist
 // SSE ผ่าน sink callback จาก controller — service ไม่แตะ HTTP (ADR-0018, ADR-0023)
 import { Inject, Injectable } from "@nestjs/common";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { DRAFT_KEYS, dmps, projects } from "@/database/schema/index.js";
 import { DB } from "@/database/database.module.js";
@@ -246,7 +246,9 @@ export class AiService {
                 : null; // ไม่มี title ใช้ได้ → คง title เดิมของแผน (เคย fallback "" แล้วลบชื่อแผนทิ้ง)
             await this.db.update(dmps).set({
               draft: analyzedDraft,
-              draftRevision: 1,
+              // Forward, never back to 1: the editor tells a newer draft
+              // from an older one by revision (audit F20/B5).
+              draftRevision: sql`${dmps.draftRevision} + 1`,
               updatedAt: new Date(),
               ...(title !== null ? { title } : {}),
             }).where(eq(dmps.dmpId, targetId));

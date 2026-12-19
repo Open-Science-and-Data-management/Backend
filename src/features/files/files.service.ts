@@ -32,6 +32,16 @@ function cosine(a: number[], b: number[]): number {
   return dot / Math.sqrt(na * nb);
 }
 
+/**
+ * The uploader closed the connection (audit F9). Checked between the costly
+ * steps — VLM captions, embeddings, the write — so a cancelled upload stops
+ * spending quota and is never stored. A step already running finishes; once
+ * the row is written the upload stands.
+ */
+const stopIfCancelled = (signal: AbortSignal | undefined) => {
+  if (signal?.aborted) throw new ApiError(499, "upload_cancelled", "The upload was cancelled");
+};
+
 const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const PURPOSES = ["proposal", "task_deliverable", "evidence"] as const;
 
@@ -51,6 +61,7 @@ export class FilesService {
     projectId: string,
     file: { buffer: Buffer; size: number; mimetype: string; originalname: string } | undefined,
     purpose: string | undefined,
+    signal?: AbortSignal,
   ): Promise<FileResponse & { form_parsed: boolean }> {
     await this.projectsService.assertVisible(claims, projectId);
     if (!purpose || !PURPOSES.includes(purpose as (typeof PURPOSES)[number])) {
@@ -68,6 +79,7 @@ export class FilesService {
     }
     const fileType = file.mimetype === DOCX_MIME ? "docx" : file.mimetype === "application/pdf" ? "pdf" : "other";
     // parse → chunk → embed ก่อนเขียนทุกอย่าง — พังตรงไหน → 422 ไม่ทิ้งข้อมูลครึ่ง ๆ
+    stopIfCancelled(signal);
     let extractedText: string | null = null;
     let formParsed = false;
     let buildChunks: (fileId: string) => repo.ChunkInsert[] = () => [];
@@ -87,8 +99,9 @@ export class FilesService {
             const raw = await parseDocxForm(file.buffer);
             const result = extractFields(raw);
             if (result.fields.length > 0 && result.misses.length <= result.fields.length) {
-              await this.captionImages(claims, file.buffer, raw, result.fields);
+              await this.captionImages(claims, file.buffer, raw, result.fields, signal);
               const chunks = fieldsToChunks(result.fields, chunkConfig);
+              stopIfCancelled(signal);
               const vectors = await this.embedding.embedPassages(chunks.map((c) => c.content));
               buildChunks = (fileId) =>
                 chunks.map((c, i) => ({
@@ -104,13 +117,16 @@ export class FilesService {
             } else {
               console.warn(`files: FF2569 schema match failed (${String(result.misses.length)} misses) — fallback generic`);
             }
-          } catch {
+          } catch (error) {
+            // ยกเลิกไม่ใช่ parse พัง — ห้ามตกไป generic path แล้ว embed ต่อ
+            if (error instanceof ApiError && error.code === "upload_cancelled") throw error;
             console.warn("files: form fast path parse failed — fallback generic");
           }
         }
         if (!formParsed) {
           const blocks = await parseDocxBlocks(file.buffer);
           const chunks = blocksToChunks(blocks, chunkConfig);
+          stopIfCancelled(signal);
           const vectors = await this.embedding.embedPassages(chunks.map((c) => c.content));
           buildChunks = (fileId) =>
             chunks.map((c, i) => ({
@@ -127,6 +143,7 @@ export class FilesService {
         throw new ApiError(422, "file_unparseable", "The .docx file could not be read");
       }
     }
+    stopIfCancelled(signal);
     const row = await repo.insertWithChunks(
       this.db,
       {
@@ -155,10 +172,13 @@ export class FilesService {
     buffer: Buffer,
     doc: RawFormDocument,
     fields: ExtractedField[],
+    signal?: AbortSignal,
   ): Promise<void> {
     const model = config().files.rag.vlmModel;
     if (model === "") return;
     for (const f of fields) {
+      // ทุกรูปคือ VLM call ที่ตัดโควตา — ผู้ใช้ยกเลิกแล้วไม่ยิงต่อ
+      stopIfCancelled(signal);
       if (f.type !== "image" || f.imageRid === null || !(f.imageRid in doc.rels)) continue;
       try {
         const dataUri = await readDocxImage(buffer, doc.rels[f.imageRid]);

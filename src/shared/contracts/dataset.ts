@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { webUrlSchema } from "./web-url.js";
 import { DataAccess, DatasetStatus, DomainKeyEnum, YesNoUnknown } from "./enums.js";
 import { distributionSchema } from "./distribution.js";
 import { validateDomainMetadata } from "@shared/domain-profiles/domain-profiles.js";
@@ -58,7 +59,7 @@ export const datasetSchema = z.discriminatedUnion("type", [
   }),
   datasetBase.extend({
     type: z.literal("software"),
-    repository_url: z.string().url().or(z.literal("")).optional(),
+    repository_url: webUrlSchema.optional(),
     software_version: z.string().optional(),
   }),
   datasetBase.extend({ type: z.literal("publication") }),

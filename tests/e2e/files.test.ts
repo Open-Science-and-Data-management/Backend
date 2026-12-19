@@ -1,5 +1,5 @@
 // e2e flow #18 — file lifecycle: upload limits, download, supersede, archive, 409 file_in_use
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { eq, inArray, sql } from "drizzle-orm";
@@ -58,39 +58,69 @@ describe.skipIf(!dbReady)("files e2e — flow #18", () => {
     await app.init();
     await cleanup();
 
-    const signUp = async (body: { username: string }) => {
-      await request(app.getHttpServer()).post("/users").send(body);
-      const signIn = await request(app.getHttpServer())
-        .post("/auth/sessions")
-        .send({ username: body.username, password: "passw0rd8" });
-      return signIn.body.access_token as string;
-    };
-    token = await signUp(USER);
-    otherToken = await signUp(OTHER);
+    for (const body of [USER, OTHER]) {
+      const signUp = await request(app.getHttpServer()).post("/users").send(body);
+      expect(signUp.status).toBe(201);
+    }
+    token = await issueTestAccessToken(USER.username);
 
     const created = await request(app.getHttpServer())
       .post("/projects")
       .set("Authorization", `Bearer ${token}`)
       .send({ project_name: "File Test Project" });
+    expect(created.status).toBe(201);
     projectId = created.body.project_id;
     expect(projectId).toBeTruthy();
   });
 
-  afterAll(async () => {
-    await cleanup();
-    await app?.close();
-    await pool.end();
+  // Access tokens live 15 minutes (config.toml) and one upload can take longer
+  // than that on a CPU-only machine (local embeddings + captions). Every test
+  // signs in afresh, so none depends on how long the tests before it took;
+  // a test with more than one slow request signs in again in between.
+  beforeEach(async () => {
+    token = await issueTestAccessToken(USER.username);
+    otherToken = await issueTestAccessToken(OTHER.username);
   });
+
+  afterAll(async () => {
+    // The app first, so no request still in flight writes after cleanup.
+    // Cleanup runs even when tests or setup failed, and its own failure is
+    // reported apart from theirs.
+    try {
+      await app?.close();
+      await cleanup();
+    } catch (error) {
+      console.error("files e2e cleanup failed:", error);
+      throw error;
+    } finally {
+      await pool.end();
+    }
+  });
+
+  /** Signs in and returns a new access token. Refresh tokens go with the user at cleanup. */
+  async function issueTestAccessToken(username: string): Promise<string> {
+    const response = await request(app.getHttpServer())
+      .post("/auth/sessions")
+      .send({ username, password: "passw0rd8" });
+    expect(response.status).toBe(201);
+    expect(response.body.access_token).toBeTruthy();
+    return response.body.access_token as string;
+  }
 
   async function cleanup() {
     const ids = (await db.select({ userId: users.userId }).from(users).where(inArray(users.username, usernames))).map((r) => r.userId);
     if (ids.length === 0) return;
     const projectIds = (await db.select({ id: projects.projectId }).from(projects).where(inArray(projects.createdBy, ids))).map((r) => r.id);
+    // Children before parents: plans (and their tasks), then file records
+    // (chunks cascade) — by project, and anything these users uploaded
+    // elsewhere, e.g. a slow upload that landed after a crashed run — then
+    // projects, then the users (sessions cascade).
     if (projectIds.length > 0) {
       await db.delete(dmps).where(inArray(dmps.projectId, projectIds));
       await db.delete(fileRecords).where(inArray(fileRecords.projectId, projectIds));
-      await db.delete(projects).where(inArray(projects.projectId, projectIds));
     }
+    await db.delete(fileRecords).where(inArray(fileRecords.uploadedBy, ids));
+    if (projectIds.length > 0) await db.delete(projects).where(inArray(projects.projectId, projectIds));
     await db.delete(credentials).where(inArray(credentials.username, usernames));
     await db.delete(users).where(inArray(users.userId, ids));
   }
@@ -144,6 +174,7 @@ describe.skipIf(!dbReady)("files e2e — flow #18", () => {
     const project = await request(app.getHttpServer())
       .get(`/projects/${projectId}`)
       .set("Authorization", `Bearer ${token}`);
+    expect(project.status).toBe(200);
     expect(project.body.proposal_file_id).toBe(proposalId);
     expect(project.body.file_count).toBe(1);
   });
@@ -163,6 +194,9 @@ describe.skipIf(!dbReady)("files e2e — flow #18", () => {
       .set("Authorization", `Bearer ${otherToken}`);
     expect(stranger.status).toBe(404);
 
+    // อัปโหลดด้านบน + ด้านล่างช้าบน CPU — sign in ใหม่ก่อน upload ถัดไป
+    token = await issueTestAccessToken(USER.username);
+
     // อัปโหลด proposal ใหม่ — ตัวเกิน superseded
     const v2 = await request(app.getHttpServer())
       .post(`/projects/${projectId}/files`)
@@ -179,6 +213,7 @@ describe.skipIf(!dbReady)("files e2e — flow #18", () => {
     expect(list.body.object).toBe("list");
     expect(list.body.total_count).toBe(2);
     const old = list.body.data.find((f: { file_id: string }) => f.file_id === proposalId);
+    expect(old).toBeDefined();
     expect(old.superseded_at).toBeTruthy();
     expect(list.body.data[0].file_id).not.toBe(proposalId); // current มาก่อน superseded
 
@@ -257,8 +292,12 @@ describe.skipIf(!dbReady)("files e2e — flow #18", () => {
     expect(imgChunk?.content).toContain("Input–Process–Output"); // text อธิบายของ framework_description ใน chunk เดียวกัน
 
     // usage ของ caption นับโควตาผู้อัปโหลด (ADR-0023) — mock usage คงที่ ceil(50 + (100-20) + 20×0.1) = 132/รูป
-    const [quota] = await db.select({ used: users.aiTokenUsed }).from(users).where(eq(users.username, USER.username));
-    expect(quota.used).toBe(132);
+    const quotaRows = await db.select({ used: users.aiTokenUsed }).from(users).where(eq(users.username, USER.username));
+    expect(quotaRows).toHaveLength(1);
+    expect(quotaRows[0].used).toBe(132);
+
+    // อัปโหลดแรกบน CPU อาจนานกว่าอายุ access token — sign in ใหม่ก่อน request ถัดไป
+    token = await issueTestAccessToken(USER.username);
 
     // docx ธรรมดา → fallback generic เดิม + flag false + chunks ไม่มี meta (regression)
     const plain = await request(app.getHttpServer())
@@ -275,10 +314,14 @@ describe.skipIf(!dbReady)("files e2e — flow #18", () => {
   });
 
   it("archive + delete + 409 file_in_use", async () => {
-    const v2FileId = ((await request(app.getHttpServer())
+    const files = await request(app.getHttpServer())
       .get("/files")
       .query({ project_id: projectId })
-      .set("Authorization", `Bearer ${token}`)).body.data[0].file_id) as string;
+      .set("Authorization", `Bearer ${token}`);
+    expect(files.status).toBe(200);
+    expect(files.body.data).toBeDefined();
+    expect(files.body.data.length).toBeGreaterThan(0);
+    const v2FileId = files.body.data[0].file_id as string;
 
     // ลบธรรมดาได้ (ยังไม่เป็น evidence)
     const del = await request(app.getHttpServer())
@@ -298,7 +341,9 @@ describe.skipIf(!dbReady)("files e2e — flow #18", () => {
     await db.execute(sql`
       insert into dmps (project_id, title, draft, created_by)
       select ${projectId}, 'DMP', '{}'::jsonb, created_by from projects where project_id = ${projectId}`);
-    const dmpId = (await db.execute(sql`select dmp_id from dmps where project_id = ${projectId}`)).rows[0].dmp_id as string;
+    const dmpRows = (await db.execute(sql`select dmp_id from dmps where project_id = ${projectId}`)).rows;
+    expect(dmpRows).toHaveLength(1);
+    const dmpId = dmpRows[0].dmp_id as string;
     await db.execute(sql`
       insert into tasks (dmp_id, title, lifecycle_stage, evidence_type, evidence_ref)
       values (${dmpId}, 'T', 'collect', 'file', ${proposalId})`);

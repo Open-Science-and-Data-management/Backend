@@ -20,8 +20,14 @@ export class FilesController {
     @Param("projectId") projectId: string,
     @UploadedFile() file: { buffer: Buffer; size: number; mimetype: string; originalname: string } | undefined,
     @Body("purpose") purpose: string | undefined,
+    @Res({ passthrough: true }) res: Response,
   ) {
-    return this.files.upload(user, projectId, file, purpose);
+    // browser ยกเลิก (ปิดหน้า/กด Cancel) → connection ปิดก่อนตอบ → service หยุดที่ checkpoint ถัดไป (audit F9)
+    const cancelled = new AbortController();
+    res.on("close", () => {
+      if (!res.writableEnded) cancelled.abort();
+    });
+    return this.files.upload(user, projectId, file, purpose, cancelled.signal);
   }
 
   @Get("files")

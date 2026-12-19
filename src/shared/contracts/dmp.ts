@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { webUrlSchema } from "./web-url.js";
 import { contributorSchema } from "./contributor.js";
 import { costSchema } from "./cost.js";
 import { datasetSchema } from "./dataset.js";
@@ -22,7 +23,7 @@ export const dmpSchema = z.object({
   // ethical & legal (DMP-level)
   ethical_issues_exist: z.boolean(),
   ethical_issues_description: z.string().optional(),
-  ethical_issues_report: z.string().url().or(z.literal("")).optional(),
+  ethical_issues_report: webUrlSchema.optional(),
   indigenous_considerations: z.string().optional(),
   // people & cost
   contributor: z.array(contributorSchema).min(1, "ต้องมีผู้ร่วมอย่างน้อย 1"),

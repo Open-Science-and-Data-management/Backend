@@ -1,5 +1,6 @@
 export * from "./enums.js";
 export * from "./identifier.js";
+export * from "./web-url.js";
 export * from "./contributor.js";
 export * from "./cost.js";
 export * from "./distribution.js";

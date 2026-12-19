@@ -113,7 +113,16 @@ describe.skipIf(!dbReady)("auth e2e — flows #1 & #15", () => {
     expect(retry.status).toBe(200);
     expect(retry.body.username).toBe("e2e-aran");
 
-    // reuse ของ refresh token เดิม → revoke ทั้ง family
+    // อีกแท็บส่ง cookie เดิมมาทันทีหลัง rotate (ก่อน Set-Cookie ใหม่ลง) → superseded ไม่ใช่ reuse (audit F3)
+    const otherTab = await request(app.getHttpServer())
+      .post("/auth/refresh")
+      .set("Cookie", signIn.headers["set-cookie"]);
+    expect(otherTab.status).toBe(401);
+    expect(otherTab.body.error.code).toBe("refresh_token_superseded");
+    expect((await db.select().from(refreshTokens).where(sql`revoked_at is null`)).length).toBeGreaterThan(0);
+
+    // พ้น grace แล้วยังส่ง token เดิม → reuse → revoke ทั้ง family
+    await db.execute(sql`update refresh_tokens set revoked_at = now() - interval '1 hour' where revoked_at is not null`);
     const reuse = await request(app.getHttpServer())
       .post("/auth/refresh")
       .set("Cookie", signIn.headers["set-cookie"]);
