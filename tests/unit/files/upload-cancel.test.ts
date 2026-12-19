@@ -17,18 +17,18 @@ beforeAll(async () => {
 });
 
 const service = (embed: () => Promise<number[][]>) => {
-  const storage = { put: vi.fn(async () => "path"), get: vi.fn(), delete: vi.fn() };
+  const storage = { put: vi.fn(() => Promise.resolve("path")), get: vi.fn(), delete: vi.fn() };
   const embedding = { model: "test", embedPassages: vi.fn(embed), embedQuery: vi.fn() };
   const ai = { complete: vi.fn() };
-  const projects = { assertVisible: vi.fn(async () => undefined) };
+  const projects = { assertVisible: vi.fn(() => Promise.resolve()) };
   const db = { transaction: vi.fn(), insert: vi.fn(), update: vi.fn(), select: vi.fn() };
-  const files = new FilesService(db as never, storage as never, embedding as never, ai as never, projects as never);
+  const files = new FilesService(db as never, storage, embedding as never, ai, projects as never);
   return { files, storage, embedding, db };
 };
 
 describe("upload cancelled by the browser (F9)", () => {
   it("does nothing costly when the connection is already gone", async () => {
-    const { files, storage, embedding } = service(async () => []);
+    const { files, storage, embedding } = service(() => Promise.resolve([]));
     const gone = new AbortController();
     gone.abort();
     await expect(files.upload(claims, "p-1", proposal(), "proposal", gone.signal)).rejects.toMatchObject({
@@ -40,9 +40,9 @@ describe("upload cancelled by the browser (F9)", () => {
 
   it("stops before storing when the browser leaves during embedding", async () => {
     const leaving = new AbortController();
-    const { files, storage, db } = service(async () => {
+    const { files, storage, db } = service(() => {
       leaving.abort(); // ผู้ใช้ปิดหน้าระหว่าง embed
-      return [];
+      return Promise.resolve([]);
     });
     await expect(files.upload(claims, "p-1", proposal(), "proposal", leaving.signal)).rejects.toMatchObject({
       code: "upload_cancelled",

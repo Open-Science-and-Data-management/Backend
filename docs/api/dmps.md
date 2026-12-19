@@ -357,6 +357,7 @@ curl http://localhost:3000/dmps/019a2c7e-9d4b-7e6f-a3c1-8b2d5e9f0a47/draft \
 | 403    | `not_a_researcher` — ผู้เรียกไม่ใช่ researcher                                              |
 | 404    | `dmp_not_found` — ไม่พบแผน หรือไม่ใช่เจ้าของแผน                                             |
 | 409    | `draft_conflict` — `draft_revision` ไม่ตรง พร้อม draft ล่าสุดให้ rebase                     |
+| 409    | `plan_archived` — แผนถูก archive อยู่ ต้อง unarchive ก่อนจึงจะแก้ได้ |
 
 ---
 
@@ -396,6 +397,7 @@ $\color{green}{\textsf{POST}}$ /dmps/:dmpId/draft/discard
 | 403    | `not_a_researcher` — ผู้เรียกไม่ใช่ researcher               |
 | 404    | `dmp_not_found` — ไม่พบแผน หรือไม่ใช่เจ้าของแผน              |
 | 409    | `never_submitted` — แผนไม่มี version ให้กลับไป (archive แทน) |
+| 409    | `plan_archived` — แผนถูก archive อยู่ ต้อง unarchive ก่อนจึงจะแก้ได้ |
 
 ---
 
@@ -455,6 +457,7 @@ curl http://localhost:3000/dmps/019a2c7e-9d4b-7e6f-a3c1-8b2d5e9f0a47/draft/resto
 | 404    | `version_not_found` — ไม่มี version ตามเลขที่ระบุ               |
 | 409    | `draft_conflict` — `draft_revision` ไม่ตรง                      |
 | 409    | `version_pending` — version นั้นยังรอการตัดสิน                  |
+| 409    | `plan_archived` — แผนถูก archive อยู่ ต้อง unarchive ก่อนจึงจะแก้ได้ |
 
 ---
 
@@ -463,6 +466,8 @@ curl http://localhost:3000/dmps/019a2c7e-9d4b-7e6f-a3c1-8b2d5e9f0a47/draft/resto
 $\color{green}{\textsf{POST}}$ /dmps/:dmpId/archive
 
 เก็บแผนไว้นอกรายการปกติ (ตั้ง `archived_at`) — ระบบไม่มีการลบแผน (preservation) แผนที่มี version ใช้บังคับอยู่ archive ไม่ได้ เพราะ tasks/evidence เป็นหลักฐานการทำงาน
+
+แผนที่ archive แล้วอ่านได้ตามปกติ แต่ไม่รับการเขียนใดๆ จนกว่าจะ unarchive: บันทึก draft, discard, restore, submit, finalize, minor edits, revision, การตัดสินของคณะกรรมการ และ AI run/redraft/adopt ลงแผนนั้น จะได้ 409 `plan_archived` (การอ่าน แก้ entry และล้าง AI thread ยังทำได้) backend ตรวจที่ตัวคำสั่งเขียนเอง (เงื่อนไข `archived_at is null` ใน UPDATE หรือล็อกแถวแผนใน transaction) ไม่ใช่แค่ตรวจก่อนเขียน การ archive ที่มาพร้อมกับการเขียนจึงไม่มีทางทำให้การเขียนลงแผนที่ archive แล้ว และแผนที่เพิ่งมีผลบังคับระหว่างนั้นจะ archive ไม่ได้ (409 `plan_in_force`) ถ้า AI redraft เสร็จหลังแผนถูก archive จะจบ stream ด้วย error event `plan_archived` และไม่เขียน draft
 
 ### Parameters
 
@@ -597,6 +602,7 @@ curl http://localhost:3000/dmps/019a2c7e-9d4b-7e6f-a3c1-8b2d5e9f0a47/versions/1/
 | 403    | `permission_denied` — admin; `plan_not_reviewable` — แผน independent            |
 | 404    | `dmp_not_found` — ไม่พบแผน; researcher จะเห็น 404 เสมอ                           |
 | 409    | `version_not_pending` — version นั้นถูกตัดสินไปแล้ว                             |
+| 409    | `plan_archived` — ผู้เขียนเก็บแผนถาวรไว้ระหว่างรอ ตัดสินไม่ได้จนกว่าจะ unarchive |
 
 ---
 
@@ -664,6 +670,7 @@ curl http://localhost:3000/dmps/019a2c7e-9d4b-7e6f-a3c1-8b2d5e9f0a47/versions/1/
 | 403    | `permission_denied` — admin; `plan_not_reviewable` — แผน independent                |
 | 404    | `dmp_not_found` — ไม่พบแผน; researcher จะเห็น 404 เสมอ                              |
 | 409    | `version_not_pending` — version นั้นถูกตัดสินไปแล้ว                                 |
+| 409    | `plan_archived` — ผู้เขียนเก็บแผนถาวรไว้ระหว่างรอ ตัดสินไม่ได้จนกว่าจะ unarchive |
 
 ---
 
@@ -725,6 +732,7 @@ curl http://localhost:3000/dmps/019a2c7e-9d4b-7e6f-a3c1-8b2d5e9f0a47/minor-edits
 | 409    | `plan_not_in_force` — ยังไม่มี version ใช้บังคับ                       |
 | 409    | `no_new_edits` — ไม่มีอะไรเปลี่ยนจาก version ใช้บังคับ                 |
 | 409    | `edits_include_major` — มีการแก้ใหญ่ ต้องส่ง revision แทน              |
+| 409    | `plan_archived` — แผนถูก archive อยู่ ต้อง unarchive ก่อนจึงจะแก้ได้ |
 
 ---
 
@@ -788,6 +796,7 @@ curl http://localhost:3000/dmps/019a2c7e-9d4b-7e6f-a3c1-8b2d5e9f0a47/revisions \
 | 409    | `plan_is_independent` — แผน independent ให้ใช้ Finalize                  |
 | 409    | `no_new_edits` — ไม่มีการเปลี่ยนแปลงจาก version ใช้บังคับ                |
 | 422    | `plan_incomplete` — draft ยังไม่ผ่าน checklist พร้อมรายการ `items`      |
+| 409    | `plan_archived` — แผนถูก archive อยู่ ต้อง unarchive ก่อนจึงจะแก้ได้ |
 
 ---
 
@@ -862,6 +871,7 @@ curl http://localhost:3000/dmps/019a2c7e-9d4b-7e6f-a3c1-8b2d5e9f0a47/submit \
 | 409    | `already_submitted` — แผนมี version อยู่แล้ว ให้ใช้ revisions    |
 | 409    | `plan_is_independent` — แผน independent ให้ใช้ Finalize         |
 | 422    | `plan_incomplete` — draft ยังไม่ผ่าน checklist พร้อมรายการ `items` |
+| 409    | `plan_archived` — แผนถูก archive อยู่ ต้อง unarchive ก่อนจึงจะแก้ได้ |
 
 ---
 
@@ -936,3 +946,4 @@ curl http://localhost:3000/dmps/019a2c7e-9d4b-7e6f-a3c1-8b2d5e9f0a47/finalize \
 | 409    | `already_submitted` — แผนมี version อยู่แล้ว                    |
 | 409    | `plan_is_institutional` — แผน institutional ตัดสินโดยคณะกรรมการ |
 | 422    | `plan_incomplete` — draft ยังไม่ผ่าน checklist พร้อมรายการ `items` |
+| 409    | `plan_archived` — แผนถูก archive อยู่ ต้อง unarchive ก่อนจึงจะแก้ได้ |

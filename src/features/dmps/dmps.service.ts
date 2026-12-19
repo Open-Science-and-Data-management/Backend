@@ -6,6 +6,7 @@ import { generateTasks } from "@/shared/domain-engine/task-generator.js";
 import { dmpDraftSchema, type DmpDraftInput } from "@/shared/contracts/dmp.js";
 import { MADMP_SCHEMA_VERSION } from "@/shared/contracts/madmp-vocabularies.js";
 import { ApiError, fieldInvalid } from "@/shared/http/error-envelope.js";
+import { assertLive, planArchived } from "./archived.js";
 import { listOf, type ListEnvelope } from "@/shared/contracts/envelope.js";
 import type { AccessClaims } from "@/features/auth/jwt.js";
 import { ProjectsService } from "@/features/projects/projects.service.js";
@@ -173,6 +174,7 @@ export class DmpsService {
     if (row === undefined || row.dmp.createdBy !== claims.sub) {
       throw new ApiError(404, "dmp_not_found", "No plan with that id");
     }
+    assertLive(row.dmp);
 
     const parsedBody = z
       .object({ draft_revision: z.number().int().nonnegative(), draft: dmpDraftSchema })
@@ -201,6 +203,8 @@ export class DmpsService {
       // CAS ไม่ผ่าน — คืน draft ปัจจุบันให้ rebase (ADR-0020)
       const latest = (await repo.findById(this.db, dmpId)).at(0);
       if (latest === undefined) throw new ApiError(404, "dmp_not_found", "No plan with that id");
+      // Archived since the read above: say so, not "changed".
+      assertLive(latest.dmp);
       throw new ApiError(409, "draft_conflict", "The draft changed since your last read", undefined, {
         draft: latest.dmp.draft,
         draft_revision: latest.dmp.draftRevision,
@@ -221,6 +225,7 @@ export class DmpsService {
     if (row === undefined || row.dmp.createdBy !== claims.sub) {
       throw new ApiError(404, "dmp_not_found", "No plan with that id");
     }
+    assertLive(row.dmp);
     const versions = await repo.listVersions(this.db, dmpId);
     if (versions.length === 0) {
       throw new ApiError(409, "never_submitted", "The plan has no submission to go back to; archive it instead");
@@ -230,7 +235,7 @@ export class DmpsService {
       row.dmp.activeVersion !== null ? versions.find((v) => v.number === row.dmp.activeVersion) : undefined;
     const snapshot = pending?.snapshot ?? inForce?.snapshot ?? versions.at(0)?.snapshot ?? {};
     const updated = (await repo.resetDraftToSnapshot(this.db, dmpId, snapshot)).at(0);
-    if (updated === undefined) throw new ApiError(500, "internal_error", "Discard failed");
+    if (updated === undefined) throw await this.whyNotWritten(dmpId, "Discard failed");
     return this.toResponse(updated, row.author, { include: [], includeDraft: true, snapshot: true });
   }
 
@@ -238,6 +243,7 @@ export class DmpsService {
    * restore in force = ทิ้ง edit ไม่จด; เวอร์ชันอื่น = แก้ธรดา + จด restored_from (flow #10) */
   async restore(claims: AccessClaims, dmpId: string, body: unknown): Promise<DmpResponse> {
     const row = await this.findOwnedDraft(claims, dmpId);
+    assertLive(row.dmp);
     const parsed = z
       .object({ number: z.number().int().min(1), draft_revision: z.number().int().nonnegative() })
       .safeParse(body);
@@ -257,18 +263,37 @@ export class DmpsService {
     }
     const inForce = number === row.dmp.activeVersion;
     const updated = (await repo.resetDraftToSnapshot(this.db, dmpId, version.snapshot, inForce ? null : number)).at(0);
-    if (updated === undefined) throw new ApiError(500, "internal_error", "Restore failed");
+    if (updated === undefined) throw await this.whyNotWritten(dmpId, "Restore failed");
     return this.toResponse(updated, row.author, { include: [], includeDraft: true, snapshot: true });
   }
 
   /** archive — เก็บแผนไว้ข้างนอก; มีผลอยู่ปฏิเสธ (tasks/evidence เป็นหลักฐานงาน — preservation) */
   async archive(claims: AccessClaims, dmpId: string): Promise<DmpResponse> {
     const row = await this.findOwnedDraft(claims, dmpId);
-    if (row.dmp.activeVersion !== null) {
-      throw new ApiError(409, "plan_in_force", "A plan in force can't be archived");
+    const archivable = (dmp: DmpRow) => {
+      if (dmp.activeVersion !== null) throw new ApiError(409, "plan_in_force", "A plan in force can't be archived");
+      // Archiving is the author's tidying up; it mustn't strand the
+      // committee's decision. Withdrawing a submission would be its own action.
+      if (dmp.status === "pending") {
+        throw new ApiError(409, "plan_pending_review", "The plan is waiting on the committee's decision and can't be archived");
+      }
+    };
+    // Already archived: nothing changes, archived_at included.
+    if (row.dmp.archivedAt !== null) {
+      return this.toResponse(row.dmp, row.author, { include: [], includeDraft: true, snapshot: true });
     }
+    archivable(row.dmp);
     const updated = (await repo.setArchived(this.db, dmpId, true)).at(0);
-    if (updated === undefined) throw new ApiError(500, "internal_error", "Archive failed");
+    if (updated === undefined) {
+      // Something committed between the check above and the write: say what.
+      const latest = (await repo.findById(this.db, dmpId)).at(0);
+      if (latest === undefined) throw new ApiError(404, "dmp_not_found", "No plan with that id");
+      if (latest.dmp.archivedAt !== null) {
+        return this.toResponse(latest.dmp, row.author, { include: [], includeDraft: true, snapshot: true });
+      }
+      archivable(latest.dmp);
+      throw new ApiError(500, "internal_error", "Archive failed");
+    }
     return this.toResponse(updated, row.author, { include: [], includeDraft: true, snapshot: true });
   }
 
@@ -283,6 +308,7 @@ export class DmpsService {
   /** submit (institutional) — ผ่าน dmpSchema ครบ + draft_revision ตรง → version 1 pending (flow #5) */
   async submit(claims: AccessClaims, dmpId: string, body: unknown): Promise<DmpResponse> {
     const row = await this.findOwnedDraft(claims, dmpId);
+    assertLive(row.dmp);
     const revision = parseRevision(body);
     const draft = (row.dmp.draft ?? {}) as Record<string, unknown>;
     if (revision !== row.dmp.draftRevision) {
@@ -351,6 +377,7 @@ export class DmpsService {
   /** finalize (independent) — version ออกผล + tasks ชุดแรกใน tx เดียว (flow #7) */
   async finalize(claims: AccessClaims, dmpId: string, body: unknown): Promise<DmpResponse> {
     const row = await this.findOwnedDraft(claims, dmpId);
+    assertLive(row.dmp);
     const revision = parseRevision(body);
     const draft = (row.dmp.draft ?? {}) as Record<string, unknown>;
     if (revision !== row.dmp.draftRevision) {
@@ -417,6 +444,7 @@ export class DmpsService {
   /** minor edits — ทุก change ต้อง minor; fold ลง version in force ทันที (flow #8) */
   async saveMinorEdits(claims: AccessClaims, dmpId: string, body: unknown): Promise<DmpVersionResponse> {
     const row = await this.findOwnedDraft(claims, dmpId);
+    assertLive(row.dmp);
     const revision = parseRevision(body);
     const draft = row.dmp.draft as DmpDraftInput;
     if (revision !== row.dmp.draftRevision) {
@@ -446,6 +474,7 @@ export class DmpsService {
   /** submit revision — major/minor ก็ได้ แต่ต้องมีการแก้จริง; หนึ่ง pending ต่อแผน (flow #8) */
   async submitRevision(claims: AccessClaims, dmpId: string, body: unknown): Promise<DmpVersionResponse> {
     const row = await this.findOwnedDraft(claims, dmpId);
+    assertLive(row.dmp);
     const revision = parseRevision(body);
     const draft = row.dmp.draft as DmpDraftInput;
     if (revision !== row.dmp.draftRevision) {
@@ -516,6 +545,8 @@ export class DmpsService {
     if (mode !== "institutional") {
       throw new ApiError(403, "plan_not_reviewable", "The plan is independent; the committee has no part in it");
     }
+    // The researcher set it aside while it waited: no decision until it's back.
+    assertLive(row.dmp);
     const parsed = z
       .object({ position: z.string().trim().min(1), note: z.string().trim().optional() })
       .safeParse(body);
@@ -556,6 +587,14 @@ export class DmpsService {
   }
 
   /** author-only gate ของ use-case submit/finalize — แผนต้องเป็นของผู้เรียก */
+  /** A guarded write changed no row: archived meanwhile, gone, or a real failure. */
+  private async whyNotWritten(dmpId: string, failure: string): Promise<ApiError> {
+    const latest = (await repo.findById(this.db, dmpId)).at(0);
+    if (latest === undefined) return new ApiError(404, "dmp_not_found", "No plan with that id");
+    if (latest.dmp.archivedAt !== null) return planArchived();
+    return new ApiError(500, "internal_error", failure);
+  }
+
   private async findOwnedDraft(claims: AccessClaims, dmpId: string) {
     if (claims.role !== "researcher") throw new ApiError(403, "not_a_researcher", "Only researchers submit plans");
     const row = (await repo.findById(this.db, dmpId)).at(0);

@@ -1,5 +1,5 @@
 // dmps repository — Drizzle เดียวต่อ flow; snake_case response ตาม FE contract
-import { and, asc, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { carryEdits, rebaseWorkingCopy } from "@/shared/domain-engine/carry.js";
 import { generateTasks } from "@/shared/domain-engine/task-generator.js";
@@ -7,6 +7,7 @@ import { diffDraft, type FieldChange } from "@/shared/domain-engine/diff-draft.j
 import { classify } from "@/shared/domain-engine/classify.js";
 import { foldMinor } from "@/shared/domain-engine/fold-minor.js";
 import type { DmpDraftInput } from "@/shared/contracts/dmp.js";
+import { lockLivePlan } from "./archived.js";
 import { dmpVersions, dmps, notifications, projects, rdmSyncs, tasks, users } from "@/database/schema/index.js";
 import type * as schema from "@/database/schema/index.js";
 
@@ -124,7 +125,9 @@ export function updateDraft(
       draftRevision: input.expectedRevision + 1,
       updatedAt: new Date(),
     })
-    .where(and(eq(dmps.dmpId, dmpId), eq(dmps.draftRevision, input.expectedRevision)))
+    // An archived plan takes no writes: 0 rows, as for a stale revision; the
+    // caller tells the two apart.
+    .where(and(eq(dmps.dmpId, dmpId), eq(dmps.draftRevision, input.expectedRevision), isNull(dmps.archivedAt)))
     .returning();
 }
 
@@ -144,7 +147,7 @@ export async function resetDraftToSnapshot(
       restoredFrom: restoredFrom ?? null,
       updatedAt: new Date(),
     })
-    .where(eq(dmps.dmpId, dmpId))
+    .where(and(eq(dmps.dmpId, dmpId), isNull(dmps.archivedAt)))
     .returning();
 }
 
@@ -153,7 +156,22 @@ export function setArchived(db: Db, dmpId: string, archived: boolean): Promise<D
   return db
     .update(dmps)
     .set({ archivedAt: archived ? new Date() : null, updatedAt: new Date() })
-    .where(eq(dmps.dmpId, dmpId))
+    // Archived only from a quiet state, checked on the row the UPDATE writes
+    // (Postgres re-checks these columns on the latest row after waiting for a
+    // lock, so a submit/approve/finalize that commits first is seen): not in
+    // force, not waiting on the committee (status "pending" exactly when a
+    // version is pending), not archived already. 0 rows otherwise; the
+    // caller says which.
+    .where(
+      archived
+        ? and(
+            eq(dmps.dmpId, dmpId),
+            isNull(dmps.archivedAt),
+            isNull(dmps.activeVersion),
+            ne(dmps.status, "pending"),
+          )
+        : eq(dmps.dmpId, dmpId),
+    )
     .returning();
 }
 
@@ -164,6 +182,7 @@ export async function submitTx(
   input: { dmpId: string; snapshot: unknown; title: string; planMode: "institutional"; submittedBy: string },
 ): Promise<{ dmp: DmpRow; version: VersionRow }> {
   return db.transaction(async (tx) => {
+    await lockLivePlan(tx, input.dmpId);
     const maxNumber =
       (
         await tx
@@ -221,6 +240,7 @@ export async function finalizeTx(
   },
 ): Promise<{ dmp: DmpRow; version: VersionRow }> {
   return db.transaction(async (tx) => {
+    await lockLivePlan(tx, input.dmpId);
     const maxNumber =
       (
         await tx
@@ -323,6 +343,7 @@ export async function approveTx(
   },
 ): Promise<{ dmp: DmpRow; version: VersionRow }> {
   return db.transaction(async (tx) => {
+    await lockLivePlan(tx, input.dmpId);
     // CAS บน status pending — ตัดสินซ้ำ → 0 rows
     const decided = await tx
       .update(dmpVersions)
@@ -465,6 +486,7 @@ export async function rejectTx(
   input: { dmpId: string; number: number; decidedBy: string; note: string; approver: { user_id: string; name: string; position: string; mbox: string | null } },
 ): Promise<{ dmp: DmpRow; version: VersionRow }> {
   return db.transaction(async (tx) => {
+    await lockLivePlan(tx, input.dmpId);
     const decided = await tx
       .update(dmpVersions)
       .set({
@@ -518,6 +540,7 @@ export async function revisionTx(
   },
 ): Promise<{ dmp: DmpRow; version: VersionRow }> {
   return db.transaction(async (tx) => {
+    await lockLivePlan(tx, input.dmpId);
     const current = (await tx.select().from(dmps).where(eq(dmps.dmpId, input.dmpId)).limit(1)).at(0);
     if (current === undefined) throw new Error("dmp disappeared during revision");
     if (current.activeVersion === null) throw new Error("revision without version in force");
@@ -596,6 +619,7 @@ export async function minorEditsTx(
   input: { dmpId: string; draft: DmpDraftInput; activeVersion: number; hasPending: boolean },
 ): Promise<VersionRow> {
   return db.transaction(async (tx) => {
+    await lockLivePlan(tx, input.dmpId);
     const current = (await tx.select().from(dmps).where(eq(dmps.dmpId, input.dmpId)).limit(1)).at(0);
     if (current === undefined) throw new Error("dmp disappeared during minor edits");
     const inForce = (

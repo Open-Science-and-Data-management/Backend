@@ -1,13 +1,14 @@
 // ai.service — use cases: scope resolve, quota pre-flight + reconcile, idempotency replay, thread persist
 // SSE ผ่าน sink callback จาก controller — service ไม่แตะ HTTP (ADR-0018, ADR-0023)
 import { Inject, Injectable } from "@nestjs/common";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { DRAFT_KEYS, dmps, projects } from "@/database/schema/index.js";
 import { DB } from "@/database/database.module.js";
 import type { Db } from "@/features/projects/projects.repository.js";
 import { ProjectsService } from "@/features/projects/projects.service.js";
 import { ApiError, fieldInvalid } from "@/shared/http/error-envelope.js";
+import { assertLive } from "@/features/dmps/archived.js";
 import {
   analyzeProposalInputSchema,
   chatInputSchema,
@@ -119,7 +120,7 @@ export class AiService {
     const action = this.assertAction(params.action);
     const scoped = params.scope !== "unscoped";
     if (!scoped && action !== "chat") throw new ApiError(400, "field_invalid", `action "${action}" ต้องอยู่ใต้ dmp_id เท่านั้น`, "/scope");
-    const dmp = scoped ? await this.findOwnedDmp(claims, params.scope) : null;
+    const dmp = scoped ? await this.findOwnedDmp(claims, params.scope, { live: true }) : null;
     const dmpId = dmp?.dmpId ?? null;
     // เงื่อนไข per-action (SPEC-ai) — generate-tasks/checklist ต้องการแผนที่ committee อนุมัติแล้ว
     if (dmp !== null && NEEDS_APPROVED_PLAN[action] && dmp.status !== "approved") {
@@ -215,7 +216,7 @@ export class AiService {
     let dmpId = input.dmp_id ?? null;
     let createdHere = false;
     if (dmpId !== null) {
-      await this.findOwnedDmp(claims, dmpId);
+      await this.findOwnedDmp(claims, dmpId, { live: true });
     } else {
       const planMode = (await dmpsRepo.projectPlanMode(this.db, input.project_id)).at(0)?.mode ?? "institutional";
       dmpId = (await dmpsRepo.create(this.db, { projectId: input.project_id, createdBy: claims.sub, planMode })).at(0)?.dmpId ?? null;
@@ -244,15 +245,24 @@ export class AiService {
               typeof analyzedDraft.title === "string" && analyzedDraft.title.trim() !== "" && analyzedDraft.title.length <= 500
                 ? analyzedDraft.title
                 : null; // ไม่มี title ใช้ได้ → คง title เดิมของแผน (เคย fallback "" แล้วลบชื่อแผนทิ้ง)
-            await this.db.update(dmps).set({
+            const written = await this.db.update(dmps).set({
               draft: analyzedDraft,
               // Forward, never back to 1: the editor tells a newer draft
               // from an older one by revision (audit F20/B5).
               draftRevision: sql`${dmps.draftRevision} + 1`,
               updatedAt: new Date(),
               ...(title !== null ? { title } : {}),
-            }).where(eq(dmps.dmpId, targetId));
-            terminal = { ...terminal, dmp_id: targetId };
+              // Archived while the run was out: the draft isn't written.
+            }).where(and(eq(dmps.dmpId, targetId), isNull(dmps.archivedAt))).returning({ dmpId: dmps.dmpId });
+            terminal =
+              written.length > 0
+                ? { ...terminal, dmp_id: targetId }
+                : {
+                    event: "error",
+                    code: "plan_archived",
+                    message: "The plan was archived while the AI worked on it; unarchive it and run again",
+                    ...(terminal.usage !== undefined ? { usage: terminal.usage } : {}),
+                  };
           } else {
             // โมเดลคืนรูปที่เขียน draft ไม่ได้ (เช่น patch list ไม่ใช่ maDMP) → ถือว่า run ล้มเหลว ไม่ผลักขึ้น DB เอง
             if (createdHere && targetId !== null) {
@@ -335,7 +345,7 @@ export class AiService {
   async adopt(claims: AccessClaims, body: unknown) {
     const parsed = adoptSchema.safeParse(body);
     if (!parsed.success) throw fieldInvalid(parsed.error);
-    const target = await this.findOwnedDmp(claims, parsed.data.to);
+    const target = await this.findOwnedDmp(claims, parsed.data.to, { live: true });
     const moved = await aiRepo.adoptThread(this.db, claims.sub, target.dmpId);
     return { object: "ai_thread" as const, scope: target.dmpId, moved };
   }
@@ -343,10 +353,20 @@ export class AiService {
   // ── internals ────────────────────────────────────────────────────────────
 
   /** researcher + เจ้าของเท่านั้น — ไม่ใช่ → 404 ซ่อนการมีอยู่ (FE ai.md: author-only) */
-  private async findOwnedDmp(claims: AccessClaims, dmpId: string): Promise<{ dmpId: string; status: string }> {
+  /**
+   * `live`: the call puts something into the plan (an AI run, a redraft, an
+   * adopted thread), so an archived plan is refused. Reading or clearing a
+   * plan's thread isn't, and works on archived plans too.
+   */
+  private async findOwnedDmp(
+    claims: AccessClaims,
+    dmpId: string,
+    options: { live?: boolean } = {},
+  ): Promise<{ dmpId: string; status: string }> {
     if (claims.role !== "researcher") throw new ApiError(403, "not_a_researcher", "AI endpoints สำหรับเจ้าของแผนเท่านั้น");
     const row = (await dmpsRepo.findById(this.db, dmpId)).at(0);
     if (row === undefined || row.dmp.createdBy !== claims.sub) throw new ApiError(404, "dmp_not_found", "No DMP with that id");
+    if (options.live) assertLive(row.dmp);
     return { dmpId: row.dmp.dmpId, status: row.dmp.status };
   }
 

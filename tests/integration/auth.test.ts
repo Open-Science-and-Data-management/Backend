@@ -116,7 +116,7 @@ describe.skipIf(!dbReady)("refresh rotation + reuse detection (integration)", ()
 
   // ---- audit F3 security behaviour, end to end through AuthService ----
   describe("refresh security behaviour (audit F3, pre-deploy review B)", () => {
-    const service = () => new AuthService(db as never);
+    const service = () => new AuthService(db);
     const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
     const signedIn = async () => {
       await db.execute(sql`delete from refresh_tokens`);
@@ -124,7 +124,10 @@ describe.skipIf(!dbReady)("refresh rotation + reuse detection (integration)", ()
       if (user === undefined) throw new Error("seed user missing");
       return { user, first: await refresh.issueRefreshToken(db, user.userId) };
     };
-    const code = (p: Promise<unknown>) => p.then(() => "ok", (e: { code?: string }) => e.code);
+    const code = (p: Promise<unknown>) => p.then(
+        () => "ok",
+        (e: unknown) => (e !== null && typeof e === "object" && "code" in e ? e.code : undefined),
+      );
     const outOfGrace = (tokenId: string) =>
       db.execute(sql`update refresh_tokens set revoked_at = now() - interval '1 hour' where token_id = ${tokenId}`);
 

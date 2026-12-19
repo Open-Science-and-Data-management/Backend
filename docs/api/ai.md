@@ -151,6 +151,7 @@ $\color{blue}{\textsf{GET}}$ /ai/quota
   | `ai_stream_error`    | error กลาง stream                           |
   | `ai_content_filtered`| provider ตัดคำตอบด้วย safety filter (retry ด้วย input เดิมไม่ช่วย) |
   | `ai_aborted`         | caller ยกเลิกกลางทาง (ปิด connection)        |
+  | `plan_archived`      | redraft เสร็จแต่แผนถูก archive ระหว่าง run — ไม่เขียน draft (unarchive แล้วรันใหม่) |
 
 **message** (string, required) คำอธิบาย
 **retryable** (boolean, required) บอกว่า retry request เดิมได้หรือไม่
@@ -213,7 +214,7 @@ SSE stream จบด้วย `done` — แผนถูกสร้าง/redra
 | 400    | ไม่มี header `Idempotency-Key` หรือ body ไม่ผ่าน validation (code `field_invalid`)                       |
 | 401    | ไม่ได้ส่งหรือ access token ไม่ถูกต้อง                                                                    |
 | 404    | โปรเจกต์ไม่มองเห็นสำหรับผู้เรียก หรือไฟล์ไม่ใช่ purpose `proposal` บนโปรเจกต์นั้น (code `file_not_found`) |
-| 409    | key ซ้ำขณะ run แรกยังไม่จบ                                                                              |
+| 409    | key ซ้ำขณะ run แรกยังไม่จบ หรือ redraft ลงแผนที่ archive อยู่ (code `plan_archived`)                     |
 | 422    | ไฟล์ไม่มีข้อความที่ extract ได้ (code `proposal_unreadable` — ไม่มีแผนถูกสร้าง)                          |
 | 429    | โควตาเดือนนี้ใช้ครบแล้ว (code `quota_exceeded`, `resets_at` แนบใน error)                                 |
 
@@ -292,7 +293,7 @@ SSE stream จบด้วย terminal event เดียว เมื่อส�
 | 401    | ไม่ได้ส่งหรือ access token ไม่ถูกต้อง                                                        |
 | 403    | ผู้เรียกไม่ใช่ `researcher` (code `not_a_researcher`)                                        |
 | 404    | ไม่มีแผนนี้หรือไม่ใช่ของผู้เรียก (code `dmp_not_found`) หรือไม่มี action นี้ (code `action_not_found`) |
-| 409    | key ซ้ำขณะ run แรกยังไม่จบ หรือ `generate-tasks`/`checklist` เรียกบนแผนที่ยังไม่ approved (code `plan_not_approved`) |
+| 409    | key ซ้ำขณะ run แรกยังไม่จบ หรือ `generate-tasks`/`checklist` เรียกบนแผนที่ยังไม่ approved (code `plan_not_approved`) หรือแผนถูก archive อยู่ (code `plan_archived`) |
 | 429    | โควตาเดือนนี้ใช้ครบแล้ว (code `quota_exceeded`, `resets_at` แนบใน error)                      |
 
 ภายใน stream: `error` event ตามตารางในหัวข้อ [The SSE event stream](#the-sse-event-stream)
@@ -530,3 +531,4 @@ $\color{green}{\textsf{POST}}$ /ai-thread/adopt
 | 401    | ไม่ได้ส่งหรือ access token ไม่ถูกต้อง                                    |
 | 403    | ผู้เรียกไม่ใช่ `researcher` (code `not_a_researcher`)                    |
 | 404    | ไม่มีแผนปลายทางหรือไม่ใช่ของผู้เรียก (code `dmp_not_found`)               |
+| 409    | แผนปลายทางถูก archive อยู่ (code `plan_archived`)                         |
