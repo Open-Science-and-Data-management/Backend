@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "d851b022-4533-4595-8a63-0b415459279e",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/home/nummmm/Projects/uni/backend/.archify/workflow-EW4uiJ/build-XljfCh/candidate.json",
+  "output": "/home/nummmm/Projects/uni/backend/.archify/workflow-EW4uiJ/agent-tool-loop.workflow.html",
+  "specification": {
+    "sha256": "89284cf9bf17607d6500fd7e2fbfa25965310a96920567521a69148b8800c946",
+    "bytes": 20079
+  },
+  "artifact": {
+    "sha256": "32ff65ba86eac6b7df0e0bf578a59e57b4ee2c1e9968eceecc4f24ba61240dbe",
+    "bytes": 1273118
+  }
+}

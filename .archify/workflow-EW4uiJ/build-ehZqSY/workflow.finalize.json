@@ -1,0 +1,871 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "workflow",
+  "quality": "showcase",
+  "startedAt": "2026-12-21T16:46:13.334Z",
+  "specification": {
+    "path": "/home/nummmm/Projects/uni/backend/.archify/workflow-EW4uiJ/build-ehZqSY/candidate.json",
+    "sha256": "35799d9cde57810320709194709b3965e940a05e022cc543ecfc0f55d2eeb1de",
+    "bytes": 24721
+  },
+  "artifact": {
+    "path": "/home/nummmm/Projects/uni/backend/.archify/workflow-EW4uiJ/build-ehZqSY/workflow.html"
+  },
+  "stages": {
+    "validate": {
+      "status": "fail",
+      "exitCode": 1,
+      "durationMs": null,
+      "command": [
+        "/home/nummmm/.nvm/versions/node/v24.20.0/bin/node",
+        "/home/nummmm/Projects/uni/backend/.claude/skills/archify/bin/archify.mjs",
+        "deliver",
+        "workflow",
+        "/home/nummmm/Projects/uni/backend/.archify/workflow-EW4uiJ/build-ehZqSY/candidate.json",
+        "/home/nummmm/Projects/uni/backend/.archify/workflow-EW4uiJ/build-ehZqSY/workflow.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "/home/nummmm/Projects/uni/backend",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": false,
+        "command": "deliver",
+        "receiptId": "65bf2a6e-93d8-42dd-8e62-bd8aba8acfae",
+        "stage": "render",
+        "type": "workflow",
+        "input": "/home/nummmm/Projects/uni/backend/.archify/workflow-EW4uiJ/build-ehZqSY/candidate.json",
+        "output": "/home/nummmm/Projects/uni/backend/.archify/workflow-EW4uiJ/build-ehZqSY/workflow.html",
+        "error": "Workflow layout validation failed:\n- [composition/proper-crossing] showcase workflow edges[2] id \"edge3\" \"gates\" -> \"blocked\" crosses edges[22] id \"edge23\" \"aerror\" -> \"sse\" at [246, 924] (segments 3 and 1) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.\n- [composition/proper-crossing] showcase workflow edges[4] id \"edge5\" \"plan_gate\" -> \"blocked\" crosses edges[22] id \"edge23\" \"aerror\" -> \"sse\" at [414.4, 924] (segments 0 and 1) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.\n- [composition/proper-crossing] showcase workflow edges[4] id \"edge5\" \"plan_gate\" -> \"blocked\" crosses edges[25] id \"edge26\" \"rerun\" -> \"gates\" at [266, 1006.5] (segments 1 and 3) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.\n- [composition/proper-crossing] showcase workflow edges[8] id \"edge9\" \"quota\" -> \"blocked\" crosses edges[22] id \"edge23\" \"aerror\" -> \"sse\" at [737.6, 924] (segments 1 and 1) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.\n- [composition/proper-crossing] showcase workflow edges[8] id \"edge9\" \"quota\" -> \"blocked\" crosses edges[25] id \"edge26\" \"rerun\" -> \"gates\" at [266, 1063] (segments 2 and 3) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.\n- [composition/proper-crossing] showcase workflow edges[15] id \"edge16\" \"proposal\" -> \"usage\" crosses edges[16] id \"edge17\" \"proposal\" -> \"snap\" at [1995.6, 758] (segments 3 and 3) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.\n- [composition/proper-crossing] showcase workflow edges[22] id \"edge23\" \"aerror\" -> \"sse\" crosses edges[23] id \"edge24\" \"blocked\" -> \"client\" at [254, 924] (segments 1 and 1) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.\n- [composition/proper-crossing] showcase workflow edges[22] id \"edge23\" \"aerror\" -> \"sse\" crosses edges[25] id \"edge26\" \"rerun\" -> \"gates\" at [266, 924] (segments 1 and 3) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.\n- [composition/ambiguous-corridor] showcase workflow edges[2] id \"edge3\" \"gates\" -> \"blocked\" shares a 237.5px corridor with edges[23] id \"edge24\" \"blocked\" -> \"client\" at [34, 312] -> [34, 549.5] (segments 1 and 3; minimum 0px) — adjust route/via, bias, or channel coordinates so unrelated edges do not visually merge.\n- [composition/ambiguous-corridor] showcase workflow edges[14] id \"edge15\" \"proposal\" -> \"thread\" shares a 71.5px corridor with edges[16] id \"edge17\" \"proposal\" -> \"snap\" at [1721.2, 509.5] -> [1721.2, 581] (segments 1 and 1; minimum 0px) — adjust route/via, bias, or channel coordinates so unrelated edges do not visually merge.\n- [composition/ambiguous-corridor] showcase workflow edges[22] id \"edge23\" \"aerror\" -> \"sse\" shares a 1425.2px corridor with edges[26] id \"edge27\" \"client\" -> \"decide\" at [180, 80] -> [1605.2, 80] (segments 3 and 1; minimum 0px) — adjust route/via, bias, or channel coordinates so unrelated edges do not visually merge.\n- mainPath step \"tools\" -> \"provider\" moves backward from col 6 to 5.",
+        "diagnostics": [
+          {
+            "code": "composition/proper-crossing",
+            "severity": "error",
+            "message": "[composition/proper-crossing] showcase workflow edges[2] id \"edge3\" \"gates\" -> \"blocked\" crosses edges[22] id \"edge23\" \"aerror\" -> \"sse\" at [246, 924] (segments 3 and 1) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.",
+            "subject": {
+              "diagramType": "workflow",
+              "collection": "edges",
+              "index": 2,
+              "id": "edge3",
+              "from": "gates",
+              "to": "blocked"
+            },
+            "evidence": {
+              "otherRelationship": {
+                "diagramType": "workflow",
+                "collection": "edges",
+                "index": 22,
+                "id": "edge23",
+                "from": "aerror",
+                "to": "sse"
+              },
+              "point": [
+                246,
+                924
+              ],
+              "segmentIndex": 3,
+              "otherSegmentIndex": 1
+            },
+            "supportedFixes": [
+              "adjust route/via, bias, or channel coordinates so the edges use separate lane corridors"
+            ]
+          },
+          {
+            "code": "composition/proper-crossing",
+            "severity": "error",
+            "message": "[composition/proper-crossing] showcase workflow edges[4] id \"edge5\" \"plan_gate\" -> \"blocked\" crosses edges[22] id \"edge23\" \"aerror\" -> \"sse\" at [414.4, 924] (segments 0 and 1) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.",
+            "subject": {
+              "diagramType": "workflow",
+              "collection": "edges",
+              "index": 4,
+              "id": "edge5",
+              "from": "plan_gate",
+              "to": "blocked"
+            },
+            "evidence": {
+              "otherRelationship": {
+                "diagramType": "workflow",
+                "collection": "edges",
+                "index": 22,
+                "id": "edge23",
+                "from": "aerror",
+                "to": "sse"
+              },
+              "point": [
+                414.40000000000003,
+                923.9999999999999
+              ],
+              "segmentIndex": 0,
+              "otherSegmentIndex": 1
+            },
+            "supportedFixes": [
+              "adjust route/via, bias, or channel coordinates so the edges use separate lane corridors"
+            ]
+          },
+          {
+            "code": "composition/proper-crossing",
+            "severity": "error",
+            "message": "[composition/proper-crossing] showcase workflow edges[4] id \"edge5\" \"plan_gate\" -> \"blocked\" crosses edges[25] id \"edge26\" \"rerun\" -> \"gates\" at [266, 1006.5] (segments 1 and 3) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.",
+            "subject": {
+              "diagramType": "workflow",
+              "collection": "edges",
+              "index": 4,
+              "id": "edge5",
+              "from": "plan_gate",
+              "to": "blocked"
+            },
+            "evidence": {
+              "otherRelationship": {
+                "diagramType": "workflow",
+                "collection": "edges",
+                "index": 25,
+                "id": "edge26",
+                "from": "rerun",
+                "to": "gates"
+              },
+              "point": [
+                266.00000000000006,
+                1006.5
+              ],
+              "segmentIndex": 1,
+              "otherSegmentIndex": 3
+            },
+            "supportedFixes": [
+              "adjust route/via, bias, or channel coordinates so the edges use separate lane corridors"
+            ]
+          },
+          {
+            "code": "composition/proper-crossing",
+            "severity": "error",
+            "message": "[composition/proper-crossing] showcase workflow edges[8] id \"edge9\" \"quota\" -> \"blocked\" crosses edges[22] id \"edge23\" \"aerror\" -> \"sse\" at [737.6, 924] (segments 1 and 1) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.",
+            "subject": {
+              "diagramType": "workflow",
+              "collection": "edges",
+              "index": 8,
+              "id": "edge9",
+              "from": "quota",
+              "to": "blocked"
+            },
+            "evidence": {
+              "otherRelationship": {
+                "diagramType": "workflow",
+                "collection": "edges",
+                "index": 22,
+                "id": "edge23",
+                "from": "aerror",
+                "to": "sse"
+              },
+              "point": [
+                737.5999999999999,
+                924
+              ],
+              "segmentIndex": 1,
+              "otherSegmentIndex": 1
+            },
+            "supportedFixes": [
+              "adjust route/via, bias, or channel coordinates so the edges use separate lane corridors"
+            ]
+          },
+          {
+            "code": "composition/proper-crossing",
+            "severity": "error",
+            "message": "[composition/proper-crossing] showcase workflow edges[8] id \"edge9\" \"quota\" -> \"blocked\" crosses edges[25] id \"edge26\" \"rerun\" -> \"gates\" at [266, 1063] (segments 2 and 3) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.",
+            "subject": {
+              "diagramType": "workflow",
+              "collection": "edges",
+              "index": 8,
+              "id": "edge9",
+              "from": "quota",
+              "to": "blocked"
+            },
+            "evidence": {
+              "otherRelationship": {
+                "diagramType": "workflow",
+                "collection": "edges",
+                "index": 25,
+                "id": "edge26",
+                "from": "rerun",
+                "to": "gates"
+              },
+              "point": [
+                266,
+                1063
+              ],
+              "segmentIndex": 2,
+              "otherSegmentIndex": 3
+            },
+            "supportedFixes": [
+              "adjust route/via, bias, or channel coordinates so the edges use separate lane corridors"
+            ]
+          },
+          {
+            "code": "composition/proper-crossing",
+            "severity": "error",
+            "message": "[composition/proper-crossing] showcase workflow edges[15] id \"edge16\" \"proposal\" -> \"usage\" crosses edges[16] id \"edge17\" \"proposal\" -> \"snap\" at [1995.6, 758] (segments 3 and 3) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.",
+            "subject": {
+              "diagramType": "workflow",
+              "collection": "edges",
+              "index": 15,
+              "id": "edge16",
+              "from": "proposal",
+              "to": "usage"
+            },
+            "evidence": {
+              "otherRelationship": {
+                "diagramType": "workflow",
+                "collection": "edges",
+                "index": 16,
+                "id": "edge17",
+                "from": "proposal",
+                "to": "snap"
+              },
+              "point": [
+                1995.6000000000001,
+                757.9999999999995
+              ],
+              "segmentIndex": 3,
+              "otherSegmentIndex": 3
+            },
+            "supportedFixes": [
+              "adjust route/via, bias, or channel coordinates so the edges use separate lane corridors"
+            ]
+          },
+          {
+            "code": "composition/proper-crossing",
+            "severity": "error",
+            "message": "[composition/proper-crossing] showcase workflow edges[22] id \"edge23\" \"aerror\" -> \"sse\" crosses edges[23] id \"edge24\" \"blocked\" -> \"client\" at [254, 924] (segments 1 and 1) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.",
+            "subject": {
+              "diagramType": "workflow",
+              "collection": "edges",
+              "index": 22,
+              "id": "edge23",
+              "from": "aerror",
+              "to": "sse"
+            },
+            "evidence": {
+              "otherRelationship": {
+                "diagramType": "workflow",
+                "collection": "edges",
+                "index": 23,
+                "id": "edge24",
+                "from": "blocked",
+                "to": "client"
+              },
+              "point": [
+                253.99999999999997,
+                924
+              ],
+              "segmentIndex": 1,
+              "otherSegmentIndex": 1
+            },
+            "supportedFixes": [
+              "adjust route/via, bias, or channel coordinates so the edges use separate lane corridors"
+            ]
+          },
+          {
+            "code": "composition/proper-crossing",
+            "severity": "error",
+            "message": "[composition/proper-crossing] showcase workflow edges[22] id \"edge23\" \"aerror\" -> \"sse\" crosses edges[25] id \"edge26\" \"rerun\" -> \"gates\" at [266, 924] (segments 1 and 3) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.",
+            "subject": {
+              "diagramType": "workflow",
+              "collection": "edges",
+              "index": 22,
+              "id": "edge23",
+              "from": "aerror",
+              "to": "sse"
+            },
+            "evidence": {
+              "otherRelationship": {
+                "diagramType": "workflow",
+                "collection": "edges",
+                "index": 25,
+                "id": "edge26",
+                "from": "rerun",
+                "to": "gates"
+              },
+              "point": [
+                266,
+                924
+              ],
+              "segmentIndex": 1,
+              "otherSegmentIndex": 3
+            },
+            "supportedFixes": [
+              "adjust route/via, bias, or channel coordinates so the edges use separate lane corridors"
+            ]
+          },
+          {
+            "code": "composition/ambiguous-corridor",
+            "severity": "error",
+            "message": "[composition/ambiguous-corridor] showcase workflow edges[2] id \"edge3\" \"gates\" -> \"blocked\" shares a 237.5px corridor with edges[23] id \"edge24\" \"blocked\" -> \"client\" at [34, 312] -> [34, 549.5] (segments 1 and 3; minimum 0px) — adjust route/via, bias, or channel coordinates so unrelated edges do not visually merge.",
+            "subject": {
+              "diagramType": "workflow",
+              "collection": "edges",
+              "index": 2,
+              "id": "edge3",
+              "from": "gates",
+              "to": "blocked"
+            },
+            "evidence": {
+              "otherRelationship": {
+                "diagramType": "workflow",
+                "collection": "edges",
+                "index": 23,
+                "id": "edge24",
+                "from": "blocked",
+                "to": "client"
+              },
+              "overlapLengthPx": 237.5,
+              "minimumPx": 0,
+              "from": [
+                34,
+                312
+              ],
+              "to": [
+                34,
+                549.5
+              ],
+              "segmentIndex": 1,
+              "otherSegmentIndex": 3
+            },
+            "supportedFixes": [
+              "adjust route/via, bias, or channel coordinates so unrelated edges do not visually merge"
+            ]
+          },
+          {
+            "code": "composition/ambiguous-corridor",
+            "severity": "error",
+            "message": "[composition/ambiguous-corridor] showcase workflow edges[14] id \"edge15\" \"proposal\" -> \"thread\" shares a 71.5px corridor with edges[16] id \"edge17\" \"proposal\" -> \"snap\" at [1721.2, 509.5] -> [1721.2, 581] (segments 1 and 1; minimum 0px) — adjust route/via, bias, or channel coordinates so unrelated edges do not visually merge.",
+            "subject": {
+              "diagramType": "workflow",
+              "collection": "edges",
+              "index": 14,
+              "id": "edge15",
+              "from": "proposal",
+              "to": "thread"
+            },
+            "evidence": {
+              "otherRelationship": {
+                "diagramType": "workflow",
+                "collection": "edges",
+                "index": 16,
+                "id": "edge17",
+                "from": "proposal",
+                "to": "snap"
+              },
+              "overlapLengthPx": 71.5,
+              "minimumPx": 0,
+              "from": [
+                1721.1999999999998,
+                509.5
+              ],
+              "to": [
+                1721.1999999999998,
+                581
+              ],
+              "segmentIndex": 1,
+              "otherSegmentIndex": 1
+            },
+            "supportedFixes": [
+              "adjust route/via, bias, or channel coordinates so unrelated edges do not visually merge"
+            ]
+          },
+          {
+            "code": "composition/ambiguous-corridor",
+            "severity": "error",
+            "message": "[composition/ambiguous-corridor] showcase workflow edges[22] id \"edge23\" \"aerror\" -> \"sse\" shares a 1425.2px corridor with edges[26] id \"edge27\" \"client\" -> \"decide\" at [180, 80] -> [1605.2, 80] (segments 3 and 1; minimum 0px) — adjust route/via, bias, or channel coordinates so unrelated edges do not visually merge.",
+            "subject": {
+              "diagramType": "workflow",
+              "collection": "edges",
+              "index": 22,
+              "id": "edge23",
+              "from": "aerror",
+              "to": "sse"
+            },
+            "evidence": {
+              "otherRelationship": {
+                "diagramType": "workflow",
+                "collection": "edges",
+                "index": 26,
+                "id": "edge27",
+                "from": "client",
+                "to": "decide"
+              },
+              "overlapLengthPx": 1425.2,
+              "minimumPx": 0,
+              "from": [
+                180,
+                80
+              ],
+              "to": [
+                1605.1999999999998,
+                80
+              ],
+              "segmentIndex": 3,
+              "otherSegmentIndex": 1
+            },
+            "supportedFixes": [
+              "adjust route/via, bias, or channel coordinates so unrelated edges do not visually merge"
+            ]
+          },
+          {
+            "code": "workflow/main-path-backward-step",
+            "severity": "error",
+            "message": "mainPath step \"tools\" -> \"provider\" moves backward from col 6 to 5.",
+            "subject": {
+              "diagramType": "workflow",
+              "from": "tools",
+              "to": "provider",
+              "path": "/mainPath/9"
+            },
+            "evidence": {
+              "fromPath": "/mainPath/8",
+              "toPath": "/mainPath/9",
+              "fromCol": 6,
+              "toCol": 5
+            },
+            "supportedFixes": [
+              "Keep the transition in edges. Place consecutive mainPath steps in the same or a later column, even across lanes. If the story wraps to the left, limit the optional mainPath to a continuous forward section."
+            ]
+          }
+        ],
+        "provenance": "absent",
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      },
+      "execution": "embedded-in-deliver"
+    },
+    "deliver": {
+      "status": "not-run",
+      "execution": "blocked-by-validate"
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "diagnostics": [
+    {
+      "code": "composition/proper-crossing",
+      "severity": "error",
+      "message": "[composition/proper-crossing] showcase workflow edges[2] id \"edge3\" \"gates\" -> \"blocked\" crosses edges[22] id \"edge23\" \"aerror\" -> \"sse\" at [246, 924] (segments 3 and 1) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.",
+      "subject": {
+        "diagramType": "workflow",
+        "collection": "edges",
+        "index": 2,
+        "id": "edge3",
+        "from": "gates",
+        "to": "blocked"
+      },
+      "evidence": {
+        "otherRelationship": {
+          "diagramType": "workflow",
+          "collection": "edges",
+          "index": 22,
+          "id": "edge23",
+          "from": "aerror",
+          "to": "sse"
+        },
+        "point": [
+          246,
+          924
+        ],
+        "segmentIndex": 3,
+        "otherSegmentIndex": 1
+      },
+      "supportedFixes": [
+        "adjust route/via, bias, or channel coordinates so the edges use separate lane corridors"
+      ]
+    },
+    {
+      "code": "composition/proper-crossing",
+      "severity": "error",
+      "message": "[composition/proper-crossing] showcase workflow edges[4] id \"edge5\" \"plan_gate\" -> \"blocked\" crosses edges[22] id \"edge23\" \"aerror\" -> \"sse\" at [414.4, 924] (segments 0 and 1) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.",
+      "subject": {
+        "diagramType": "workflow",
+        "collection": "edges",
+        "index": 4,
+        "id": "edge5",
+        "from": "plan_gate",
+        "to": "blocked"
+      },
+      "evidence": {
+        "otherRelationship": {
+          "diagramType": "workflow",
+          "collection": "edges",
+          "index": 22,
+          "id": "edge23",
+          "from": "aerror",
+          "to": "sse"
+        },
+        "point": [
+          414.40000000000003,
+          923.9999999999999
+        ],
+        "segmentIndex": 0,
+        "otherSegmentIndex": 1
+      },
+      "supportedFixes": [
+        "adjust route/via, bias, or channel coordinates so the edges use separate lane corridors"
+      ]
+    },
+    {
+      "code": "composition/proper-crossing",
+      "severity": "error",
+      "message": "[composition/proper-crossing] showcase workflow edges[4] id \"edge5\" \"plan_gate\" -> \"blocked\" crosses edges[25] id \"edge26\" \"rerun\" -> \"gates\" at [266, 1006.5] (segments 1 and 3) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.",
+      "subject": {
+        "diagramType": "workflow",
+        "collection": "edges",
+        "index": 4,
+        "id": "edge5",
+        "from": "plan_gate",
+        "to": "blocked"
+      },
+      "evidence": {
+        "otherRelationship": {
+          "diagramType": "workflow",
+          "collection": "edges",
+          "index": 25,
+          "id": "edge26",
+          "from": "rerun",
+          "to": "gates"
+        },
+        "point": [
+          266.00000000000006,
+          1006.5
+        ],
+        "segmentIndex": 1,
+        "otherSegmentIndex": 3
+      },
+      "supportedFixes": [
+        "adjust route/via, bias, or channel coordinates so the edges use separate lane corridors"
+      ]
+    },
+    {
+      "code": "composition/proper-crossing",
+      "severity": "error",
+      "message": "[composition/proper-crossing] showcase workflow edges[8] id \"edge9\" \"quota\" -> \"blocked\" crosses edges[22] id \"edge23\" \"aerror\" -> \"sse\" at [737.6, 924] (segments 1 and 1) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.",
+      "subject": {
+        "diagramType": "workflow",
+        "collection": "edges",
+        "index": 8,
+        "id": "edge9",
+        "from": "quota",
+        "to": "blocked"
+      },
+      "evidence": {
+        "otherRelationship": {
+          "diagramType": "workflow",
+          "collection": "edges",
+          "index": 22,
+          "id": "edge23",
+          "from": "aerror",
+          "to": "sse"
+        },
+        "point": [
+          737.5999999999999,
+          924
+        ],
+        "segmentIndex": 1,
+        "otherSegmentIndex": 1
+      },
+      "supportedFixes": [
+        "adjust route/via, bias, or channel coordinates so the edges use separate lane corridors"
+      ]
+    },
+    {
+      "code": "composition/proper-crossing",
+      "severity": "error",
+      "message": "[composition/proper-crossing] showcase workflow edges[8] id \"edge9\" \"quota\" -> \"blocked\" crosses edges[25] id \"edge26\" \"rerun\" -> \"gates\" at [266, 1063] (segments 2 and 3) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.",
+      "subject": {
+        "diagramType": "workflow",
+        "collection": "edges",
+        "index": 8,
+        "id": "edge9",
+        "from": "quota",
+        "to": "blocked"
+      },
+      "evidence": {
+        "otherRelationship": {
+          "diagramType": "workflow",
+          "collection": "edges",
+          "index": 25,
+          "id": "edge26",
+          "from": "rerun",
+          "to": "gates"
+        },
+        "point": [
+          266,
+          1063
+        ],
+        "segmentIndex": 2,
+        "otherSegmentIndex": 3
+      },
+      "supportedFixes": [
+        "adjust route/via, bias, or channel coordinates so the edges use separate lane corridors"
+      ]
+    },
+    {
+      "code": "composition/proper-crossing",
+      "severity": "error",
+      "message": "[composition/proper-crossing] showcase workflow edges[15] id \"edge16\" \"proposal\" -> \"usage\" crosses edges[16] id \"edge17\" \"proposal\" -> \"snap\" at [1995.6, 758] (segments 3 and 3) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.",
+      "subject": {
+        "diagramType": "workflow",
+        "collection": "edges",
+        "index": 15,
+        "id": "edge16",
+        "from": "proposal",
+        "to": "usage"
+      },
+      "evidence": {
+        "otherRelationship": {
+          "diagramType": "workflow",
+          "collection": "edges",
+          "index": 16,
+          "id": "edge17",
+          "from": "proposal",
+          "to": "snap"
+        },
+        "point": [
+          1995.6000000000001,
+          757.9999999999995
+        ],
+        "segmentIndex": 3,
+        "otherSegmentIndex": 3
+      },
+      "supportedFixes": [
+        "adjust route/via, bias, or channel coordinates so the edges use separate lane corridors"
+      ]
+    },
+    {
+      "code": "composition/proper-crossing",
+      "severity": "error",
+      "message": "[composition/proper-crossing] showcase workflow edges[22] id \"edge23\" \"aerror\" -> \"sse\" crosses edges[23] id \"edge24\" \"blocked\" -> \"client\" at [254, 924] (segments 1 and 1) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.",
+      "subject": {
+        "diagramType": "workflow",
+        "collection": "edges",
+        "index": 22,
+        "id": "edge23",
+        "from": "aerror",
+        "to": "sse"
+      },
+      "evidence": {
+        "otherRelationship": {
+          "diagramType": "workflow",
+          "collection": "edges",
+          "index": 23,
+          "id": "edge24",
+          "from": "blocked",
+          "to": "client"
+        },
+        "point": [
+          253.99999999999997,
+          924
+        ],
+        "segmentIndex": 1,
+        "otherSegmentIndex": 1
+      },
+      "supportedFixes": [
+        "adjust route/via, bias, or channel coordinates so the edges use separate lane corridors"
+      ]
+    },
+    {
+      "code": "composition/proper-crossing",
+      "severity": "error",
+      "message": "[composition/proper-crossing] showcase workflow edges[22] id \"edge23\" \"aerror\" -> \"sse\" crosses edges[25] id \"edge26\" \"rerun\" -> \"gates\" at [266, 924] (segments 1 and 3) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.",
+      "subject": {
+        "diagramType": "workflow",
+        "collection": "edges",
+        "index": 22,
+        "id": "edge23",
+        "from": "aerror",
+        "to": "sse"
+      },
+      "evidence": {
+        "otherRelationship": {
+          "diagramType": "workflow",
+          "collection": "edges",
+          "index": 25,
+          "id": "edge26",
+          "from": "rerun",
+          "to": "gates"
+        },
+        "point": [
+          266,
+          924
+        ],
+        "segmentIndex": 1,
+        "otherSegmentIndex": 3
+      },
+      "supportedFixes": [
+        "adjust route/via, bias, or channel coordinates so the edges use separate lane corridors"
+      ]
+    },
+    {
+      "code": "composition/ambiguous-corridor",
+      "severity": "error",
+      "message": "[composition/ambiguous-corridor] showcase workflow edges[2] id \"edge3\" \"gates\" -> \"blocked\" shares a 237.5px corridor with edges[23] id \"edge24\" \"blocked\" -> \"client\" at [34, 312] -> [34, 549.5] (segments 1 and 3; minimum 0px) — adjust route/via, bias, or channel coordinates so unrelated edges do not visually merge.",
+      "subject": {
+        "diagramType": "workflow",
+        "collection": "edges",
+        "index": 2,
+        "id": "edge3",
+        "from": "gates",
+        "to": "blocked"
+      },
+      "evidence": {
+        "otherRelationship": {
+          "diagramType": "workflow",
+          "collection": "edges",
+          "index": 23,
+          "id": "edge24",
+          "from": "blocked",
+          "to": "client"
+        },
+        "overlapLengthPx": 237.5,
+        "minimumPx": 0,
+        "from": [
+          34,
+          312
+        ],
+        "to": [
+          34,
+          549.5
+        ],
+        "segmentIndex": 1,
+        "otherSegmentIndex": 3
+      },
+      "supportedFixes": [
+        "adjust route/via, bias, or channel coordinates so unrelated edges do not visually merge"
+      ]
+    },
+    {
+      "code": "composition/ambiguous-corridor",
+      "severity": "error",
+      "message": "[composition/ambiguous-corridor] showcase workflow edges[14] id \"edge15\" \"proposal\" -> \"thread\" shares a 71.5px corridor with edges[16] id \"edge17\" \"proposal\" -> \"snap\" at [1721.2, 509.5] -> [1721.2, 581] (segments 1 and 1; minimum 0px) — adjust route/via, bias, or channel coordinates so unrelated edges do not visually merge.",
+      "subject": {
+        "diagramType": "workflow",
+        "collection": "edges",
+        "index": 14,
+        "id": "edge15",
+        "from": "proposal",
+        "to": "thread"
+      },
+      "evidence": {
+        "otherRelationship": {
+          "diagramType": "workflow",
+          "collection": "edges",
+          "index": 16,
+          "id": "edge17",
+          "from": "proposal",
+          "to": "snap"
+        },
+        "overlapLengthPx": 71.5,
+        "minimumPx": 0,
+        "from": [
+          1721.1999999999998,
+          509.5
+        ],
+        "to": [
+          1721.1999999999998,
+          581
+        ],
+        "segmentIndex": 1,
+        "otherSegmentIndex": 1
+      },
+      "supportedFixes": [
+        "adjust route/via, bias, or channel coordinates so unrelated edges do not visually merge"
+      ]
+    },
+    {
+      "code": "composition/ambiguous-corridor",
+      "severity": "error",
+      "message": "[composition/ambiguous-corridor] showcase workflow edges[22] id \"edge23\" \"aerror\" -> \"sse\" shares a 1425.2px corridor with edges[26] id \"edge27\" \"client\" -> \"decide\" at [180, 80] -> [1605.2, 80] (segments 3 and 1; minimum 0px) — adjust route/via, bias, or channel coordinates so unrelated edges do not visually merge.",
+      "subject": {
+        "diagramType": "workflow",
+        "collection": "edges",
+        "index": 22,
+        "id": "edge23",
+        "from": "aerror",
+        "to": "sse"
+      },
+      "evidence": {
+        "otherRelationship": {
+          "diagramType": "workflow",
+          "collection": "edges",
+          "index": 26,
+          "id": "edge27",
+          "from": "client",
+          "to": "decide"
+        },
+        "overlapLengthPx": 1425.2,
+        "minimumPx": 0,
+        "from": [
+          180,
+          80
+        ],
+        "to": [
+          1605.1999999999998,
+          80
+        ],
+        "segmentIndex": 3,
+        "otherSegmentIndex": 1
+      },
+      "supportedFixes": [
+        "adjust route/via, bias, or channel coordinates so unrelated edges do not visually merge"
+      ]
+    },
+    {
+      "code": "workflow/main-path-backward-step",
+      "severity": "error",
+      "message": "mainPath step \"tools\" -> \"provider\" moves backward from col 6 to 5.",
+      "subject": {
+        "diagramType": "workflow",
+        "from": "tools",
+        "to": "provider",
+        "path": "/mainPath/9"
+      },
+      "evidence": {
+        "fromPath": "/mainPath/8",
+        "toPath": "/mainPath/9",
+        "fromCol": 6,
+        "toCol": 5
+      },
+      "supportedFixes": [
+        "Keep the transition in edges. Place consecutive mainPath steps in the same or a later column, even across lanes. If the story wraps to the left, limit the optional mainPath to a continuous forward section."
+      ]
+    }
+  ],
+  "evidence": {
+    "receipt": "/home/nummmm/Projects/uni/backend/.archify/workflow-EW4uiJ/build-ehZqSY/workflow.finalize.json",
+    "summaryReceipt": "/home/nummmm/Projects/uni/backend/.archify/workflow-EW4uiJ/build-ehZqSY/workflow.finalize-summary.json"
+  },
+  "visualReview": "not-requested",
+  "failedStage": "validate",
+  "finishedAt": "2026-12-21T16:46:28.375Z",
+  "durationMs": 15040,
+  "update": {
+    "status": "current",
+    "installedVersion": "3.4.0",
+    "availableVersion": "3.4.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-21T15:33:07.004Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  }
+}

@@ -1,0 +1,478 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "dataflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/nummmm/Projects/uni/backend/.archify/dataflow-Ee6BBk/build-6DQXdc/candidate.json",
+    "sha256": "947d6c48db5aa3ae79749e850ffb3cf82a9efe6b0569dfc402cbafcf33552f86",
+    "bytes": 21642
+  },
+  "artifact": {
+    "path": "/home/nummmm/Projects/uni/backend/.archify/dataflow-Ee6BBk/build-6DQXdc/dataflow.html"
+  },
+  "gates": {
+    "validate": "fail",
+    "deliver": "not-run",
+    "check": "not-run",
+    "browser-check": "not-run"
+  },
+  "failedStage": "validate",
+  "diagnostics": [
+    {
+      "code": "composition/label-route-clearance",
+      "severity": "error",
+      "message": "[composition/label-route-clearance] showcase dataflow label \"access + refresh JWT\" on flows[1] id \"edge2\" \"auth\" -> \"client\" label \"access + refresh JWT\" is 0px from flows[0] id \"edge1\" \"client\" -> \"auth\" label \"password login\" segment 1 [214.3, 235] -> [214.3, 148] (label rect [159, 186, 110, 16]; minimum 4px) — adjust labelAt, labelDx, labelDy, or labelSegment; otherwise adjust the other flow route/via/channelX/channelY.",
+      "subject": {
+        "diagramType": "dataflow",
+        "collection": "flows",
+        "index": 1,
+        "id": "edge2",
+        "from": "auth",
+        "to": "client"
+      },
+      "evidence": {
+        "label": "access + refresh JWT",
+        "otherRelationship": {
+          "diagramType": "dataflow",
+          "collection": "flows",
+          "index": 0,
+          "id": "edge1",
+          "from": "client",
+          "to": "auth"
+        },
+        "segmentIndex": 1,
+        "clearancePx": 0,
+        "minimumPx": 4,
+        "labelRect": {
+          "relation": {
+            "from": "auth",
+            "to": "client",
+            "label": "access + refresh JWT",
+            "citations": [
+              {
+                "path": "src/database/schema/index.ts",
+                "line": 66,
+                "end_line": 82
+              }
+            ],
+            "id": "edge2"
+          },
+          "relationIndex": 1,
+          "label": "access + refresh JWT",
+          "width": 110,
+          "height": 16,
+          "reflow": false,
+          "x": 159.25,
+          "y": 185.5,
+          "lx": 214.25,
+          "ly": 196.5
+        },
+        "from": [
+          214.25,
+          235
+        ],
+        "to": [
+          214.25,
+          148
+        ]
+      },
+      "supportedFixes": [
+        "adjust labelAt, labelDx, labelDy, or labelSegment; otherwise adjust the other flow route/via/channelX/channelY"
+      ]
+    },
+    {
+      "code": "dataflow/node-sublabel-overflow",
+      "severity": "error",
+      "message": "Sublabel \"users · dmps · file_chunks · tasks · threads · syncs\" needs ~216px at the 6.9px legible minimum, but node \"pg\" provides 160px — shorten the sublabel or increase node.width.",
+      "subject": {
+        "diagramType": "dataflow",
+        "node": "pg",
+        "path": "/nodes/12/sublabel"
+      },
+      "evidence": {
+        "widthPx": 168,
+        "requiredWidthPx": 224
+      }
+    },
+    {
+      "code": "layout/constraint",
+      "severity": "error",
+      "message": "Label \"claims: role · sub\" overlaps node \"auth\".\nMove the label to an open area beside its flow with labelAt or labelDx/labelDy, or move the node and revalidate.",
+      "subject": {
+        "diagramType": "dataflow",
+        "collection": "flows",
+        "index": 2,
+        "id": "edge3",
+        "from": "auth",
+        "to": "dmps",
+        "path": "/flows/2"
+      },
+      "evidence": {
+        "obstacleId": "auth"
+      }
+    },
+    {
+      "code": "composition/label-route-clearance",
+      "severity": "error",
+      "message": "[composition/label-route-clearance] showcase dataflow label \"claims: role · sub\" on flows[2] id \"edge3\" \"auth\" -> \"dmps\" label \"claims: role · sub\" is 0px from flows[1] id \"edge2\" \"auth\" -> \"client\" label \"access + refresh JWT\" segment 0 [259, 166] -> [214.3, 166] (label rect [256, 165, 100, 16]; minimum 4px) — adjust labelAt, labelDx, labelDy, or labelSegment; otherwise adjust the other flow route/via/channelX/channelY.",
+      "subject": {
+        "diagramType": "dataflow",
+        "collection": "flows",
+        "index": 2,
+        "id": "edge3",
+        "from": "auth",
+        "to": "dmps"
+      },
+      "evidence": {
+        "label": "claims: role · sub",
+        "otherRelationship": {
+          "diagramType": "dataflow",
+          "collection": "flows",
+          "index": 1,
+          "id": "edge2",
+          "from": "auth",
+          "to": "client"
+        },
+        "segmentIndex": 0,
+        "clearancePx": 0,
+        "minimumPx": 4,
+        "labelRect": {
+          "relation": {
+            "from": "auth",
+            "to": "dmps",
+            "label": "claims: role · sub",
+            "variant": "security",
+            "citations": [
+              {
+                "path": "src/features/dmps/dmps.service.ts",
+                "line": 232,
+                "end_line": 256
+              }
+            ],
+            "id": "edge3"
+          },
+          "relationIndex": 2,
+          "label": "claims: role · sub",
+          "width": 100.2,
+          "height": 16,
+          "reflow": false,
+          "x": 255.9,
+          "y": 165,
+          "lx": 306,
+          "ly": 176
+        },
+        "from": [
+          259,
+          166
+        ],
+        "to": [
+          214.25,
+          166
+        ]
+      },
+      "supportedFixes": [
+        "adjust labelAt, labelDx, labelDy, or labelSegment; otherwise adjust the other flow route/via/channelX/channelY"
+      ]
+    },
+    {
+      "code": "composition/label-route-clearance",
+      "severity": "error",
+      "message": "[composition/label-route-clearance] showcase dataflow label \"claims: role · sub\" on flows[3] id \"edge4\" \"auth\" -> \"ai\" label \"claims: role · sub\" is 0px from flows[6] id \"edge7\" \"files\" -> \"parsechunk\" label \"DOCX buffer\" segment 1 [422.3, 376] -> [422.3, 157] (label rect [337, 206, 100, 16]; minimum 4px) — adjust labelAt, labelDx, labelDy, or labelSegment; otherwise adjust the other flow route/via/channelX/channelY.",
+      "subject": {
+        "diagramType": "dataflow",
+        "collection": "flows",
+        "index": 3,
+        "id": "edge4",
+        "from": "auth",
+        "to": "ai"
+      },
+      "evidence": {
+        "label": "claims: role · sub",
+        "otherRelationship": {
+          "diagramType": "dataflow",
+          "collection": "flows",
+          "index": 6,
+          "id": "edge7",
+          "from": "files",
+          "to": "parsechunk"
+        },
+        "segmentIndex": 1,
+        "clearancePx": 0,
+        "minimumPx": 4,
+        "labelRect": {
+          "relation": {
+            "from": "auth",
+            "to": "ai",
+            "label": "claims: role · sub",
+            "variant": "security",
+            "citations": [
+              {
+                "path": "src/features/ai/ai.service.ts",
+                "line": 110,
+                "end_line": 114
+              }
+            ],
+            "id": "edge4"
+          },
+          "relationIndex": 3,
+          "label": "claims: role · sub",
+          "width": 100.2,
+          "height": 16,
+          "reflow": false,
+          "x": 336.9,
+          "y": 206,
+          "lx": 387,
+          "ly": 217
+        },
+        "from": [
+          422.25,
+          376
+        ],
+        "to": [
+          422.25,
+          157
+        ]
+      },
+      "supportedFixes": [
+        "adjust labelAt, labelDx, labelDy, or labelSegment; otherwise adjust the other flow route/via/channelX/channelY"
+      ]
+    },
+    {
+      "code": "composition/label-route-clearance",
+      "severity": "error",
+      "message": "[composition/label-route-clearance] showcase dataflow label \"chunks + vectors\" on flows[8] id \"edge9\" \"embed\" -> \"pg\" label \"chunks + vectors\" is 0px from flows[18] id \"edge19\" \"retrieve\" -> \"pg\" label \"cosine top-k\" segment 1 [623.5, 385] -> [623.5, 271] (label rect [574, 258, 90, 16]; minimum 4px) — adjust labelAt, labelDx, labelDy, or labelSegment; otherwise adjust the other flow route/via/channelX/channelY.",
+      "subject": {
+        "diagramType": "dataflow",
+        "collection": "flows",
+        "index": 8,
+        "id": "edge9",
+        "from": "embed",
+        "to": "pg"
+      },
+      "evidence": {
+        "label": "chunks + vectors",
+        "otherRelationship": {
+          "diagramType": "dataflow",
+          "collection": "flows",
+          "index": 18,
+          "id": "edge19",
+          "from": "retrieve",
+          "to": "pg"
+        },
+        "segmentIndex": 1,
+        "clearancePx": 0,
+        "minimumPx": 4,
+        "labelRect": {
+          "relation": {
+            "from": "embed",
+            "to": "pg",
+            "label": "chunks + vectors",
+            "variant": "emphasis",
+            "citations": [
+              {
+                "path": "src/features/files/files.repository.ts",
+                "line": 110,
+                "end_line": 122
+              },
+              {
+                "path": "src/database/schema/index.ts",
+                "line": 296,
+                "end_line": 313
+              }
+            ],
+            "id": "edge9"
+          },
+          "relationIndex": 8,
+          "label": "chunks + vectors",
+          "width": 90.4,
+          "height": 16,
+          "reflow": false,
+          "x": 573.8,
+          "y": 258,
+          "lx": 619,
+          "ly": 269
+        },
+        "from": [
+          623.5,
+          385
+        ],
+        "to": [
+          623.5,
+          271
+        ]
+      },
+      "supportedFixes": [
+        "adjust labelAt, labelDx, labelDy, or labelSegment; otherwise adjust the other flow route/via/channelX/channelY"
+      ]
+    },
+    {
+      "code": "composition/label-route-clearance",
+      "severity": "error",
+      "message": "[composition/label-route-clearance] showcase dataflow label \"draft edits · submit\" on flows[10] id \"edge11\" \"client\" -> \"dmps\" label \"draft edits · submit\" is 0px from flows[31] id \"edge32\" \"pg\" -> \"client\" label \"REST reads + notifications\" segment 3 [193.5, 113] -> [193.5, 271] (label rect [139, 252, 110, 16]; minimum 4px) — adjust labelAt, labelDx, labelDy, or labelSegment; otherwise adjust the other flow route/via/channelX/channelY.",
+      "subject": {
+        "diagramType": "dataflow",
+        "collection": "flows",
+        "index": 10,
+        "id": "edge11",
+        "from": "client",
+        "to": "dmps"
+      },
+      "evidence": {
+        "label": "draft edits · submit",
+        "otherRelationship": {
+          "diagramType": "dataflow",
+          "collection": "flows",
+          "index": 31,
+          "id": "edge32",
+          "from": "pg",
+          "to": "client"
+        },
+        "segmentIndex": 3,
+        "clearancePx": 0,
+        "minimumPx": 4,
+        "labelRect": {
+          "relation": {
+            "from": "client",
+            "to": "dmps",
+            "label": "draft edits · submit",
+            "variant": "emphasis",
+            "citations": [
+              {
+                "path": "src/features/dmps/dmps.service.ts",
+                "line": 232,
+                "end_line": 256
+              },
+              {
+                "path": "src/features/dmps/dmps.repository.ts",
+                "line": 210,
+                "end_line": 216
+              }
+            ],
+            "id": "edge11"
+          },
+          "relationIndex": 10,
+          "label": "draft edits · submit",
+          "width": 110,
+          "height": 16,
+          "reflow": false,
+          "x": 138.5,
+          "y": 252,
+          "lx": 193.5,
+          "ly": 263
+        },
+        "from": [
+          193.5,
+          113
+        ],
+        "to": [
+          193.5,
+          271
+        ]
+      },
+      "supportedFixes": [
+        "adjust labelAt, labelDx, labelDy, or labelSegment; otherwise adjust the other flow route/via/channelX/channelY"
+      ]
+    },
+    {
+      "code": "composition/label-route-clearance",
+      "severity": "error",
+      "message": "[composition/label-route-clearance] showcase dataflow label \"ownership + approved-plan\" on flows[16] id \"edge17\" \"ai\" -> \"dmps\" label \"ownership + approved-plan\" is 0px from flows[12] id \"edge13\" \"dmps\" -> \"taskgen\" label \"approved snapshot\" segment 2 [222.3, 341] -> [222.3, 560] (label rect [208, 416, 135, 16]; minimum 4px) — adjust labelAt, labelDx, labelDy, or labelSegment; otherwise adjust the other flow route/via/channelX/channelY.",
+      "subject": {
+        "diagramType": "dataflow",
+        "collection": "flows",
+        "index": 16,
+        "id": "edge17",
+        "from": "ai",
+        "to": "dmps"
+      },
+      "evidence": {
+        "label": "ownership + approved-plan",
+        "otherRelationship": {
+          "diagramType": "dataflow",
+          "collection": "flows",
+          "index": 12,
+          "id": "edge13",
+          "from": "dmps",
+          "to": "taskgen"
+        },
+        "segmentIndex": 2,
+        "clearancePx": 0,
+        "minimumPx": 4,
+        "labelRect": {
+          "relation": {
+            "from": "ai",
+            "to": "dmps",
+            "label": "ownership + approved-plan",
+            "variant": "security",
+            "citations": [
+              {
+                "path": "src/features/ai/ai.service.ts",
+                "line": 112,
+                "end_line": 118
+              }
+            ],
+            "id": "edge17"
+          },
+          "relationIndex": 16,
+          "label": "ownership + approved-plan",
+          "width": 134.5,
+          "height": 16,
+          "reflow": false,
+          "x": 207.75,
+          "y": 415.5,
+          "lx": 275,
+          "ly": 426.5
+        },
+        "from": [
+          222.25,
+          341
+        ],
+        "to": [
+          222.25,
+          560
+        ]
+      },
+      "supportedFixes": [
+        "adjust labelAt, labelDx, labelDy, or labelSegment; otherwise adjust the other flow route/via/channelX/channelY"
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 22,
+    "shown": 8,
+    "truncated": true,
+    "omittedByCode": {
+      "composition/label-route-clearance": 11,
+      "layout/constraint": 3
+    }
+  },
+  "evidence": {
+    "receipt": "/home/nummmm/Projects/uni/backend/.archify/dataflow-Ee6BBk/build-6DQXdc/dataflow.finalize.json",
+    "summaryReceipt": "/home/nummmm/Projects/uni/backend/.archify/dataflow-Ee6BBk/build-6DQXdc/dataflow.finalize-summary.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.4.0",
+    "availableVersion": "3.4.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-21T15:33:07.004Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 1882,
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "nextAction": {
+    "action": "edit-in-place",
+    "candidate": "/home/nummmm/Projects/uni/backend/.archify/dataflow-Ee6BBk/build-6DQXdc/candidate.json",
+    "constraint": "Preserve unaffected semantics and geometry; apply each diagnostic's supportedFixes, or the fix its message names, and do not replace the whole candidate.",
+    "then": "finalize-once"
+  }
+}

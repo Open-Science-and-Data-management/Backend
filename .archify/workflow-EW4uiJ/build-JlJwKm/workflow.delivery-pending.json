@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "command": "deliver",
+  "status": "pending",
+  "receiptId": "eb6b3eae-85d8-40e5-ab66-d03063f1f46d",
+  "input": "/home/nummmm/Projects/uni/backend/.archify/workflow-EW4uiJ/build-JlJwKm/candidate.json",
+  "output": "/home/nummmm/Projects/uni/backend/.archify/workflow-EW4uiJ/build-JlJwKm/workflow.html"
+}

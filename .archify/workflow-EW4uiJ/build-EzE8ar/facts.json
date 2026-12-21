@@ -1,0 +1,942 @@
+{
+  "session": "/home/nummmm/Projects/uni/backend/.archify/workflow-EW4uiJ/session-09a3d2e5dfd85cbb8e0a49d6a2bda0f1117c44c8d1eb970427d768eb6aafdc4f.json",
+  "coverage": [
+    {
+      "id": "Q1",
+      "text": "Agent tool-call loop: SSE controller surface (POST /dmps/:scope/ai/:action"
+    },
+    {
+      "id": "Q2",
+      "text": "abort on close)"
+    },
+    {
+      "id": "Q3",
+      "text": "pre-run policy gates (Idempotency-Key"
+    },
+    {
+      "id": "Q4",
+      "text": "action"
+    },
+    {
+      "id": "Q5",
+      "text": "role/owner"
+    },
+    {
+      "id": "Q6",
+      "text": "approved-plan gate"
+    },
+    {
+      "id": "Q7",
+      "text": "quota)"
+    },
+    {
+      "id": "Q8",
+      "text": "ReactLoop rounds with OpenRouter provider stream"
+    },
+    {
+      "id": "Q9",
+      "text": "tool dispatch allowlist and read-only tools"
+    },
+    {
+      "id": "Q10",
+      "text": "error handling to terminal SSE error event"
+    },
+    {
+      "id": "Q11",
+      "text": "client-driven retry via idempotency snapshot"
+    },
+    {
+      "id": "Q12",
+      "text": "and observability (thread entries"
+    },
+    {
+      "id": "Q13",
+      "text": "quota charge"
+    },
+    {
+      "id": "Q14",
+      "text": "snapshot)"
+    }
+  ],
+  "patch": {
+    "meta": {
+      "title": "Agent tool-call loop (uni-backend AI)",
+      "locale": "en"
+    },
+    "layout": {
+      "mode": "auto"
+    },
+    "lanes": [
+      {
+        "id": "surf",
+        "label": "User Surface"
+      },
+      {
+        "id": "runtime",
+        "label": "Agent Runtime"
+      },
+      {
+        "id": "policy",
+        "label": "Policy Boundary"
+      },
+      {
+        "id": "tooling",
+        "label": "Tool Execution"
+      },
+      {
+        "id": "obs",
+        "label": "Observability"
+      },
+      {
+        "id": "ex",
+        "label": "Exception Handling",
+        "variant": "exception"
+      }
+    ],
+    "phases": [
+      {
+        "id": "intake",
+        "label": "Intake & policy gates",
+        "nodeIds": [
+          "client",
+          "gates",
+          "plan_gate",
+          "idem",
+          "quota",
+          "blocked"
+        ]
+      },
+      {
+        "id": "rounds",
+        "label": "Reasoning & tool rounds",
+        "nodeIds": [
+          "loop",
+          "provider",
+          "dispatch",
+          "tools",
+          "aerror"
+        ]
+      },
+      {
+        "id": "settle",
+        "label": "Settle & record",
+        "nodeIds": [
+          "proposal",
+          "sse",
+          "served",
+          "decide",
+          "thread",
+          "usage",
+          "snap",
+          "rerun"
+        ]
+      }
+    ],
+    "mainPath": [
+      "client",
+      "gates",
+      "plan_gate",
+      "idem",
+      "quota",
+      "loop",
+      "provider",
+      "dispatch",
+      "tools",
+      "proposal",
+      "sse",
+      "served"
+    ],
+    "nodes": [
+      {
+        "id": "client",
+        "lane": "surf",
+        "type": "external",
+        "label": "Researcher client",
+        "sublabel": "POST /dmps/:scope/ai/:action + POST /ai/analyze-proposal",
+        "tag": "Idempotency-Key header",
+        "sources": [
+          "E2",
+          "E14"
+        ]
+      },
+      {
+        "id": "sse",
+        "lane": "surf",
+        "type": "frontend",
+        "label": "SSE sink",
+        "sublabel": "event + JSON frames, headers on first write",
+        "sources": [
+          "E8",
+          "E12"
+        ]
+      },
+      {
+        "id": "served",
+        "lane": "surf",
+        "type": "frontend",
+        "label": "Terminal event",
+        "sublabel": "done / error, then res.end()",
+        "sources": [
+          "E2:72-73",
+          "E14:39-41"
+        ]
+      },
+      {
+        "id": "decide",
+        "lane": "surf",
+        "type": "frontend",
+        "label": "Proposal decision",
+        "sublabel": "PUT /dmps/:scope/ai-thread/:entry_id",
+        "tag": "accepted/rejected/stale",
+        "sources": [
+          "E27"
+        ]
+      },
+      {
+        "id": "loop",
+        "lane": "runtime",
+        "type": "backend",
+        "icon": "ai",
+        "label": "ReactLoop.run",
+        "sublabel": "system + history + user; ≤6 tool rounds per run",
+        "sources": [
+          "E7",
+          "E1"
+        ]
+      },
+      {
+        "id": "provider",
+        "lane": "runtime",
+        "type": "cloud",
+        "label": "OpenRouterClient",
+        "sublabel": "POST /chat/completions, streamed",
+        "tag": "AI_CLIENT port",
+        "sources": [
+          "E30",
+          "E4"
+        ]
+      },
+      {
+        "id": "proposal",
+        "lane": "runtime",
+        "type": "backend",
+        "label": "Settle result",
+        "sublabel": "parse proposal JSON, emit proposal + done(usage)",
+        "sources": [
+          "E1:101-107",
+          "E5"
+        ]
+      },
+      {
+        "id": "gates",
+        "lane": "policy",
+        "type": "security",
+        "label": "Pre-run gates",
+        "sublabel": "key, action, zod body, researcher + owner + live",
+        "sources": [
+          "E3:110-120",
+          "E24",
+          {
+            "path": "src/features/ai/ai.service.ts",
+            "line": 332,
+            "end_line": 342,
+            "label": "findOwnedDmp"
+          }
+        ]
+      },
+      {
+        "id": "plan_gate",
+        "lane": "policy",
+        "type": "security",
+        "label": "Approved-plan gate",
+        "sublabel": "generate-tasks, checklist only",
+        "tag": "needs approved plan",
+        "sources": [
+          "E17",
+          "E3:117-119"
+        ]
+      },
+      {
+        "id": "idem",
+        "lane": "policy",
+        "type": "database",
+        "label": "Idempotency gate",
+        "sublabel": "per user + key + action",
+        "sources": [
+          "E19"
+        ]
+      },
+      {
+        "id": "quota",
+        "lane": "policy",
+        "type": "security",
+        "label": "Quota gate",
+        "sublabel": "checked before each run",
+        "sources": [
+          {
+            "path": "src/features/ai/ai.service.ts",
+            "line": 366,
+            "end_line": 372,
+            "label": "quotaGate"
+          },
+          "E16"
+        ]
+      },
+      {
+        "id": "dispatch",
+        "lane": "tooling",
+        "type": "backend",
+        "icon": "tool",
+        "label": "AiTools.dispatch",
+        "sublabel": "allowlist + JSON args guard",
+        "detail": "Unknown tool names get a refusal text naming the four tools; unparsable argumentsJson becomes a guidance message — the round still returns a tool message to the model.",
+        "sources": [
+          "E20"
+        ]
+      },
+      {
+        "id": "tools",
+        "lane": "tooling",
+        "type": "backend",
+        "icon": "tool",
+        "label": "Read-only tools ×4",
+        "sublabel": "read/search proposal, read_draft, domain profiles",
+        "detail": "All tools read from the caller's own project/dmp context; search_proposal degrades to a read_proposal hint on ApiError instead of failing the round.",
+        "sources": [
+          {
+            "path": "src/features/ai/ai.tools.ts",
+            "line": 34,
+            "end_line": 116,
+            "label": "tool registry"
+          },
+          {
+            "path": "src/features/ai/ai.tools.ts",
+            "line": 80,
+            "end_line": 83,
+            "label": "search fallback"
+          }
+        ]
+      },
+      {
+        "id": "thread",
+        "lane": "obs",
+        "type": "database",
+        "label": "AI thread entries",
+        "sublabel": "user before run; assistant + event at done",
+        "sources": [
+          "E3:135-161",
+          {
+            "path": "src/features/ai/ai.repository.ts",
+            "line": 22,
+            "label": "insertEntry"
+          }
+        ]
+      },
+      {
+        "id": "usage",
+        "lane": "obs",
+        "type": "database",
+        "label": "Usage & quota ledger",
+        "sublabel": "chargeQuota after run; GET /ai/quota",
+        "sources": [
+          "E3:175",
+          {
+            "path": "src/features/ai/ai.repository.ts",
+            "line": 162,
+            "label": "chargeQuota"
+          },
+          {
+            "path": "src/features/ai/ai.controller.ts",
+            "line": 23,
+            "end_line": 26,
+            "label": "GET /ai/quota"
+          }
+        ]
+      },
+      {
+        "id": "snap",
+        "lane": "obs",
+        "type": "database",
+        "label": "Idempotency snapshot",
+        "sublabel": "full event list stored per key",
+        "sources": [
+          "E3:176",
+          {
+            "path": "src/features/ai/ai.repository.ts",
+            "line": 133,
+            "label": "setIdempotencySnapshot"
+          },
+          "E19"
+        ]
+      },
+      {
+        "id": "blocked",
+        "lane": "ex",
+        "type": "security",
+        "label": "Blocked pre-stream",
+        "sublabel": "HTTP error envelope, no SSE started",
+        "tag": "400/403/404/409/422/429",
+        "sources": [
+          "E3:113-119",
+          {
+            "path": "src/features/ai/ai.service.ts",
+            "line": 366,
+            "end_line": 372,
+            "label": "quotaGate"
+          },
+          {
+            "path": "src/shared/http/error-envelope.ts",
+            "line": 5,
+            "label": "ApiError"
+          }
+        ]
+      },
+      {
+        "id": "aerror",
+        "lane": "ex",
+        "type": "security",
+        "label": "Terminal error event",
+        "sublabel": "every AiError mapped; crash → console.error",
+        "tag": "SSE error",
+        "sources": [
+          "E1:107-117",
+          "E13"
+        ]
+      },
+      {
+        "id": "rerun",
+        "lane": "ex",
+        "type": "messagebus",
+        "label": "Client retry",
+        "sublabel": "fresh Idempotency-Key → new run",
+        "tag": "no auto-retry",
+        "sources": [
+          "E19",
+          "E3:122-126"
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "from": "client",
+        "to": "gates",
+        "label": "POST action + key",
+        "variant": "emphasis",
+        "citations": [
+          "E2:64-72",
+          "E24"
+        ]
+      },
+      {
+        "from": "gates",
+        "to": "plan_gate",
+        "label": "plan-bound actions",
+        "variant": "emphasis",
+        "detail": "Only generate-tasks and checklist; chat, suggest and regenerate-field skip straight to the idempotency gate.",
+        "citations": [
+          {
+            "path": "src/features/ai/ai.service.ts",
+            "line": 26,
+            "end_line": 32,
+            "label": "NEEDS_APPROVED_PLAN"
+          },
+          "E3:117"
+        ]
+      },
+      {
+        "from": "gates",
+        "to": "blocked",
+        "label": "400 / 403 / 404",
+        "variant": "security",
+        "role": "error",
+        "detail": "Missing key, unknown action, invalid body, non-researcher role, unowned or archived dmp.",
+        "citations": [
+          "E3:110-120",
+          {
+            "path": "src/features/ai/ai.service.ts",
+            "line": 337,
+            "label": "not_a_researcher"
+          },
+          {
+            "path": "src/features/ai/ai.service.ts",
+            "line": 339,
+            "label": "dmp_not_found"
+          }
+        ]
+      },
+      {
+        "from": "plan_gate",
+        "to": "idem",
+        "label": "plan approved",
+        "variant": "emphasis",
+        "citations": [
+          "E3:117-119"
+        ]
+      },
+      {
+        "from": "plan_gate",
+        "to": "blocked",
+        "label": "409 plan_not_approved",
+        "variant": "security",
+        "role": "error",
+        "citations": [
+          "E3:117-119"
+        ]
+      },
+      {
+        "from": "idem",
+        "to": "quota",
+        "label": "new key reserved",
+        "variant": "emphasis",
+        "citations": [
+          "E19"
+        ]
+      },
+      {
+        "from": "idem",
+        "to": "sse",
+        "label": "same key → replay snapshot",
+        "role": "return",
+        "citations": [
+          "E3:122-126"
+        ]
+      },
+      {
+        "from": "quota",
+        "to": "loop",
+        "label": "under limit → run",
+        "variant": "emphasis",
+        "detail": "Persists the user thread entry first, then starts the loop; a near-limit quota hint status event may be emitted.",
+        "citations": [
+          "E3:156-161",
+          "E16"
+        ]
+      },
+      {
+        "from": "quota",
+        "to": "blocked",
+        "label": "429 + resets_at",
+        "variant": "security",
+        "role": "error",
+        "citations": [
+          {
+            "path": "src/features/ai/ai.service.ts",
+            "line": 369,
+            "label": "quota_exceeded"
+          }
+        ]
+      },
+      {
+        "from": "loop",
+        "to": "provider",
+        "label": "stream completion",
+        "variant": "emphasis",
+        "citations": [
+          "E1:68-77",
+          "E4:45-60"
+        ]
+      },
+      {
+        "from": "provider",
+        "to": "dispatch",
+        "label": "finish: tool_calls",
+        "variant": "emphasis",
+        "citations": [
+          "E1:79-84",
+          "E29"
+        ]
+      },
+      {
+        "from": "dispatch",
+        "to": "tools",
+        "label": "allowlisted + parsed",
+        "variant": "emphasis",
+        "citations": [
+          "E20:119-127"
+        ]
+      },
+      {
+        "from": "tools",
+        "to": "provider",
+        "label": "tool result → next round",
+        "variant": "emphasis",
+        "citations": [
+          "E1:85-88"
+        ]
+      },
+      {
+        "from": "provider",
+        "to": "proposal",
+        "label": "finish: stop",
+        "variant": "emphasis",
+        "citations": [
+          "E1:68-77",
+          "E1:90"
+        ]
+      },
+      {
+        "from": "proposal",
+        "to": "thread",
+        "label": "persist entries, attach entry_id",
+        "citations": [
+          "E3:136-147"
+        ]
+      },
+      {
+        "from": "proposal",
+        "to": "usage",
+        "label": "chargeQuota(usage)",
+        "citations": [
+          "E3:175",
+          {
+            "path": "src/features/ai/ai.repository.ts",
+            "line": 162,
+            "label": "chargeQuota"
+          }
+        ]
+      },
+      {
+        "from": "proposal",
+        "to": "snap",
+        "label": "store events per key",
+        "citations": [
+          "E3:176"
+        ]
+      },
+      {
+        "from": "proposal",
+        "to": "sse",
+        "label": "proposal + done(usage, entry_id)",
+        "variant": "emphasis",
+        "citations": [
+          "E1:101-107",
+          "E3:136-147"
+        ]
+      },
+      {
+        "from": "loop",
+        "to": "sse",
+        "label": "status / delta / tool events",
+        "citations": [
+          "E1:54",
+          "E1:69",
+          "E1:83"
+        ]
+      },
+      {
+        "from": "sse",
+        "to": "served",
+        "label": "frames → res.end()",
+        "variant": "emphasis",
+        "citations": [
+          "E8:10-16",
+          "E2:72-73"
+        ]
+      },
+      {
+        "from": "thread",
+        "to": "client",
+        "label": "GET /ai-thread · GET /ai/quota",
+        "role": "return",
+        "citations": [
+          "E26",
+          {
+            "path": "src/features/ai/ai.controller.ts",
+            "line": 23,
+            "end_line": 26,
+            "label": "GET /ai/quota"
+          }
+        ]
+      },
+      {
+        "from": "loop",
+        "to": "aerror",
+        "label": "abort · rounds > 6 · bad finish",
+        "variant": "security",
+        "role": "error",
+        "detail": "Aborted signal, more than MAX_TOOL_ROUNDS=6 tool rounds, finish length or content_filter throw AiError; a bare crash is wrapped as generic ai_provider_error.",
+        "citations": [
+          "E1:60-66",
+          "E1:92-98",
+          "E1:112"
+        ]
+      },
+      {
+        "from": "provider",
+        "to": "aerror",
+        "label": "HTTP / stream / network → AiError",
+        "variant": "security",
+        "role": "error",
+        "citations": [
+          "E4:55-68",
+          "E13:213-232"
+        ]
+      },
+      {
+        "from": "aerror",
+        "to": "sse",
+        "label": "error event (usage kept)",
+        "variant": "security",
+        "role": "error",
+        "citations": [
+          "E1:113-114"
+        ]
+      },
+      {
+        "from": "blocked",
+        "to": "client",
+        "label": "JSON error envelope",
+        "variant": "security",
+        "role": "error",
+        "citations": [
+          {
+            "path": "src/shared/http/error-envelope.ts",
+            "line": 5,
+            "label": "ApiError"
+          }
+        ]
+      },
+      {
+        "from": "aerror",
+        "to": "rerun",
+        "label": "429/5xx/network marked retryable",
+        "role": "branch",
+        "citations": [
+          "E13:231",
+          "E4:61"
+        ]
+      },
+      {
+        "from": "rerun",
+        "to": "gates",
+        "label": "new Idempotency-Key",
+        "role": "branch",
+        "detail": "Re-running with the same key replays the stored snapshot verbatim (including stored error events); only a fresh key starts a new run.",
+        "citations": [
+          "E3:122-126",
+          "E3:176"
+        ]
+      },
+      {
+        "from": "client",
+        "to": "decide",
+        "label": "PUT decision",
+        "citations": [
+          "E27:306-313"
+        ]
+      },
+      {
+        "from": "decide",
+        "to": "thread",
+        "label": "setDecision",
+        "citations": [
+          "E27"
+        ]
+      },
+      {
+        "from": "decide",
+        "to": "blocked",
+        "label": "409 proposal_settled",
+        "variant": "security",
+        "role": "error",
+        "citations": [
+          "E27:311-312"
+        ]
+      }
+    ],
+    "cards": [
+      {
+        "dot": "amber",
+        "title": "Retry is client-driven",
+        "items": [
+          "The backend never auto-retries a provider call — every failure becomes exactly one terminal SSE error event (react-loop.ts:107-118).",
+          "Retryable flags (429, 5xx, network) only classify the failure (open-router-client.ts:231, 61); the client decides to re-issue.",
+          "Same Idempotency-Key replays the stored snapshot, error events included (ai.service.ts:122-126, 176) — a real retry needs a fresh key; quota is charged again per run."
+        ]
+      },
+      {
+        "dot": "emerald",
+        "title": "Two approval gates, no per-tool approval",
+        "items": [
+          "Before the loop: generate-tasks and checklist require a committee-approved plan, else 409 plan_not_approved (ai.service.ts:26-32, 117-119).",
+          "After done: the user settles the proposal via PUT ai-thread decision (accepted/rejected/stale); a settled entry answers 409 proposal_settled (ai.service.ts:306-316).",
+          "All four tools are read-only, so no mid-loop human approval step exists in the code."
+        ]
+      },
+      {
+        "dot": "cyan",
+        "title": "Evidence trail",
+        "items": [
+          "User entry persisted before the loop; assistant + event entries at done, entry_id attached to the done event (ai.service.ts:136-147).",
+          "Usage charged to the monthly ledger after the run and readable at GET /ai/quota (ai.service.ts:175).",
+          "A non-AiError crash still logs via console.error and ends as a terminal error event (react-loop.ts:112-114)."
+        ]
+      }
+    ],
+    "coverage": {
+      "Q1": [
+        "client",
+        "sse",
+        "served"
+      ],
+      "Q2": [
+        "client",
+        "sse"
+      ],
+      "Q3": [
+        "gates",
+        "idem"
+      ],
+      "Q4": [
+        "gates"
+      ],
+      "Q5": [
+        "gates"
+      ],
+      "Q6": [
+        "plan_gate"
+      ],
+      "Q7": [
+        "quota",
+        "usage"
+      ],
+      "Q8": [
+        "loop",
+        "provider"
+      ],
+      "Q9": [
+        "dispatch",
+        "tools"
+      ],
+      "Q10": [
+        "aerror",
+        "sse"
+      ],
+      "Q11": [
+        "rerun",
+        "idem",
+        "snap"
+      ],
+      "Q12": [
+        "thread"
+      ],
+      "Q13": [
+        "usage"
+      ],
+      "Q14": [
+        "snap"
+      ]
+    }
+  },
+  "briefCoverage": [
+    {
+      "id": "Q1",
+      "status": "answered",
+      "items": [
+        "client",
+        "sse",
+        "served"
+      ]
+    },
+    {
+      "id": "Q2",
+      "status": "answered",
+      "items": [
+        "client",
+        "sse"
+      ]
+    },
+    {
+      "id": "Q3",
+      "status": "answered",
+      "items": [
+        "gates",
+        "idem"
+      ]
+    },
+    {
+      "id": "Q4",
+      "status": "answered",
+      "items": [
+        "gates"
+      ]
+    },
+    {
+      "id": "Q5",
+      "status": "answered",
+      "items": [
+        "gates"
+      ]
+    },
+    {
+      "id": "Q6",
+      "status": "answered",
+      "items": [
+        "plan_gate"
+      ]
+    },
+    {
+      "id": "Q7",
+      "status": "answered",
+      "items": [
+        "quota",
+        "usage"
+      ]
+    },
+    {
+      "id": "Q8",
+      "status": "answered",
+      "items": [
+        "loop",
+        "provider"
+      ]
+    },
+    {
+      "id": "Q9",
+      "status": "answered",
+      "items": [
+        "dispatch",
+        "tools"
+      ]
+    },
+    {
+      "id": "Q10",
+      "status": "answered",
+      "items": [
+        "aerror",
+        "sse"
+      ]
+    },
+    {
+      "id": "Q11",
+      "status": "answered",
+      "items": [
+        "rerun",
+        "idem",
+        "snap"
+      ]
+    },
+    {
+      "id": "Q12",
+      "status": "answered",
+      "items": [
+        "thread"
+      ]
+    },
+    {
+      "id": "Q13",
+      "status": "answered",
+      "items": [
+        "usage"
+      ]
+    },
+    {
+      "id": "Q14",
+      "status": "answered",
+      "items": [
+        "snap"
+      ]
+    }
+  ],
+  "omitted": []
+}

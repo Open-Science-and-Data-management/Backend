@@ -1,0 +1,428 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "skipped",
+  "type": "architecture",
+  "quality": "showcase",
+  "startedAt": "2026-12-21T15:33:17.787Z",
+  "specification": {
+    "path": "/home/nummmm/Projects/uni/backend/.archify/architecture-uni-arch-20261221-223221/candidate.json",
+    "sha256": "e3f228774d68dbaee9b6f810fe6b49051170bbb12ff53035ebdbe0af8c795b3f",
+    "bytes": 13367
+  },
+  "artifact": {
+    "path": "/home/nummmm/Projects/uni/backend/.archify/architecture-uni-arch-20261221-223221/uni-backend-architecture.html",
+    "sha256": "56f3f31d0c2b13ee7b525df200ab2719a374d0103d7784b2c6a0cb41f3c74559",
+    "bytes": 1272153
+  },
+  "stages": {
+    "validate": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": null,
+      "execution": "embedded-in-deliver",
+      "command": [
+        "/home/nummmm/.nvm/versions/node/v24.20.0/bin/node",
+        "/home/nummmm/Projects/uni/backend/.claude/skills/archify/bin/archify.mjs",
+        "deliver",
+        "architecture",
+        "/home/nummmm/Projects/uni/backend/.archify/architecture-uni-arch-20261221-223221/candidate.json",
+        "/home/nummmm/Projects/uni/backend/.archify/architecture-uni-arch-20261221-223221/uni-backend-architecture.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "/home/nummmm/Projects/uni/backend",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "validate",
+        "specification": {
+          "sha256": "e3f228774d68dbaee9b6f810fe6b49051170bbb12ff53035ebdbe0af8c795b3f",
+          "bytes": 13367
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "showcase",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 0
+        }
+      }
+    },
+    "deliver": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 2169,
+      "command": [
+        "/home/nummmm/.nvm/versions/node/v24.20.0/bin/node",
+        "/home/nummmm/Projects/uni/backend/.claude/skills/archify/bin/archify.mjs",
+        "deliver",
+        "architecture",
+        "/home/nummmm/Projects/uni/backend/.archify/architecture-uni-arch-20261221-223221/candidate.json",
+        "/home/nummmm/Projects/uni/backend/.archify/architecture-uni-arch-20261221-223221/uni-backend-architecture.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "/home/nummmm/Projects/uni/backend",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "receiptId": "0a9fbb22-cb83-4fd2-a531-f21baab06213",
+        "ok": true,
+        "command": "deliver",
+        "type": "architecture",
+        "input": "/home/nummmm/Projects/uni/backend/.archify/architecture-uni-arch-20261221-223221/candidate.json",
+        "output": "/home/nummmm/Projects/uni/backend/.archify/architecture-uni-arch-20261221-223221/uni-backend-architecture.html",
+        "specification": {
+          "sha256": "e3f228774d68dbaee9b6f810fe6b49051170bbb12ff53035ebdbe0af8c795b3f",
+          "bytes": 13367
+        },
+        "artifact": {
+          "sha256": "56f3f31d0c2b13ee7b525df200ab2719a374d0103d7784b2c6a0cb41f3c74559",
+          "bytes": 1272153
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "showcase",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 0
+        },
+        "evidence": {
+          "verified": true,
+          "repository": "https://github.com/Open-Science-and-Data-management/Backend",
+          "revision": "5612f2eb50fcc0cdff0255107dc439c549d265ec",
+          "references": 49
+        },
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      }
+    },
+    "check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 120,
+      "command": [
+        "/home/nummmm/.nvm/versions/node/v24.20.0/bin/node",
+        "/home/nummmm/Projects/uni/backend/.claude/skills/archify/bin/archify.mjs",
+        "check",
+        "/home/nummmm/Projects/uni/backend/.archify/architecture-uni-arch-20261221-223221/uni-backend-architecture.html",
+        "--require-provenance"
+      ],
+      "receipt": {
+        "ok": true,
+        "file": "/home/nummmm/Projects/uni/backend/.archify/architecture-uni-arch-20261221-223221/uni-backend-architecture.html",
+        "artifact": {
+          "sha256": "56f3f31d0c2b13ee7b525df200ab2719a374d0103d7784b2c6a0cb41f3c74559",
+          "bytes": 1272153
+        },
+        "checks": [
+          {
+            "name": "single_svg",
+            "ok": true,
+            "details": [
+              "found 1 <svg> block(s)"
+            ]
+          },
+          {
+            "name": "finite_svg",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "orthogonal_arrows",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "label_route_clearance",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "relationship_crossings",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "relationship_corridors",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "container_border_runs",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "route_rhythm",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "legend_clearance",
+            "ok": true,
+            "details": []
+          }
+        ],
+        "composition": {
+          "schemaVersion": 1,
+          "profile": "showcase",
+          "status": "pass",
+          "summary": {
+            "errors": 0,
+            "warnings": 0
+          },
+          "metrics": {
+            "properCrossings": 0,
+            "resolvedCrossovers": 0,
+            "ambiguousCorridors": 0,
+            "arrowheadCollisions": 0,
+            "containerBorderRuns": 0,
+            "labelRouteClearanceIssues": 0,
+            "labelCanvasOverflowIssues": 0,
+            "minLabelRouteClearance": 6,
+            "desktopReadabilityIssues": 0,
+            "viewportHeightIssues": 0,
+            "minProjectedNodeTextPx": 8.205882352941178,
+            "maxBends": 3,
+            "routesOverSuggestedBends": 2,
+            "maxStretch": 1.127,
+            "routesOverSuggestedStretch": 0,
+            "minSegmentPx": 18,
+            "minInteriorSegmentPx": 78,
+            "shortSegmentCount": 0,
+            "shortEndpointSegmentCount": 0,
+            "shortInteriorSegmentCount": 0,
+            "microSegmentCount": 0
+          },
+          "suggestedLimits": {
+            "bendsPerRelationship": 2,
+            "stretch": 1.35,
+            "segmentPx": 16,
+            "microSegmentPx": 8
+          },
+          "routeReview": {
+            "crossings": [],
+            "detours": [
+              {
+                "relationship": {
+                  "id": "c5",
+                  "from": "files",
+                  "to": "pg",
+                  "label": "chunks + embeddings (in-process ONNX)",
+                  "collectionIndex": 4,
+                  "artifactIndex": 5
+                },
+                "bends": 3,
+                "stretch": 1.127,
+                "directCorridorBlockers": [
+                  {
+                    "id": "notif",
+                    "label": "Notifications",
+                    "box": [
+                      496,
+                      505.5,
+                      232,
+                      66
+                    ]
+                  }
+                ]
+              },
+              {
+                "relationship": {
+                  "id": "c6",
+                  "from": "edge",
+                  "to": "ai",
+                  "label": "POST /dmps/:id/ai/:action → SSE",
+                  "collectionIndex": 5,
+                  "artifactIndex": 6
+                },
+                "bends": 3,
+                "stretch": 1.095,
+                "directCorridorBlockers": [
+                  {
+                    "id": "core",
+                    "label": "Domain services",
+                    "box": [
+                      70,
+                      495,
+                      232,
+                      87
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "leadingSpace": {
+            "measured": true,
+            "emptyTopPx": 54,
+            "emptyTopRatio": 0.057,
+            "occupiedTop": 54,
+            "viewBoxTop": 0,
+            "canvasHeight": 951,
+            "typicalNodeHeight": 66,
+            "reviewSuggested": false
+          },
+          "desktopReadability": {
+            "budgetBasis": "legacy-930",
+            "readerContract": "declared-wide-v1",
+            "availableDiagramWidth": 930,
+            "actualBudgetPx": 930,
+            "limit": "legacy",
+            "requestedTargetPx": 10,
+            "requestedTargetMet": false,
+            "hardFloorPx": 6,
+            "hardFloorMet": true,
+            "minimumOwner": {
+              "kind": "boundary",
+              "id": null
+            },
+            "minimumSourceTextPx": 10.8,
+            "minimumProjectedTextPx": 8.205882352941178,
+            "semanticTextCount": 39
+          },
+          "issues": []
+        },
+        "provenance": "current",
+        "deliveryReceiptId": "0a9fbb22-cb83-4fd2-a531-f21baab06213"
+      }
+    },
+    "browser-check": {
+      "status": "skipped",
+      "exitCode": 2,
+      "durationMs": 19,
+      "command": [
+        "/home/nummmm/.nvm/versions/node/v24.20.0/bin/node",
+        "/home/nummmm/Projects/uni/backend/.claude/skills/archify/bin/archify.mjs",
+        "browser-check",
+        "/home/nummmm/Projects/uni/backend/.archify/architecture-uni-arch-20261221-223221/uni-backend-architecture.html",
+        "--json",
+        "--require-provenance"
+      ],
+      "execution": "in-process",
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": false,
+        "command": "browser-check",
+        "evidenceKind": "automated-browser",
+        "status": "skipped",
+        "visualReview": "not-requested",
+        "provenance": "current",
+        "deliveryReceiptId": "0a9fbb22-cb83-4fd2-a531-f21baab06213",
+        "artifact": {
+          "path": "/home/nummmm/Projects/uni/backend/.archify/architecture-uni-arch-20261221-223221/uni-backend-architecture.html",
+          "sha256": "56f3f31d0c2b13ee7b525df200ab2719a374d0103d7784b2c6a0cb41f3c74559",
+          "bytes": 1272153
+        },
+        "state": {
+          "detail": "read",
+          "motion": "still"
+        },
+        "chrome": {
+          "status": "unavailable",
+          "executable": null
+        },
+        "diagnostics": [
+          {
+            "code": "viewer/chrome-unavailable",
+            "severity": "warning",
+            "message": "No supported browser found. Install Chrome/Chromium (or Microsoft Edge), or set ARCHIFY_CHROME to its executable path.",
+            "subject": {
+              "artifact": "/home/nummmm/Projects/uni/backend/.archify/architecture-uni-arch-20261221-223221/uni-backend-architecture.html"
+            },
+            "evidence": {
+              "executable": null
+            },
+            "supportedFixes": [
+              "set ARCHIFY_CHROME to a Chrome/Chromium executable (or Microsoft Edge) and rerun browser-check"
+            ]
+          }
+        ],
+        "containment": {
+          "status": "skipped",
+          "policy": "fit-or-reader-declared-readable-vertical-scroll",
+          "viewports": []
+        },
+        "themeStates": {
+          "status": "skipped",
+          "viewports": []
+        },
+        "readability": {
+          "status": "skipped",
+          "minimumProjectedNodeTextPx": 6,
+          "viewports": []
+        },
+        "viewerChrome": {
+          "status": "skipped",
+          "viewports": []
+        },
+        "captures": {
+          "status": "not-requested",
+          "screenshots": [],
+          "contactSheet": null
+        },
+        "sidecars": {
+          "receipt": "uni-backend-architecture.browser-check.json",
+          "files": []
+        },
+        "error": "No supported browser found. Install Chrome/Chromium (or Microsoft Edge), or set ARCHIFY_CHROME to its executable path."
+      }
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "diagnostics": [
+    {
+      "code": "viewer/chrome-unavailable",
+      "severity": "warning",
+      "message": "No supported browser found. Install Chrome/Chromium (or Microsoft Edge), or set ARCHIFY_CHROME to its executable path.",
+      "subject": {
+        "artifact": "/home/nummmm/Projects/uni/backend/.archify/architecture-uni-arch-20261221-223221/uni-backend-architecture.html"
+      },
+      "evidence": {
+        "executable": null
+      },
+      "supportedFixes": [
+        "set ARCHIFY_CHROME to a Chrome/Chromium executable (or Microsoft Edge) and rerun browser-check"
+      ]
+    }
+  ],
+  "evidence": {
+    "receipt": "/home/nummmm/Projects/uni/backend/.archify/architecture-uni-arch-20261221-223221/uni-backend-architecture.finalize.json",
+    "summaryReceipt": "/home/nummmm/Projects/uni/backend/.archify/architecture-uni-arch-20261221-223221/uni-backend-architecture.finalize-summary.json",
+    "browserCheckReceipt": "/home/nummmm/Projects/uni/backend/.archify/architecture-uni-arch-20261221-223221/uni-backend-architecture.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "failedStage": "browser-check",
+  "finishedAt": "2026-12-21T15:33:20.207Z",
+  "durationMs": 2419,
+  "update": {
+    "status": "current",
+    "installedVersion": "3.4.0",
+    "availableVersion": "3.4.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-21T15:33:07.004Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  }
+}

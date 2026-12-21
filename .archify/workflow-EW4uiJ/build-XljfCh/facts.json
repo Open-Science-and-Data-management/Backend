@@ -1,0 +1,761 @@
+{
+  "session": "/home/nummmm/Projects/uni/backend/.archify/workflow-EW4uiJ/session-09a3d2e5dfd85cbb8e0a49d6a2bda0f1117c44c8d1eb970427d768eb6aafdc4f.json",
+  "coverage": [
+    {
+      "id": "Q1",
+      "text": "Agent tool-call loop: SSE controller surface (POST /dmps/:scope/ai/:action"
+    },
+    {
+      "id": "Q2",
+      "text": "abort on close)"
+    },
+    {
+      "id": "Q3",
+      "text": "pre-run policy gates (Idempotency-Key"
+    },
+    {
+      "id": "Q4",
+      "text": "action"
+    },
+    {
+      "id": "Q5",
+      "text": "role/owner"
+    },
+    {
+      "id": "Q6",
+      "text": "approved-plan gate"
+    },
+    {
+      "id": "Q7",
+      "text": "quota)"
+    },
+    {
+      "id": "Q8",
+      "text": "ReactLoop rounds with OpenRouter provider stream"
+    },
+    {
+      "id": "Q9",
+      "text": "tool dispatch allowlist and read-only tools"
+    },
+    {
+      "id": "Q10",
+      "text": "error handling to terminal SSE error event"
+    },
+    {
+      "id": "Q11",
+      "text": "client-driven retry via idempotency snapshot"
+    },
+    {
+      "id": "Q12",
+      "text": "and observability (thread entries"
+    },
+    {
+      "id": "Q13",
+      "text": "quota charge"
+    },
+    {
+      "id": "Q14",
+      "text": "snapshot)"
+    }
+  ],
+  "patch": {
+    "meta": {
+      "title": "Agent tool-call loop (uni-backend AI)",
+      "locale": "en"
+    },
+    "lanes": [
+      {
+        "id": "surf",
+        "label": "User Surface"
+      },
+      {
+        "id": "policy",
+        "label": "Policy Boundary"
+      },
+      {
+        "id": "runtime",
+        "label": "Agent Runtime"
+      },
+      {
+        "id": "tooling",
+        "label": "Tool Execution"
+      },
+      {
+        "id": "obs",
+        "label": "Observability"
+      },
+      {
+        "id": "ex",
+        "label": "Exception Handling",
+        "variant": "exception"
+      }
+    ],
+    "phases": [
+      {
+        "id": "intake",
+        "label": "Intake & policy gates",
+        "nodeIds": [
+          "client",
+          "gates",
+          "idquota",
+          "blocked"
+        ]
+      },
+      {
+        "id": "rounds",
+        "label": "Reasoning rounds",
+        "nodeIds": [
+          "loop",
+          "provider",
+          "dispatch",
+          "aerror"
+        ]
+      },
+      {
+        "id": "settle",
+        "label": "Settle & record",
+        "nodeIds": [
+          "proposal",
+          "sse",
+          "decide",
+          "tools",
+          "thread",
+          "ledger",
+          "rerun"
+        ]
+      }
+    ],
+    "mainPath": [
+      "client",
+      "gates",
+      "idquota",
+      "loop",
+      "provider",
+      "dispatch",
+      "tools"
+    ],
+    "nodes": [
+      {
+        "id": "client",
+        "lane": "surf",
+        "col": 0,
+        "type": "external",
+        "label": "Researcher client",
+        "sublabel": "POST /ai/:action",
+        "tag": "Idempotency-Key",
+        "detail": "POST /dmps/:scope/ai/:action (analyze-proposal shares the loop); thread and decision endpoints reuse the same gates.",
+        "sources": [
+          "E2",
+          "E14"
+        ]
+      },
+      {
+        "id": "sse",
+        "lane": "surf",
+        "col": 4,
+        "type": "frontend",
+        "label": "SSE sink",
+        "sublabel": "frames → res.end()",
+        "detail": "Headers on first write; every event sent immediately as event + JSON data lines; done / error terminal, then the response ends.",
+        "sources": [
+          "E8",
+          "E12",
+          "E2:72-73"
+        ]
+      },
+      {
+        "id": "decide",
+        "lane": "surf",
+        "col": 5,
+        "type": "frontend",
+        "label": "Proposal decision",
+        "sublabel": "PUT decision · 409",
+        "tag": "accept / reject",
+        "detail": "PUT /dmps/:scope/ai-thread/:entry_id → accepted / rejected / stale; a second decision answers 409 proposal_settled, wrong owner or scope 404.",
+        "sources": [
+          "E27"
+        ]
+      },
+      {
+        "id": "loop",
+        "lane": "runtime",
+        "col": 2,
+        "type": "backend",
+        "icon": "ai",
+        "label": "ReactLoop.run",
+        "sublabel": "≤6 tool rounds",
+        "detail": "Assembles system + history + user messages; streams status, delta and tool events live through the sink (react-loop.ts:54, 69, 83).",
+        "sources": [
+          "E7",
+          "E1"
+        ]
+      },
+      {
+        "id": "provider",
+        "lane": "runtime",
+        "col": 3,
+        "type": "cloud",
+        "label": "OpenRouterClient",
+        "sublabel": "chat/completions",
+        "tag": "AI_CLIENT port",
+        "sources": [
+          "E30",
+          "E4"
+        ]
+      },
+      {
+        "id": "proposal",
+        "lane": "runtime",
+        "col": 4,
+        "type": "backend",
+        "label": "Settle result",
+        "sublabel": "proposal + done",
+        "detail": "Parses the final assistant JSON into a proposal event, then emits done with the usage report and entry_id.",
+        "sources": [
+          "E1:101-107",
+          "E5"
+        ]
+      },
+      {
+        "id": "dispatch",
+        "lane": "tooling",
+        "col": 3,
+        "type": "backend",
+        "icon": "tool",
+        "label": "AiTools.dispatch",
+        "sublabel": "allowlist + guard",
+        "detail": "Unknown tool names get a refusal text naming the four tools; unparsable argumentsJson becomes a guidance message — the round still returns a tool message.",
+        "sources": [
+          "E20"
+        ]
+      },
+      {
+        "id": "tools",
+        "lane": "tooling",
+        "col": 4,
+        "type": "backend",
+        "icon": "tool",
+        "label": "Read-only tools",
+        "sublabel": "4 tools, own project",
+        "detail": "read_proposal, search_proposal, read_draft, read_domain_profiles — all scoped to the caller's own project/dmp; search failures degrade to a read_proposal hint instead of failing the round.",
+        "sources": [
+          {
+            "path": "src/features/ai/ai.tools.ts",
+            "line": 34,
+            "end_line": 116,
+            "label": "tool registry"
+          },
+          {
+            "path": "src/features/ai/ai.tools.ts",
+            "line": 80,
+            "end_line": 83,
+            "label": "search fallback"
+          }
+        ]
+      },
+      {
+        "id": "thread",
+        "lane": "obs",
+        "col": 4,
+        "type": "database",
+        "label": "AI thread entries",
+        "sublabel": "user/asst/event rows",
+        "detail": "Persisted per run; read back via GET /dmps/:scope/ai-thread (limit 1..100); decisions auditable per entry; chat history feeds the next run's messages.",
+        "sources": [
+          "E3:135-161",
+          "E26",
+          {
+            "path": "src/features/ai/ai.repository.ts",
+            "line": 22,
+            "label": "insertEntry"
+          }
+        ]
+      },
+      {
+        "id": "ledger",
+        "lane": "obs",
+        "col": 5,
+        "type": "database",
+        "label": "Usage ledger",
+        "sublabel": "charge + snapshot",
+        "detail": "chargeQuota to the monthly ledger after each run, readable at GET /ai/quota; the full event list snapshot per key replays verbatim.",
+        "sources": [
+          "E3:175-176",
+          {
+            "path": "src/features/ai/ai.repository.ts",
+            "line": 162,
+            "label": "chargeQuota"
+          },
+          {
+            "path": "src/features/ai/ai.repository.ts",
+            "line": 133,
+            "label": "setIdempotencySnapshot"
+          }
+        ]
+      },
+      {
+        "id": "blocked",
+        "lane": "ex",
+        "col": 0,
+        "type": "security",
+        "label": "Blocked pre-stream",
+        "sublabel": "error envelope",
+        "tag": "4xx · 429",
+        "detail": "ApiError becomes a JSON error envelope before any SSE frame is written; quota rejection carries resets_at for the retry window.",
+        "sources": [
+          "E3:113-119",
+          {
+            "path": "src/features/ai/ai.service.ts",
+            "line": 366,
+            "end_line": 372,
+            "label": "quotaGate"
+          },
+          {
+            "path": "src/shared/http/error-envelope.ts",
+            "line": 5,
+            "label": "ApiError"
+          }
+        ]
+      },
+      {
+        "id": "aerror",
+        "lane": "ex",
+        "col": 2,
+        "type": "security",
+        "label": "Error event",
+        "sublabel": "one error frame",
+        "tag": "console.error",
+        "detail": "Every AiError is mapped to one terminal SSE error event with the usage gathered so far, then the response ends; a bare crash is logged via console.error and wrapped as ai_provider_error.",
+        "sources": [
+          "E1:107-117",
+          "E13"
+        ]
+      },
+      {
+        "id": "rerun",
+        "lane": "ex",
+        "col": 3,
+        "type": "messagebus",
+        "label": "Client retry",
+        "sublabel": "client re-issues",
+        "tag": "no auto-retry",
+        "detail": "A retry re-enters at the pre-run gates with a fresh Idempotency-Key; repeating the same key replays the stored snapshot verbatim instead of running again.",
+        "sources": [
+          "E19",
+          "E3:122-126"
+        ]
+      },
+      {
+        "id": "gates",
+        "lane": "policy",
+        "col": 0,
+        "type": "security",
+        "label": "Pre-run gates",
+        "sublabel": "key · body · role",
+        "tag": "needs approved plan",
+        "detail": "Zod body, researcher role, owned dmp, known action; generate-tasks and checklist additionally require a committee-approved plan — chat, suggest and regenerate-field skip that check. Failures answer 400 field_invalid / 403 not_a_researcher / 404 / 409 plan_not_approved through the blocked envelope path.",
+        "sources": [
+          "E3:110-120",
+          {
+            "path": "src/features/ai/ai.service.ts",
+            "line": 26,
+            "end_line": 32,
+            "label": "NEEDS_APPROVED_PLAN"
+          },
+          {
+            "path": "src/features/ai/ai.service.ts",
+            "line": 332,
+            "end_line": 342,
+            "label": "findOwnedDmp"
+          }
+        ]
+      },
+      {
+        "id": "idquota",
+        "lane": "policy",
+        "col": 1,
+        "type": "database",
+        "label": "Idempotency · quota",
+        "sublabel": "key reserved · limit",
+        "detail": "Reserves the run per user + Idempotency-Key + action and snapshots the event list; a repeated key replays verbatim instead of running again. quotaGate then checks the monthly ledger before each run and rejects with 429 + resets_at.",
+        "sources": [
+          "E19",
+          {
+            "path": "src/features/ai/ai.service.ts",
+            "line": 366,
+            "end_line": 372,
+            "label": "quotaGate"
+          },
+          {
+            "path": "src/features/ai/ai.service.ts",
+            "line": 122,
+            "end_line": 126,
+            "label": "idempotent replay"
+          }
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "from": "client",
+        "to": "gates",
+        "label": "POST action + key",
+        "variant": "emphasis",
+        "citations": [
+          "E2:64-72",
+          "E24"
+        ]
+      },
+      {
+        "from": "loop",
+        "to": "provider",
+        "label": "stream completion",
+        "variant": "emphasis",
+        "citations": [
+          "E1:68-77",
+          "E4:45-60"
+        ]
+      },
+      {
+        "from": "provider",
+        "to": "dispatch",
+        "label": "finish: tool_calls",
+        "variant": "emphasis",
+        "citations": [
+          "E1:79-84",
+          "E29"
+        ]
+      },
+      {
+        "from": "dispatch",
+        "to": "tools",
+        "label": "allowlisted + parsed",
+        "variant": "emphasis",
+        "citations": [
+          "E20:119-127"
+        ]
+      },
+      {
+        "from": "tools",
+        "to": "provider",
+        "label": "tool result → next round",
+        "variant": "emphasis",
+        "citations": [
+          "E1:85-88"
+        ]
+      },
+      {
+        "from": "provider",
+        "to": "proposal",
+        "label": "finish: stop",
+        "variant": "emphasis",
+        "citations": [
+          "E1:68-77",
+          "E1:90"
+        ]
+      },
+      {
+        "from": "proposal",
+        "to": "thread",
+        "label": "persist entries",
+        "citations": [
+          "E3:136-147"
+        ]
+      },
+      {
+        "from": "proposal",
+        "to": "ledger",
+        "label": "chargeQuota · snapshot",
+        "citations": [
+          "E3:175-176"
+        ]
+      },
+      {
+        "from": "proposal",
+        "to": "sse",
+        "label": "done(usage, entry_id)",
+        "variant": "emphasis",
+        "citations": [
+          "E1:101-107",
+          "E3:136-147"
+        ]
+      },
+      {
+        "from": "sse",
+        "to": "decide",
+        "label": "after done → PUT",
+        "citations": [
+          "E27:306-313"
+        ]
+      },
+      {
+        "from": "loop",
+        "to": "aerror",
+        "label": "any AiError → one catch",
+        "variant": "security",
+        "role": "error",
+        "detail": "Aborted signal, rounds > MAX_TOOL_ROUNDS=6, finish length/content_filter, and provider HTTP/stream/network failures surfaced from client.complete all land in the loop's single catch; a bare crash is wrapped as generic ai_provider_error.",
+        "citations": [
+          "E1:60-66",
+          "E1:92-98",
+          "E1:112"
+        ]
+      },
+      {
+        "from": "aerror",
+        "to": "rerun",
+        "label": "429/5xx/network retryable",
+        "role": "branch",
+        "citations": [
+          "E13:231",
+          "E4:61"
+        ]
+      },
+      {
+        "from": "gates",
+        "to": "idquota",
+        "label": "checks pass",
+        "variant": "emphasis",
+        "citations": [
+          "E3:117-119"
+        ]
+      },
+      {
+        "from": "gates",
+        "to": "blocked",
+        "label": "400/403/404 · 409 plan",
+        "variant": "security",
+        "role": "error",
+        "citations": [
+          "E3:113-119"
+        ]
+      },
+      {
+        "from": "idquota",
+        "to": "loop",
+        "label": "under limit → run",
+        "variant": "emphasis",
+        "detail": "Persists the user thread entry first, then starts the loop; a near-limit quota hint status event may be emitted.",
+        "citations": [
+          "E3:156-161",
+          "E16"
+        ]
+      },
+      {
+        "from": "idquota",
+        "to": "blocked",
+        "label": "429 + resets_at",
+        "variant": "security",
+        "role": "error",
+        "citations": [
+          {
+            "path": "src/features/ai/ai.service.ts",
+            "line": 369,
+            "label": "quota_exceeded"
+          }
+        ]
+      },
+      {
+        "from": "idquota",
+        "to": "sse",
+        "label": "same key → replay",
+        "role": "return",
+        "citations": [
+          "E3:122-126"
+        ]
+      }
+    ],
+    "cards": [
+      {
+        "dot": "amber",
+        "title": "Retry is client-driven",
+        "items": [
+          "The backend never auto-retries a provider call — every failure becomes exactly one terminal SSE error event (react-loop.ts:107-118).",
+          "Retryable flags (429, 5xx, network) only classify the failure (open-router-client.ts:231, 61); the client decides to re-issue.",
+          "A retry re-enters at the pre-run gates with a fresh Idempotency-Key; repeating the same key replays the stored snapshot verbatim, error events included (ai.service.ts:122-126, 176) — and quota is charged again per run."
+        ]
+      },
+      {
+        "dot": "emerald",
+        "title": "Two approval gates, no per-tool approval",
+        "items": [
+          "Before the loop: generate-tasks and checklist require a committee-approved plan, else 409 plan_not_approved (ai.service.ts:26-32, 117-119).",
+          "After done: the user settles the proposal via PUT ai-thread decision (accepted/rejected/stale); a settled entry answers 409 proposal_settled (ai.service.ts:306-316).",
+          "All four tools are read-only, so no mid-loop human approval step exists in the code."
+        ]
+      },
+      {
+        "dot": "cyan",
+        "title": "Evidence trail",
+        "items": [
+          "User entry persisted before the loop; assistant + event entries at done, entry_id attached to the done event (ai.service.ts:136-147).",
+          "Usage charged to the monthly ledger after the run and readable at GET /ai/quota (ai.service.ts:175).",
+          "A non-AiError crash still logs via console.error and ends as a terminal error event (react-loop.ts:112-114)."
+        ]
+      }
+    ],
+    "coverage": {
+      "Q1": [
+        "client",
+        "sse"
+      ],
+      "Q2": [
+        "client",
+        "sse"
+      ],
+      "Q3": [
+        "gates",
+        "idquota"
+      ],
+      "Q4": [
+        "gates"
+      ],
+      "Q5": [
+        "gates"
+      ],
+      "Q6": [
+        "gates"
+      ],
+      "Q7": [
+        "idquota",
+        "ledger"
+      ],
+      "Q8": [
+        "loop",
+        "provider"
+      ],
+      "Q9": [
+        "dispatch",
+        "tools"
+      ],
+      "Q10": [
+        "aerror",
+        "sse"
+      ],
+      "Q11": [
+        "rerun",
+        "idquota",
+        "ledger"
+      ],
+      "Q12": [
+        "thread"
+      ],
+      "Q13": [
+        "ledger"
+      ],
+      "Q14": [
+        "ledger"
+      ]
+    }
+  },
+  "briefCoverage": [
+    {
+      "id": "Q1",
+      "status": "answered",
+      "items": [
+        "client",
+        "sse"
+      ]
+    },
+    {
+      "id": "Q2",
+      "status": "answered",
+      "items": [
+        "client",
+        "sse"
+      ]
+    },
+    {
+      "id": "Q3",
+      "status": "answered",
+      "items": [
+        "gates",
+        "idquota"
+      ]
+    },
+    {
+      "id": "Q4",
+      "status": "answered",
+      "items": [
+        "gates"
+      ]
+    },
+    {
+      "id": "Q5",
+      "status": "answered",
+      "items": [
+        "gates"
+      ]
+    },
+    {
+      "id": "Q6",
+      "status": "answered",
+      "items": [
+        "gates"
+      ]
+    },
+    {
+      "id": "Q7",
+      "status": "answered",
+      "items": [
+        "idquota",
+        "ledger"
+      ]
+    },
+    {
+      "id": "Q8",
+      "status": "answered",
+      "items": [
+        "loop",
+        "provider"
+      ]
+    },
+    {
+      "id": "Q9",
+      "status": "answered",
+      "items": [
+        "dispatch",
+        "tools"
+      ]
+    },
+    {
+      "id": "Q10",
+      "status": "answered",
+      "items": [
+        "aerror",
+        "sse"
+      ]
+    },
+    {
+      "id": "Q11",
+      "status": "answered",
+      "items": [
+        "rerun",
+        "idquota",
+        "ledger"
+      ]
+    },
+    {
+      "id": "Q12",
+      "status": "answered",
+      "items": [
+        "thread"
+      ]
+    },
+    {
+      "id": "Q13",
+      "status": "answered",
+      "items": [
+        "ledger"
+      ]
+    },
+    {
+      "id": "Q14",
+      "status": "answered",
+      "items": [
+        "ledger"
+      ]
+    }
+  ],
+  "omitted": []
+}

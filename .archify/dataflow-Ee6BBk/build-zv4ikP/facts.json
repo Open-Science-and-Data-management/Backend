@@ -1,0 +1,672 @@
+{
+  "session": "/home/nummmm/Projects/uni/backend/.archify/dataflow-Ee6BBk/session-0295bba5f409898ad57113a9fd5064fef0fa71bd745a8faa1dea557bacf1715d.json",
+  "coverage": [
+    {
+      "id": "Q1",
+      "text": "end-to-end data lineage: uploads"
+    },
+    {
+      "id": "Q2",
+      "text": "DMP drafts/versions"
+    },
+    {
+      "id": "Q3",
+      "text": "AI chat streaming"
+    },
+    {
+      "id": "Q4",
+      "text": "RAG embeddings"
+    },
+    {
+      "id": "Q5",
+      "text": "RDM sync"
+    }
+  ],
+  "patch": {
+    "meta": {
+      "title": "maDMP Backend Data Lineage",
+      "legend": {
+        "entries": {
+          "emphasis": {
+            "label": "Primary data path (uploads, drafts, embeddings, SSE stream)"
+          },
+          "security": {
+            "label": "Access & classification boundary (JWT, ownership, approved-plan, quota)"
+          },
+          "dashed": {
+            "label": "Async / batch path (RDM sync queue, retries, re-embedding)"
+          }
+        }
+      }
+    },
+    "stages": [
+      {
+        "label": "Sources"
+      },
+      {
+        "label": "Ingest"
+      },
+      {
+        "label": "Transform"
+      },
+      {
+        "label": "Store"
+      },
+      {
+        "label": "Consume"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "client",
+        "type": "frontend",
+        "label": "Web Client",
+        "sublabel": "researchers · committee",
+        "stage": 0,
+        "row": 2,
+        "tag": "user",
+        "sources": [
+          "src/features/ai/ai.controller.ts:55-90",
+          "src/features/rdm/rdm.controller.ts:15-19"
+        ]
+      },
+      {
+        "id": "llm",
+        "type": "external",
+        "label": "OpenRouter LLM",
+        "sublabel": "qwen3-vl via API",
+        "stage": 0,
+        "row": 4,
+        "tag": "external",
+        "sources": [
+          "E20:28-35",
+          "E13"
+        ]
+      },
+      {
+        "id": "auth",
+        "type": "security",
+        "label": "Auth Service",
+        "sublabel": "argon2 · JWT · refresh",
+        "stage": 0,
+        "row": 0,
+        "tag": "identity",
+        "sources": [
+          "src/database/schema/index.ts:57-95"
+        ]
+      },
+      {
+        "id": "dmps",
+        "type": "backend",
+        "label": "DmpsService",
+        "sublabel": "draft CRUD · submit · versions",
+        "stage": 1,
+        "row": 1,
+        "tag": "plans",
+        "sources": [
+          "E11",
+          "E6:210-216"
+        ]
+      },
+      {
+        "id": "files",
+        "type": "backend",
+        "label": "FilesService",
+        "sublabel": "multer upload",
+        "stage": 1,
+        "row": 2,
+        "tag": "files",
+        "sources": [
+          "E7",
+          "src/database/schema/index.ts:108-126"
+        ]
+      },
+      {
+        "id": "ai",
+        "type": "backend",
+        "label": "AiService",
+        "sublabel": "actions · idempotency · quota",
+        "stage": 1,
+        "row": 3,
+        "tag": "ai",
+        "sources": [
+          "E16:110-118",
+          "E24"
+        ]
+      },
+      {
+        "id": "taskgen",
+        "type": "backend",
+        "label": "Task Generator",
+        "sublabel": "approved draft → tasks",
+        "stage": 1,
+        "row": 4,
+        "tag": "tasks",
+        "sources": [
+          "E21"
+        ]
+      },
+      {
+        "id": "parsechunk",
+        "type": "backend",
+        "label": "DOCX Parse & Chunk",
+        "sublabel": "mammoth → blocks → chunks",
+        "stage": 2,
+        "row": 0,
+        "tag": "rag",
+        "sources": [
+          "src/features/files/chunking.ts:28-53",
+          "src/features/files/files.service.ts:96"
+        ]
+      },
+      {
+        "id": "embed",
+        "type": "backend",
+        "label": "TransformersEmbedding",
+        "sublabel": "E5 vectors, CUDA→CPU fallback",
+        "stage": 2,
+        "row": 1,
+        "tag": "rag",
+        "sources": [
+          "E7",
+          "src/shared/adapters/embedding/transformers-embedding.ts:78-127",
+          "E13"
+        ]
+      },
+      {
+        "id": "retrieve",
+        "type": "backend",
+        "label": "RAG Retrieval",
+        "sublabel": "cosine top-k → sections",
+        "stage": 2,
+        "row": 2,
+        "tag": "rag",
+        "sources": [
+          "src/features/files/retrieval.ts:5-27",
+          "src/features/files/files.service.ts:250-269"
+        ]
+      },
+      {
+        "id": "loop",
+        "type": "backend",
+        "label": "ReAct Loop",
+        "sublabel": "tools → SSE events",
+        "stage": 2,
+        "row": 3,
+        "tag": "ai",
+        "sources": [
+          "E16:165-173",
+          "E20:28-35"
+        ]
+      },
+      {
+        "id": "rdmq",
+        "type": "backend",
+        "label": "RdmService Worker",
+        "sublabel": "poll · claim · retry",
+        "stage": 2,
+        "row": 4,
+        "tag": "sync",
+        "sources": [
+          "E10",
+          "E2",
+          "E14"
+        ]
+      },
+      {
+        "id": "pg",
+        "type": "database",
+        "label": "PostgreSQL",
+        "sublabel": "users · dmps · file_chunks · tasks · threads · syncs",
+        "stage": 3,
+        "row": 1,
+        "tag": "store",
+        "sources": [
+          "src/database/schema/index.ts:36-60",
+          "src/database/schema/index.ts:296-313",
+          "E8"
+        ],
+        "width": 240
+      },
+      {
+        "id": "disk",
+        "type": "database",
+        "label": "Disk File Store",
+        "sublabel": "data/files/<uuid>.bin",
+        "stage": 3,
+        "row": 3,
+        "tag": "store",
+        "sources": [
+          "src/shared/adapters/disk-storage/disk-storage.ts:9-21",
+          "E26"
+        ]
+      },
+      {
+        "id": "deposit",
+        "type": "backend",
+        "label": "buildRdmDeposit",
+        "sublabel": "snapshot → maDMP v3 JSON",
+        "stage": 4,
+        "row": 0,
+        "tag": "export",
+        "sources": [
+          "E12",
+          "E10:106-112"
+        ]
+      },
+      {
+        "id": "grdm",
+        "type": "external",
+        "label": "GakuNin RDM",
+        "sublabel": "OSF project + file",
+        "stage": 4,
+        "row": 1,
+        "tag": "consumer",
+        "sources": [
+          "E23",
+          "E14"
+        ]
+      }
+    ],
+    "flows": [
+      {
+        "from": "client",
+        "to": "auth",
+        "label": "password login",
+        "variant": "security",
+        "citations": [
+          "src/features/auth/auth.service.ts:1-96",
+          "src/database/schema/index.ts:57-82"
+        ]
+      },
+      {
+        "from": "auth",
+        "to": "dmps",
+        "label": "claims: role · sub",
+        "variant": "security",
+        "citations": [
+          "E11"
+        ]
+      },
+      {
+        "from": "auth",
+        "to": "ai",
+        "label": "claims: role · sub",
+        "variant": "security",
+        "citations": [
+          "E16:110-114"
+        ]
+      },
+      {
+        "from": "client",
+        "to": "files",
+        "label": "Proposal DOCX upload",
+        "variant": "emphasis",
+        "citations": [
+          "src/features/files/files.service.ts:51"
+        ]
+      },
+      {
+        "from": "files",
+        "to": "disk",
+        "label": "raw bytes → <uuid>.bin",
+        "variant": "emphasis",
+        "citations": [
+          "src/shared/adapters/disk-storage/disk-storage.ts:9-21",
+          "E26"
+        ]
+      },
+      {
+        "from": "files",
+        "to": "parsechunk",
+        "label": "DOCX buffer",
+        "variant": "emphasis",
+        "citations": [
+          "src/features/files/files.service.ts:96"
+        ]
+      },
+      {
+        "from": "parsechunk",
+        "to": "embed",
+        "label": "Chunk[] text",
+        "variant": "emphasis",
+        "citations": [
+          "src/features/files/chunking.ts:28-53"
+        ]
+      },
+      {
+        "from": "embed",
+        "to": "pg",
+        "label": "records · chunks + vectors",
+        "variant": "emphasis",
+        "citations": [
+          "E7",
+          "src/database/schema/index.ts:108-126"
+        ]
+      },
+      {
+        "from": "client",
+        "to": "dmps",
+        "label": "draft edits · submit",
+        "variant": "emphasis",
+        "citations": [
+          "E11",
+          "E6:210-216"
+        ]
+      },
+      {
+        "from": "dmps",
+        "to": "pg",
+        "label": "draft · version snapshot",
+        "variant": "emphasis",
+        "citations": [
+          "E8",
+          "E6:210-216",
+          "E3"
+        ]
+      },
+      {
+        "from": "dmps",
+        "to": "taskgen",
+        "label": "approved snapshot",
+        "variant": "emphasis",
+        "citations": [
+          "E21"
+        ]
+      },
+      {
+        "from": "taskgen",
+        "to": "pg",
+        "label": "tasks rows (per dataset)",
+        "variant": "emphasis",
+        "citations": [
+          "E21"
+        ]
+      },
+      {
+        "from": "dmps",
+        "to": "pg",
+        "label": "rdm_syncs queued",
+        "variant": "dashed",
+        "citations": [
+          "E1",
+          "E6:210-216"
+        ]
+      },
+      {
+        "from": "client",
+        "to": "ai",
+        "label": "chat/action + Idempotency-Key",
+        "variant": "emphasis",
+        "citations": [
+          "E16:110-114",
+          "E24"
+        ]
+      },
+      {
+        "from": "ai",
+        "to": "dmps",
+        "label": "ownership + approved-plan",
+        "variant": "security",
+        "citations": [
+          "E16:112-118"
+        ]
+      },
+      {
+        "from": "ai",
+        "to": "retrieve",
+        "label": "user query",
+        "variant": "emphasis",
+        "citations": [
+          "src/features/files/retrieval.ts:5-27"
+        ]
+      },
+      {
+        "from": "retrieve",
+        "to": "pg",
+        "label": "cosine top-k",
+        "variant": "emphasis",
+        "citations": [
+          "src/features/files/files.service.ts:250-269"
+        ]
+      },
+      {
+        "from": "retrieve",
+        "to": "ai",
+        "label": "section context",
+        "variant": "emphasis",
+        "citations": [
+          "src/features/files/retrieval.ts:5-27"
+        ]
+      },
+      {
+        "from": "ai",
+        "to": "pg",
+        "label": "threads · quota · idem",
+        "variant": "emphasis",
+        "citations": [
+          "E16:144-153"
+        ]
+      },
+      {
+        "from": "ai",
+        "to": "llm",
+        "label": "prompt + history + context",
+        "variant": "emphasis",
+        "citations": [
+          "E20:28-35",
+          "E13"
+        ]
+      },
+      {
+        "from": "llm",
+        "to": "ai",
+        "label": "SSE delta stream",
+        "variant": "emphasis",
+        "citations": [
+          "E15",
+          "E20:28-35"
+        ]
+      },
+      {
+        "from": "ai",
+        "to": "client",
+        "label": "SSE: delta · proposal · done",
+        "variant": "emphasis",
+        "citations": [
+          "src/features/ai/ai.controller.ts:8-17",
+          "E16:135-138"
+        ]
+      },
+      {
+        "from": "pg",
+        "to": "rdmq",
+        "label": "due rdm_syncs rows",
+        "variant": "dashed",
+        "citations": [
+          "E10",
+          "E4"
+        ]
+      },
+      {
+        "from": "rdmq",
+        "to": "pg",
+        "label": "claim · retry backoff",
+        "variant": "dashed",
+        "citations": [
+          "E10",
+          "E2"
+        ]
+      },
+      {
+        "from": "rdmq",
+        "to": "deposit",
+        "label": "version snapshot",
+        "variant": "dashed",
+        "citations": [
+          "E10:106-112",
+          "E12"
+        ]
+      },
+      {
+        "from": "deposit",
+        "to": "grdm",
+        "label": "classified maDMP JSON file",
+        "variant": "dashed",
+        "citations": [
+          "E12",
+          "E23"
+        ]
+      },
+      {
+        "from": "grdm",
+        "to": "rdmq",
+        "label": "node id + project URL",
+        "variant": "dashed",
+        "citations": [
+          "E10:113-118",
+          "E23"
+        ]
+      },
+      {
+        "from": "rdmq",
+        "to": "pg",
+        "label": "failure notification",
+        "variant": "dashed",
+        "citations": [
+          "E10:134-141"
+        ]
+      },
+      {
+        "from": "pg",
+        "to": "client",
+        "label": "REST reads + notifications",
+        "citations": [
+          "src/database/schema/index.ts:36-60"
+        ]
+      }
+    ],
+    "cards": [
+      {
+        "dot": "amber",
+        "title": "Dataset classification rides every copy",
+        "items": [
+          "Each dataset in the draft carries access, personal_data, sensitive_data, protection_level (unknown → Protected A/B/C) and security_classification_level.",
+          "The same classified fields persist into dmp_versions.snapshot and are exported verbatim inside the maDMP JSON deposited to GakuNin RDM.",
+          "Source: src/shared/contracts/dataset.ts:21-46, madmp-vocabularies.ts:6-13."
+        ]
+      },
+      {
+        "dot": "cyan",
+        "title": "Streaming vs batch",
+        "items": [
+          "AI answers stream live as SSE (delta/proposal/done); text, proposals and usage are persisted to ai_thread_entries only at the done event.",
+          "RDM sync is a polling batch worker: claim tokens, capped attempts with exponential backoff, and a failure notification on give-up.",
+          "Duplicate Idempotency-Keys replay the stored response snapshot instead of re-invoking the LLM."
+        ]
+      },
+      {
+        "dot": "emerald",
+        "title": "Stores and downstream consumers",
+        "items": [
+          "PostgreSQL is the single relational store (9+ tables incl. pgvector-style real[] embeddings in file_chunks); raw upload bytes live only on the local disk store.",
+          "Downstream consumers: the web client (REST reads + SSE), and GakuNin RDM, which receives the approved plan as a file in an OSF project.",
+          "Embeddings are recomputed lazily when the embedding model changes (stale-chunk re-embed path)."
+        ]
+      }
+    ],
+    "coverage": {
+      "Q1": [
+        "client",
+        "files",
+        "disk",
+        "parsechunk",
+        "embed",
+        "pg"
+      ],
+      "Q2": [
+        "client",
+        "dmps",
+        "pg",
+        "taskgen"
+      ],
+      "Q3": [
+        "client",
+        "ai",
+        "loop",
+        "llm",
+        "pg"
+      ],
+      "Q4": [
+        "parsechunk",
+        "embed",
+        "retrieve",
+        "pg"
+      ],
+      "Q5": [
+        "dmps",
+        "rdmq",
+        "deposit",
+        "grdm",
+        "pg"
+      ]
+    }
+  },
+  "briefCoverage": [
+    {
+      "id": "Q1",
+      "status": "answered",
+      "items": [
+        "client",
+        "files",
+        "disk",
+        "parsechunk",
+        "embed",
+        "pg"
+      ]
+    },
+    {
+      "id": "Q2",
+      "status": "answered",
+      "items": [
+        "client",
+        "dmps",
+        "pg",
+        "taskgen"
+      ]
+    },
+    {
+      "id": "Q3",
+      "status": "answered",
+      "items": [
+        "client",
+        "ai",
+        "loop",
+        "llm",
+        "pg"
+      ]
+    },
+    {
+      "id": "Q4",
+      "status": "answered",
+      "items": [
+        "parsechunk",
+        "embed",
+        "retrieve",
+        "pg"
+      ]
+    },
+    {
+      "id": "Q5",
+      "status": "answered",
+      "items": [
+        "dmps",
+        "rdmq",
+        "deposit",
+        "grdm",
+        "pg"
+      ]
+    }
+  ],
+  "omitted": []
+}

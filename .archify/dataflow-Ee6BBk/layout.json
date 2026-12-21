@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "validate",
+  "stage": "render",
+  "type": "dataflow",
+  "input": "/home/nummmm/Projects/uni/backend/.archify/dataflow-Ee6BBk/candidate.json",
+  "error": "Data-flow layout validation failed:\n- Label \"vectors\" overlaps node \"embed\".\nMove the label to an open area beside its flow with labelAt or labelDx/labelDy, or move the node and revalidate.\n- Label \"snapshot\" overlaps node \"ai\".\nMove the label to an open area beside its flow with labelAt or labelDx/labelDy, or move the node and revalidate.\n- Labels \"claims\" and \"draft edits · submit\" overlap — adjust labelDx/labelDy.\n  \"claims\" [189, 307, 41, 16]; \"draft edits · submit\" [120, 319, 110, 16]\n  Suggested fix: adjust labelDx/labelDy/labelSegment, or route one relationship through a separate corridor\n- Labels \"due sync rows\" and \"version snapshot\" overlap — adjust labelDx/labelDy.\n  \"due sync rows\" [662, 189, 76, 16]; \"version snapshot\" [705, 189, 90, 16]\n  Suggested fix: adjust labelDx/labelDy/labelSegment, or route one relationship through a separate corridor",
+  "diagnostics": [
+    {
+      "code": "layout/constraint",
+      "severity": "error",
+      "message": "Label \"vectors\" overlaps node \"embed\".\nMove the label to an open area beside its flow with labelAt or labelDx/labelDy, or move the node and revalidate.",
+      "subject": {
+        "diagramType": "dataflow",
+        "collection": "flows",
+        "index": 7,
+        "from": "embed",
+        "to": "pg",
+        "path": "/flows/7"
+      },
+      "evidence": {
+        "obstacleId": "embed"
+      },
+      "supportedFixes": []
+    },
+    {
+      "code": "layout/constraint",
+      "severity": "error",
+      "message": "Label \"snapshot\" overlaps node \"ai\".\nMove the label to an open area beside its flow with labelAt or labelDx/labelDy, or move the node and revalidate.",
+      "subject": {
+        "diagramType": "dataflow",
+        "collection": "flows",
+        "index": 10,
+        "from": "dmps",
+        "to": "taskgen",
+        "path": "/flows/10"
+      },
+      "evidence": {
+        "obstacleId": "ai"
+      },
+      "supportedFixes": []
+    },
+    {
+      "code": "layout/constraint",
+      "severity": "error",
+      "message": "Labels \"claims\" and \"draft edits · submit\" overlap — adjust labelDx/labelDy.\n  \"claims\" [189, 307, 41, 16]; \"draft edits · submit\" [120, 319, 110, 16]\n  Suggested fix: adjust labelDx/labelDy/labelSegment, or route one relationship through a separate corridor",
+      "subject": {
+        "diagramType": "dataflow"
+      },
+      "evidence": {},
+      "supportedFixes": []
+    },
+    {
+      "code": "layout/constraint",
+      "severity": "error",
+      "message": "Labels \"due sync rows\" and \"version snapshot\" overlap — adjust labelDx/labelDy.\n  \"due sync rows\" [662, 189, 76, 16]; \"version snapshot\" [705, 189, 90, 16]\n  Suggested fix: adjust labelDx/labelDy/labelSegment, or route one relationship through a separate corridor",
+      "subject": {
+        "diagramType": "dataflow"
+      },
+      "evidence": {},
+      "supportedFixes": []
+    }
+  ]
+}

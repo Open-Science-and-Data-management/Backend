@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "207e9c48-bc70-49f4-9167-c8eb74372cd5",
+  "status": "current",
+  "command": "deliver",
+  "type": "dataflow",
+  "input": "/home/nummmm/Projects/uni/backend/.archify/dataflow-Ee6BBk/candidate.json",
+  "output": "/home/nummmm/Projects/uni/backend/.archify/dataflow-Ee6BBk/dataflow.html",
+  "specification": {
+    "sha256": "e8f17ba5513a24d4bb3d86f30081005db106f5add5cbf0a1c4af8e39439a5fc5",
+    "bytes": 23752
+  },
+  "artifact": {
+    "sha256": "1c882a5b4733ba912ea661b52202e5dd86d7997edf9f80cb0e5f5d5354349526",
+    "bytes": 1261928
+  }
+}

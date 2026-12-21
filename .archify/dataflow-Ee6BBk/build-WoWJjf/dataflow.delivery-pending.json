@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "command": "deliver",
+  "status": "pending",
+  "receiptId": "9abee1d6-8277-4fce-991c-2f22a941abe6",
+  "input": "/home/nummmm/Projects/uni/backend/.archify/dataflow-Ee6BBk/build-WoWJjf/candidate.json",
+  "output": "/home/nummmm/Projects/uni/backend/.archify/dataflow-Ee6BBk/build-WoWJjf/dataflow.html"
+}

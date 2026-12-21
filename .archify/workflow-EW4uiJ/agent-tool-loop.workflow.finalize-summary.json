@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/nummmm/Projects/uni/backend/.archify/workflow-EW4uiJ/build-XljfCh/candidate.json",
+    "sha256": "89284cf9bf17607d6500fd7e2fbfa25965310a96920567521a69148b8800c946",
+    "bytes": 20079
+  },
+  "artifact": {
+    "path": "/home/nummmm/Projects/uni/backend/.archify/workflow-EW4uiJ/agent-tool-loop.workflow.html",
+    "sha256": "32ff65ba86eac6b7df0e0bf578a59e57b4ee2c1e9968eceecc4f24ba61240dbe",
+    "bytes": 1273118
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/nummmm/Projects/uni/backend/.archify/workflow-EW4uiJ/agent-tool-loop.workflow.finalize.json",
+    "summaryReceipt": "/home/nummmm/Projects/uni/backend/.archify/workflow-EW4uiJ/agent-tool-loop.workflow.finalize-summary.json",
+    "browserCheckReceipt": "/home/nummmm/Projects/uni/backend/.archify/workflow-EW4uiJ/agent-tool-loop.workflow.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "5612f2eb50fcc0cdff0255107dc439c549d265ec",
+    "count": 60
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.4.0",
+    "availableVersion": "3.4.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-21T15:33:07.004Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 4066,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

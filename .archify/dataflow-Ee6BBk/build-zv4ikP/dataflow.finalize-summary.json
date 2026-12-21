@@ -1,0 +1,320 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "dataflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/nummmm/Projects/uni/backend/.archify/dataflow-Ee6BBk/build-zv4ikP/candidate.json",
+    "sha256": "a79b816d665399641a1337ad5f7ed641f009faaf9f70d129a5e30d94e28a95dc",
+    "bytes": 20790
+  },
+  "artifact": {
+    "path": "/home/nummmm/Projects/uni/backend/.archify/dataflow-Ee6BBk/build-zv4ikP/dataflow.html"
+  },
+  "gates": {
+    "validate": "fail",
+    "deliver": "not-run",
+    "check": "not-run",
+    "browser-check": "not-run"
+  },
+  "failedStage": "validate",
+  "diagnostics": [
+    {
+      "code": "clean-flow/endpoint-side-direction",
+      "severity": "error",
+      "message": "[clean-flow/endpoint-side-direction] dataflow flows[10] id \"edge11\" \"dmps\" -> \"taskgen\" first segment 0 [306, 300] -> [310.5, 300] does not honor inferred fromSide \"bottom\" — it must run vertical downward; keep automatic routing, or choose fromSide/toSide and via points whose first and final segments cross node borders perpendicularly.",
+      "subject": {
+        "diagramType": "dataflow",
+        "collection": "flows",
+        "index": 10,
+        "id": "edge11",
+        "from": "dmps",
+        "to": "taskgen"
+      },
+      "evidence": {
+        "endpoint": "source",
+        "authoredField": "fromSide",
+        "sideOrigin": "inferred",
+        "side": "bottom",
+        "segmentIndex": 0,
+        "from": [
+          306,
+          300
+        ],
+        "to": [
+          310.5,
+          300
+        ],
+        "expectedAxis": "vertical",
+        "expectedDirection": "downward"
+      },
+      "supportedFixes": [
+        "keep automatic routing, or choose fromSide/toSide and via points whose first and final segments cross node borders perpendicularly"
+      ]
+    },
+    {
+      "code": "clean-flow/edge-through-node",
+      "severity": "error",
+      "message": "[clean-flow/edge-through-node] dataflow flows[4] id \"edge5\" \"files\" -> \"disk\" crosses node \"retrieve\" (unrelated to this relationship) on segment 0 [371, 394] -> [530, 394] (2px clearance) — adjust fromSide/toSide, set route/via or channelX/channelY, or move the node to another stage/row.",
+      "subject": {
+        "diagramType": "dataflow",
+        "collection": "flows",
+        "index": 4,
+        "id": "edge5",
+        "from": "files",
+        "to": "disk"
+      },
+      "evidence": {
+        "obstacleKind": "node",
+        "obstacleId": "retrieve",
+        "segmentIndex": 0,
+        "from": [
+          371,
+          394
+        ],
+        "to": [
+          530,
+          394
+        ],
+        "clearancePx": 2
+      },
+      "supportedFixes": [
+        "adjust fromSide/toSide, set route/via or channelX/channelY, or move the node to another stage/row"
+      ]
+    },
+    {
+      "code": "composition/proper-crossing",
+      "severity": "error",
+      "message": "[composition/proper-crossing] showcase dataflow flows[2] id \"edge3\" \"auth\" -> \"ai\" crosses flows[3] id \"edge4\" \"client\" -> \"files\" at [207.5, 385] (segments 1 and 0) — adjust route/via or channelX/channelY so the flows use separate stage corridors.",
+      "subject": {
+        "diagramType": "dataflow",
+        "collection": "flows",
+        "index": 2,
+        "id": "edge3",
+        "from": "auth",
+        "to": "ai"
+      },
+      "evidence": {
+        "otherRelationship": {
+          "diagramType": "dataflow",
+          "collection": "flows",
+          "index": 3,
+          "id": "edge4",
+          "from": "client",
+          "to": "files"
+        },
+        "point": [
+          207.5,
+          385
+        ],
+        "segmentIndex": 1,
+        "otherSegmentIndex": 0
+      },
+      "supportedFixes": [
+        "adjust route/via or channelX/channelY so the flows use separate stage corridors"
+      ]
+    },
+    {
+      "code": "composition/ambiguous-corridor",
+      "severity": "error",
+      "message": "[composition/ambiguous-corridor] showcase dataflow flows[2] id \"edge3\" \"auth\" -> \"ai\" shares a 98.5px corridor with flows[8] id \"edge9\" \"client\" -> \"dmps\" at [207.5, 280] -> [207.5, 378.5] (segments 1 and 1; minimum 8px) — adjust route/via or channelX/channelY so unrelated flows do not visually merge.",
+      "subject": {
+        "diagramType": "dataflow",
+        "collection": "flows",
+        "index": 2,
+        "id": "edge3",
+        "from": "auth",
+        "to": "ai"
+      },
+      "evidence": {
+        "otherRelationship": {
+          "diagramType": "dataflow",
+          "collection": "flows",
+          "index": 8,
+          "id": "edge9",
+          "from": "client",
+          "to": "dmps"
+        },
+        "overlapLengthPx": 98.5,
+        "minimumPx": 8,
+        "from": [
+          207.5,
+          280
+        ],
+        "to": [
+          207.5,
+          378.5
+        ],
+        "segmentIndex": 1,
+        "otherSegmentIndex": 1
+      },
+      "supportedFixes": [
+        "adjust route/via or channelX/channelY so unrelated flows do not visually merge"
+      ]
+    },
+    {
+      "code": "composition/micro-segment",
+      "severity": "error",
+      "message": "[composition/micro-segment] showcase dataflow flows[7] id \"edge8\" \"embed\" -> \"pg\" has a 7.2px interior segment 1 [605.5, 271] -> [605.5, 263.8] that is below the 8px micro-segment floor — adjust route/via or channelX/channelY so each turn uses a clear inter-stage corridor.",
+      "subject": {
+        "diagramType": "dataflow",
+        "collection": "flows",
+        "index": 7,
+        "id": "edge8",
+        "from": "embed",
+        "to": "pg"
+      },
+      "evidence": {
+        "segmentIndex": 1,
+        "position": "interior",
+        "lengthPx": 7.2,
+        "minimumPx": 8,
+        "from": [
+          605.5,
+          271
+        ],
+        "to": [
+          605.5,
+          263.77777777777777
+        ]
+      },
+      "supportedFixes": [
+        "adjust route/via or channelX/channelY so each turn uses a clear inter-stage corridor"
+      ]
+    },
+    {
+      "code": "composition/label-route-clearance",
+      "severity": "error",
+      "message": "[composition/label-route-clearance] showcase dataflow label \"claims: role · sub\" on flows[1] id \"edge2\" \"auth\" -> \"dmps\" label \"claims: role · sub\" is 0px from flows[2] id \"edge3\" \"auth\" -> \"ai\" label \"claims: role · sub\" segment 1 [207.5, 166] -> [207.5, 486] (label rect [157, 184, 100, 16]; minimum 4px) — adjust labelAt, labelDx, labelDy, or labelSegment; otherwise adjust the other flow route/via/channelX/channelY.",
+      "subject": {
+        "diagramType": "dataflow",
+        "collection": "flows",
+        "index": 1,
+        "id": "edge2",
+        "from": "auth",
+        "to": "dmps"
+      },
+      "evidence": {
+        "label": "claims: role · sub",
+        "otherRelationship": {
+          "diagramType": "dataflow",
+          "collection": "flows",
+          "index": 2,
+          "id": "edge3",
+          "from": "auth",
+          "to": "ai"
+        },
+        "segmentIndex": 1,
+        "clearancePx": 0,
+        "minimumPx": 4,
+        "labelRect": {
+          "relation": {
+            "from": "auth",
+            "to": "dmps",
+            "label": "claims: role · sub",
+            "variant": "security",
+            "citations": [
+              {
+                "path": "src/features/dmps/dmps.service.ts",
+                "line": 232,
+                "end_line": 256
+              }
+            ],
+            "id": "edge2"
+          },
+          "relationIndex": 1,
+          "label": "claims: role · sub",
+          "width": 100.2,
+          "height": 16,
+          "reflow": false,
+          "x": 157.4,
+          "y": 184,
+          "lx": 207.5,
+          "ly": 195
+        },
+        "from": [
+          207.5,
+          166
+        ],
+        "to": [
+          207.5,
+          486
+        ]
+      },
+      "supportedFixes": [
+        "adjust labelAt, labelDx, labelDy, or labelSegment; otherwise adjust the other flow route/via/channelX/channelY"
+      ]
+    },
+    {
+      "code": "dataflow/node-sublabel-overflow",
+      "severity": "error",
+      "message": "Sublabel \"draft CRUD · submit · versions\" needs ~108px at the 6px legible minimum, but node \"dmps\" provides 104px — shorten the sublabel or increase node.width.",
+      "subject": {
+        "diagramType": "dataflow",
+        "node": "dmps",
+        "path": "/nodes/3/sublabel"
+      },
+      "evidence": {
+        "widthPx": 112,
+        "requiredWidthPx": 116
+      }
+    },
+    {
+      "code": "dataflow/node-label-overflow",
+      "severity": "error",
+      "message": "Label \"TransformersEmbedding\" (~130px) is wider than component \"embed\" (112px) — shorten the label or increase node.width.",
+      "subject": {
+        "diagramType": "dataflow",
+        "node": "embed",
+        "path": "/nodes/8/label"
+      },
+      "evidence": {
+        "widthPx": 112,
+        "requiredWidthPx": 125
+      }
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 124,
+    "shown": 8,
+    "truncated": true,
+    "omittedByCode": {
+      "clean-flow/endpoint-side-direction": 3,
+      "clean-flow/edge-through-node": 19,
+      "composition/proper-crossing": 12,
+      "composition/ambiguous-corridor": 1,
+      "composition/micro-segment": 5,
+      "composition/label-route-clearance": 41,
+      "dataflow/node-sublabel-overflow": 2,
+      "layout/constraint": 33
+    }
+  },
+  "evidence": {
+    "receipt": "/home/nummmm/Projects/uni/backend/.archify/dataflow-Ee6BBk/build-zv4ikP/dataflow.finalize.json",
+    "summaryReceipt": "/home/nummmm/Projects/uni/backend/.archify/dataflow-Ee6BBk/build-zv4ikP/dataflow.finalize-summary.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.4.0",
+    "availableVersion": "3.4.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-21T15:33:07.004Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 284,
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "nextAction": {
+    "action": "edit-in-place",
+    "candidate": "/home/nummmm/Projects/uni/backend/.archify/dataflow-Ee6BBk/build-zv4ikP/candidate.json",
+    "constraint": "Preserve unaffected semantics and geometry; apply each diagnostic's supportedFixes, or the fix its message names, and do not replace the whole candidate.",
+    "then": "finalize-once"
+  }
+}

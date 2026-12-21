@@ -1,0 +1,944 @@
+{
+  "meta": {
+    "repository": {
+      "url": "https://github.com/Open-Science-and-Data-management/Backend",
+      "revision": "5612f2eb50fcc0cdff0255107dc439c549d265ec"
+    },
+    "locale": "en",
+    "output": "dataflow.html",
+    "quality_profile": "showcase",
+    "title": "maDMP Backend Data Lineage",
+    "legend": {
+      "entries": {
+        "emphasis": {
+          "label": "Primary data path (uploads, drafts, embeddings, SSE stream)"
+        },
+        "security": {
+          "label": "Access & classification boundary (JWT, ownership, approved-plan, quota)"
+        },
+        "dashed": {
+          "label": "Async / batch path (RDM sync queue, retries, re-embedding)"
+        }
+      }
+    }
+  },
+  "stages": [
+    {
+      "label": "Sources"
+    },
+    {
+      "label": "Ingest"
+    },
+    {
+      "label": "Transform"
+    },
+    {
+      "label": "Store"
+    },
+    {
+      "label": "Consume"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "client",
+      "type": "frontend",
+      "label": "Web Client",
+      "sublabel": "researchers · committee · admin",
+      "stage": 0,
+      "row": 1,
+      "tag": "user",
+      "sources": [
+        {
+          "path": "src/features/ai/ai.controller.ts",
+          "line": 55,
+          "end_line": 90
+        },
+        {
+          "path": "src/features/rdm/rdm.controller.ts",
+          "line": 15,
+          "end_line": 19
+        }
+      ]
+    },
+    {
+      "id": "llm",
+      "type": "external",
+      "label": "OpenRouter LLM",
+      "sublabel": "qwen3-vl via API",
+      "stage": 0,
+      "row": 3,
+      "tag": "external",
+      "sources": [
+        {
+          "path": "src/shared/adapters/open-router/open-router-client.ts",
+          "line": 28,
+          "end_line": 35
+        },
+        {
+          "path": "config.toml",
+          "line": 31,
+          "end_line": 59
+        }
+      ]
+    },
+    {
+      "id": "auth",
+      "type": "security",
+      "label": "Auth Service",
+      "sublabel": "argon2 · JWT · refresh",
+      "stage": 1,
+      "row": 0,
+      "tag": "identity",
+      "sources": [
+        {
+          "path": "src/database/schema/index.ts",
+          "line": 57,
+          "end_line": 95
+        }
+      ]
+    },
+    {
+      "id": "dmps",
+      "type": "backend",
+      "label": "DmpsService",
+      "sublabel": "draft CRUD · submit · versions",
+      "stage": 1,
+      "row": 1,
+      "tag": "plans",
+      "sources": [
+        {
+          "path": "src/features/dmps/dmps.service.ts",
+          "line": 232,
+          "end_line": 256
+        },
+        {
+          "path": "src/features/dmps/dmps.repository.ts",
+          "line": 210,
+          "end_line": 216
+        }
+      ]
+    },
+    {
+      "id": "files",
+      "type": "backend",
+      "label": "FilesService",
+      "sublabel": "multer upload",
+      "stage": 1,
+      "row": 2,
+      "tag": "files",
+      "sources": [
+        {
+          "path": "src/features/files/files.repository.ts",
+          "line": 110,
+          "end_line": 122
+        },
+        {
+          "path": "src/database/schema/index.ts",
+          "line": 108,
+          "end_line": 126
+        }
+      ]
+    },
+    {
+      "id": "ai",
+      "type": "backend",
+      "label": "AiService",
+      "sublabel": "actions · idempotency · quota",
+      "stage": 1,
+      "row": 3,
+      "tag": "ai",
+      "sources": [
+        {
+          "path": "src/features/ai/ai.service.ts",
+          "line": 110,
+          "end_line": 118
+        },
+        {
+          "path": "src/features/ai/ai.service.ts",
+          "line": 349,
+          "end_line": 354
+        }
+      ]
+    },
+    {
+      "id": "taskgen",
+      "type": "backend",
+      "label": "Task Generator",
+      "sublabel": "approved draft → tasks",
+      "stage": 1,
+      "row": 4,
+      "tag": "tasks",
+      "sources": [
+        {
+          "path": "src/features/tasks/tasks.service.ts",
+          "line": 243,
+          "end_line": 287
+        }
+      ]
+    },
+    {
+      "id": "parsechunk",
+      "type": "backend",
+      "label": "DOCX Parse & Chunk",
+      "sublabel": "mammoth → blocks → chunks",
+      "stage": 2,
+      "row": 0,
+      "tag": "rag",
+      "sources": [
+        {
+          "path": "src/features/files/chunking.ts",
+          "line": 28,
+          "end_line": 53
+        },
+        {
+          "path": "src/features/files/files.service.ts",
+          "line": 96,
+          "end_line": 96
+        }
+      ]
+    },
+    {
+      "id": "embed",
+      "type": "backend",
+      "label": "TransformersEmbedding",
+      "sublabel": "E5 vectors, CUDA→CPU fallback",
+      "stage": 2,
+      "row": 1,
+      "tag": "rag",
+      "sources": [
+        {
+          "path": "src/features/files/files.repository.ts",
+          "line": 110,
+          "end_line": 122
+        },
+        {
+          "path": "src/shared/adapters/embedding/transformers-embedding.ts",
+          "line": 78,
+          "end_line": 127
+        },
+        {
+          "path": "config.toml",
+          "line": 31,
+          "end_line": 59
+        }
+      ]
+    },
+    {
+      "id": "retrieve",
+      "type": "backend",
+      "label": "RAG Retrieval",
+      "sublabel": "cosine top-k → sections",
+      "stage": 2,
+      "row": 2,
+      "tag": "rag",
+      "sources": [
+        {
+          "path": "src/features/files/retrieval.ts",
+          "line": 5,
+          "end_line": 27
+        },
+        {
+          "path": "src/features/files/files.service.ts",
+          "line": 250,
+          "end_line": 269
+        }
+      ]
+    },
+    {
+      "id": "loop",
+      "type": "backend",
+      "label": "ReAct Loop",
+      "sublabel": "tools → SSE events",
+      "stage": 2,
+      "row": 3,
+      "tag": "ai",
+      "sources": [
+        {
+          "path": "src/features/ai/ai.service.ts",
+          "line": 165,
+          "end_line": 173
+        },
+        {
+          "path": "src/shared/adapters/open-router/open-router-client.ts",
+          "line": 28,
+          "end_line": 35
+        }
+      ]
+    },
+    {
+      "id": "rdmq",
+      "type": "backend",
+      "label": "RdmService Worker",
+      "sublabel": "poll · claim · retry",
+      "stage": 2,
+      "row": 4,
+      "tag": "sync",
+      "sources": [
+        {
+          "path": "src/features/rdm/rdm.service.ts",
+          "line": 93,
+          "end_line": 143
+        },
+        {
+          "path": "src/features/rdm/rdm.service.ts",
+          "line": 58,
+          "end_line": 66
+        },
+        {
+          "path": "src/features/rdm/rdm.module.ts",
+          "line": 10,
+          "end_line": 16
+        }
+      ]
+    },
+    {
+      "id": "pg",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "users · dmps · file_chunks · tasks · threads · syncs",
+      "stage": 3,
+      "row": 1,
+      "tag": "store",
+      "sources": [
+        {
+          "path": "src/database/schema/index.ts",
+          "line": 36,
+          "end_line": 60
+        },
+        {
+          "path": "src/database/schema/index.ts",
+          "line": 296,
+          "end_line": 313
+        },
+        {
+          "path": "src/database/schema/index.ts",
+          "line": 226,
+          "end_line": 240
+        }
+      ]
+    },
+    {
+      "id": "disk",
+      "type": "database",
+      "label": "Disk File Store",
+      "sublabel": "data/files/<uuid>.bin",
+      "stage": 3,
+      "row": 3,
+      "tag": "store",
+      "sources": [
+        {
+          "path": "src/shared/adapters/disk-storage/disk-storage.ts",
+          "line": 9,
+          "end_line": 21
+        },
+        {
+          "path": "src/database/schema/index.ts",
+          "line": 168,
+          "end_line": 170
+        }
+      ]
+    },
+    {
+      "id": "deposit",
+      "type": "backend",
+      "label": "buildRdmDeposit",
+      "sublabel": "snapshot → maDMP v3 JSON",
+      "stage": 4,
+      "row": 0,
+      "tag": "export",
+      "sources": [
+        {
+          "path": "src/shared/domain-engine/rdm-deposit.ts",
+          "line": 19,
+          "end_line": 28
+        },
+        {
+          "path": "src/features/rdm/rdm.service.ts",
+          "line": 106,
+          "end_line": 112
+        }
+      ]
+    },
+    {
+      "id": "grdm",
+      "type": "external",
+      "label": "GakuNin RDM",
+      "sublabel": "OSF project + file",
+      "stage": 4,
+      "row": 1,
+      "tag": "consumer",
+      "sources": [
+        {
+          "path": "src/shared/ports/rdm-client.ts",
+          "line": 20,
+          "end_line": 27
+        },
+        {
+          "path": "src/features/rdm/rdm.module.ts",
+          "line": 10,
+          "end_line": 16
+        }
+      ]
+    }
+  ],
+  "flows": [
+    {
+      "from": "client",
+      "to": "auth",
+      "label": "password login",
+      "variant": "security",
+      "citations": [
+        {
+          "path": "src/features/auth/auth.service.ts",
+          "line": 1,
+          "end_line": 96
+        },
+        {
+          "path": "src/database/schema/index.ts",
+          "line": 57,
+          "end_line": 82
+        }
+      ],
+      "id": "edge1"
+    },
+    {
+      "from": "auth",
+      "to": "client",
+      "label": "access + refresh JWT",
+      "citations": [
+        {
+          "path": "src/database/schema/index.ts",
+          "line": 66,
+          "end_line": 82
+        }
+      ],
+      "id": "edge2"
+    },
+    {
+      "from": "auth",
+      "to": "dmps",
+      "label": "claims: role · sub",
+      "variant": "security",
+      "citations": [
+        {
+          "path": "src/features/dmps/dmps.service.ts",
+          "line": 232,
+          "end_line": 256
+        }
+      ],
+      "id": "edge3"
+    },
+    {
+      "from": "auth",
+      "to": "ai",
+      "label": "claims: role · sub",
+      "variant": "security",
+      "citations": [
+        {
+          "path": "src/features/ai/ai.service.ts",
+          "line": 110,
+          "end_line": 114
+        }
+      ],
+      "id": "edge4"
+    },
+    {
+      "from": "client",
+      "to": "files",
+      "label": "Proposal DOCX upload",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/features/files/files.service.ts",
+          "line": 51,
+          "end_line": 51
+        }
+      ],
+      "id": "edge5"
+    },
+    {
+      "from": "files",
+      "to": "disk",
+      "label": "raw bytes → <uuid>.bin",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/shared/adapters/disk-storage/disk-storage.ts",
+          "line": 9,
+          "end_line": 21
+        },
+        {
+          "path": "src/database/schema/index.ts",
+          "line": 168,
+          "end_line": 170
+        }
+      ],
+      "id": "edge6"
+    },
+    {
+      "from": "files",
+      "to": "parsechunk",
+      "label": "DOCX buffer",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/features/files/files.service.ts",
+          "line": 96,
+          "end_line": 96
+        }
+      ],
+      "id": "edge7"
+    },
+    {
+      "from": "parsechunk",
+      "to": "embed",
+      "label": "Chunk[] text",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/features/files/chunking.ts",
+          "line": 28,
+          "end_line": 53
+        }
+      ],
+      "id": "edge8"
+    },
+    {
+      "from": "embed",
+      "to": "pg",
+      "label": "chunks + vectors",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/features/files/files.repository.ts",
+          "line": 110,
+          "end_line": 122
+        },
+        {
+          "path": "src/database/schema/index.ts",
+          "line": 296,
+          "end_line": 313
+        }
+      ],
+      "id": "edge9"
+    },
+    {
+      "from": "parsechunk",
+      "to": "pg",
+      "label": "file_records + extracted text",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/database/schema/index.ts",
+          "line": 108,
+          "end_line": 126
+        }
+      ],
+      "id": "edge10"
+    },
+    {
+      "from": "client",
+      "to": "dmps",
+      "label": "draft edits · submit",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/features/dmps/dmps.service.ts",
+          "line": 232,
+          "end_line": 256
+        },
+        {
+          "path": "src/features/dmps/dmps.repository.ts",
+          "line": 210,
+          "end_line": 216
+        }
+      ],
+      "id": "edge11"
+    },
+    {
+      "from": "dmps",
+      "to": "pg",
+      "label": "draft · version snapshot",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/database/schema/index.ts",
+          "line": 226,
+          "end_line": 240
+        },
+        {
+          "path": "src/features/dmps/dmps.repository.ts",
+          "line": 210,
+          "end_line": 216
+        },
+        {
+          "path": "src/features/dmps/dmps.repository.ts",
+          "line": 587,
+          "end_line": 625
+        }
+      ],
+      "id": "edge12"
+    },
+    {
+      "from": "dmps",
+      "to": "taskgen",
+      "label": "approved snapshot",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/features/tasks/tasks.service.ts",
+          "line": 243,
+          "end_line": 287
+        }
+      ],
+      "id": "edge13"
+    },
+    {
+      "from": "taskgen",
+      "to": "pg",
+      "label": "tasks rows (per dataset)",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/features/tasks/tasks.service.ts",
+          "line": 243,
+          "end_line": 287
+        }
+      ],
+      "id": "edge14"
+    },
+    {
+      "from": "dmps",
+      "to": "pg",
+      "label": "rdm_syncs queued",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "src/features/dmps/dmps.repository.ts",
+          "line": 21,
+          "end_line": 30
+        },
+        {
+          "path": "src/features/dmps/dmps.repository.ts",
+          "line": 210,
+          "end_line": 216
+        }
+      ],
+      "id": "edge15"
+    },
+    {
+      "from": "client",
+      "to": "ai",
+      "label": "chat/action + Idempotency-Key",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/features/ai/ai.service.ts",
+          "line": 110,
+          "end_line": 114
+        },
+        {
+          "path": "src/features/ai/ai.service.ts",
+          "line": 349,
+          "end_line": 354
+        }
+      ],
+      "id": "edge16"
+    },
+    {
+      "from": "ai",
+      "to": "dmps",
+      "label": "ownership + approved-plan",
+      "variant": "security",
+      "citations": [
+        {
+          "path": "src/features/ai/ai.service.ts",
+          "line": 112,
+          "end_line": 118
+        }
+      ],
+      "id": "edge17"
+    },
+    {
+      "from": "ai",
+      "to": "retrieve",
+      "label": "user query",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/features/files/retrieval.ts",
+          "line": 5,
+          "end_line": 27
+        }
+      ],
+      "id": "edge18"
+    },
+    {
+      "from": "retrieve",
+      "to": "pg",
+      "label": "cosine top-k",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/features/files/files.service.ts",
+          "line": 250,
+          "end_line": 269
+        }
+      ],
+      "id": "edge19"
+    },
+    {
+      "from": "retrieve",
+      "to": "embed",
+      "label": "stale chunks re-embed",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "src/features/files/files.service.ts",
+          "line": 256,
+          "end_line": 263
+        }
+      ],
+      "id": "edge20"
+    },
+    {
+      "from": "retrieve",
+      "to": "ai",
+      "label": "section context",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/features/files/retrieval.ts",
+          "line": 5,
+          "end_line": 27
+        }
+      ],
+      "id": "edge21"
+    },
+    {
+      "from": "ai",
+      "to": "pg",
+      "label": "threads · quota · idem",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/features/ai/ai.service.ts",
+          "line": 144,
+          "end_line": 153
+        }
+      ],
+      "id": "edge22"
+    },
+    {
+      "from": "ai",
+      "to": "llm",
+      "label": "prompt + history + context",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/shared/adapters/open-router/open-router-client.ts",
+          "line": 28,
+          "end_line": 35
+        },
+        {
+          "path": "config.toml",
+          "line": 31,
+          "end_line": 59
+        }
+      ],
+      "id": "edge23"
+    },
+    {
+      "from": "llm",
+      "to": "ai",
+      "label": "SSE delta stream",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/shared/adapters/open-router/open-router-client.ts",
+          "line": 242,
+          "end_line": 282
+        },
+        {
+          "path": "src/shared/adapters/open-router/open-router-client.ts",
+          "line": 28,
+          "end_line": 35
+        }
+      ],
+      "id": "edge24"
+    },
+    {
+      "from": "ai",
+      "to": "client",
+      "label": "SSE: delta · proposal · done",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/features/ai/ai.controller.ts",
+          "line": 8,
+          "end_line": 17
+        },
+        {
+          "path": "src/features/ai/ai.service.ts",
+          "line": 135,
+          "end_line": 138
+        }
+      ],
+      "id": "edge25"
+    },
+    {
+      "from": "pg",
+      "to": "rdmq",
+      "label": "due rdm_syncs rows",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "src/features/rdm/rdm.service.ts",
+          "line": 93,
+          "end_line": 143
+        },
+        {
+          "path": "src/features/rdm/rdm.repository.ts",
+          "line": 15,
+          "end_line": 17
+        }
+      ],
+      "id": "edge26"
+    },
+    {
+      "from": "rdmq",
+      "to": "pg",
+      "label": "claim · retry backoff",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "src/features/rdm/rdm.service.ts",
+          "line": 93,
+          "end_line": 143
+        },
+        {
+          "path": "src/features/rdm/rdm.service.ts",
+          "line": 58,
+          "end_line": 66
+        }
+      ],
+      "id": "edge27"
+    },
+    {
+      "from": "rdmq",
+      "to": "deposit",
+      "label": "version snapshot",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "src/features/rdm/rdm.service.ts",
+          "line": 106,
+          "end_line": 112
+        },
+        {
+          "path": "src/shared/domain-engine/rdm-deposit.ts",
+          "line": 19,
+          "end_line": 28
+        }
+      ],
+      "id": "edge28"
+    },
+    {
+      "from": "deposit",
+      "to": "grdm",
+      "label": "classified maDMP JSON file",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "src/shared/domain-engine/rdm-deposit.ts",
+          "line": 19,
+          "end_line": 28
+        },
+        {
+          "path": "src/shared/ports/rdm-client.ts",
+          "line": 20,
+          "end_line": 27
+        }
+      ],
+      "id": "edge29"
+    },
+    {
+      "from": "grdm",
+      "to": "rdmq",
+      "label": "node id + project URL",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "src/features/rdm/rdm.service.ts",
+          "line": 113,
+          "end_line": 118
+        },
+        {
+          "path": "src/shared/ports/rdm-client.ts",
+          "line": 20,
+          "end_line": 27
+        }
+      ],
+      "id": "edge30"
+    },
+    {
+      "from": "rdmq",
+      "to": "pg",
+      "label": "failure notification",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "src/features/rdm/rdm.service.ts",
+          "line": 134,
+          "end_line": 141
+        }
+      ],
+      "id": "edge31"
+    },
+    {
+      "from": "pg",
+      "to": "client",
+      "label": "REST reads + notifications",
+      "citations": [
+        {
+          "path": "src/database/schema/index.ts",
+          "line": 36,
+          "end_line": 60
+        }
+      ],
+      "id": "edge32"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Dataset classification rides every copy",
+      "items": [
+        "Each dataset in the draft carries access, personal_data, sensitive_data, protection_level (unknown → Protected A/B/C) and security_classification_level.",
+        "The same classified fields persist into dmp_versions.snapshot and are exported verbatim inside the maDMP JSON deposited to GakuNin RDM.",
+        "Source: src/shared/contracts/dataset.ts:21-46, madmp-vocabularies.ts:6-13."
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Streaming vs batch",
+      "items": [
+        "AI answers stream live as SSE (delta/proposal/done); text, proposals and usage are persisted to ai_thread_entries only at the done event.",
+        "RDM sync is a polling batch worker: claim tokens, capped attempts with exponential backoff, and a failure notification on give-up.",
+        "Duplicate Idempotency-Keys replay the stored response snapshot instead of re-invoking the LLM."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Stores and downstream consumers",
+      "items": [
+        "PostgreSQL is the single relational store (9+ tables incl. pgvector-style real[] embeddings in file_chunks); raw upload bytes live only on the local disk store.",
+        "Downstream consumers: the web client (REST reads + SSE), and GakuNin RDM, which receives the approved plan as a file in an OSF project.",
+        "Embeddings are recomputed lazily when the embedding model changes (stale-chunk re-embed path)."
+      ]
+    }
+  ],
+  "schema_version": 1,
+  "diagram_type": "dataflow"
+}

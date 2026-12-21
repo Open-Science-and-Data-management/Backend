@@ -1,0 +1,219 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "workflow",
+  "quality": "showcase",
+  "startedAt": "2026-12-21T16:58:00.467Z",
+  "specification": {
+    "path": "/home/nummmm/Projects/uni/backend/.archify/workflow-EW4uiJ/build-ZOGe8B/candidate.json",
+    "sha256": "516636613ce48604de38d62e042bb584d9e61c7a1981cb0a60ad78eaf8211545",
+    "bytes": 22075
+  },
+  "artifact": {
+    "path": "/home/nummmm/Projects/uni/backend/.archify/workflow-EW4uiJ/build-ZOGe8B/workflow.html"
+  },
+  "stages": {
+    "validate": {
+      "status": "fail",
+      "exitCode": 1,
+      "durationMs": null,
+      "command": [
+        "/home/nummmm/.nvm/versions/node/v24.20.0/bin/node",
+        "/home/nummmm/Projects/uni/backend/.claude/skills/archify/bin/archify.mjs",
+        "deliver",
+        "workflow",
+        "/home/nummmm/Projects/uni/backend/.archify/workflow-EW4uiJ/build-ZOGe8B/candidate.json",
+        "/home/nummmm/Projects/uni/backend/.archify/workflow-EW4uiJ/build-ZOGe8B/workflow.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "/home/nummmm/Projects/uni/backend",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": false,
+        "command": "deliver",
+        "receiptId": "febd6f19-bc4e-4151-b3af-a2f0a1bfd922",
+        "stage": "render",
+        "type": "workflow",
+        "input": "/home/nummmm/Projects/uni/backend/.archify/workflow-EW4uiJ/build-ZOGe8B/candidate.json",
+        "output": "/home/nummmm/Projects/uni/backend/.archify/workflow-EW4uiJ/build-ZOGe8B/workflow.html",
+        "error": "Workflow layout validation failed:\n- [composition/proper-crossing] showcase workflow edges[3] id \"edge4\" \"plan_gate\" -> \"blocked\" crosses edges[18] id \"edge19\" \"aerror\" -> \"served\" at [426.4, 907] (segments 0 and 1) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.\n- [composition/proper-crossing] showcase workflow edges[7] id \"edge8\" \"quota\" -> \"blocked\" crosses edges[18] id \"edge19\" \"aerror\" -> \"served\" at [749.6, 907] (segments 1 and 1) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.",
+        "diagnostics": [
+          {
+            "code": "composition/proper-crossing",
+            "severity": "error",
+            "message": "[composition/proper-crossing] showcase workflow edges[3] id \"edge4\" \"plan_gate\" -> \"blocked\" crosses edges[18] id \"edge19\" \"aerror\" -> \"served\" at [426.4, 907] (segments 0 and 1) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.",
+            "subject": {
+              "diagramType": "workflow",
+              "collection": "edges",
+              "index": 3,
+              "id": "edge4",
+              "from": "plan_gate",
+              "to": "blocked"
+            },
+            "evidence": {
+              "otherRelationship": {
+                "diagramType": "workflow",
+                "collection": "edges",
+                "index": 18,
+                "id": "edge19",
+                "from": "aerror",
+                "to": "served"
+              },
+              "point": [
+                426.40000000000003,
+                907
+              ],
+              "segmentIndex": 0,
+              "otherSegmentIndex": 1
+            },
+            "supportedFixes": [
+              "adjust route/via, bias, or channel coordinates so the edges use separate lane corridors"
+            ]
+          },
+          {
+            "code": "composition/proper-crossing",
+            "severity": "error",
+            "message": "[composition/proper-crossing] showcase workflow edges[7] id \"edge8\" \"quota\" -> \"blocked\" crosses edges[18] id \"edge19\" \"aerror\" -> \"served\" at [749.6, 907] (segments 1 and 1) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.",
+            "subject": {
+              "diagramType": "workflow",
+              "collection": "edges",
+              "index": 7,
+              "id": "edge8",
+              "from": "quota",
+              "to": "blocked"
+            },
+            "evidence": {
+              "otherRelationship": {
+                "diagramType": "workflow",
+                "collection": "edges",
+                "index": 18,
+                "id": "edge19",
+                "from": "aerror",
+                "to": "served"
+              },
+              "point": [
+                749.5999999999999,
+                907.0000000000001
+              ],
+              "segmentIndex": 1,
+              "otherSegmentIndex": 1
+            },
+            "supportedFixes": [
+              "adjust route/via, bias, or channel coordinates so the edges use separate lane corridors"
+            ]
+          }
+        ],
+        "provenance": "absent",
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      },
+      "execution": "embedded-in-deliver"
+    },
+    "deliver": {
+      "status": "not-run",
+      "execution": "blocked-by-validate"
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "diagnostics": [
+    {
+      "code": "composition/proper-crossing",
+      "severity": "error",
+      "message": "[composition/proper-crossing] showcase workflow edges[3] id \"edge4\" \"plan_gate\" -> \"blocked\" crosses edges[18] id \"edge19\" \"aerror\" -> \"served\" at [426.4, 907] (segments 0 and 1) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.",
+      "subject": {
+        "diagramType": "workflow",
+        "collection": "edges",
+        "index": 3,
+        "id": "edge4",
+        "from": "plan_gate",
+        "to": "blocked"
+      },
+      "evidence": {
+        "otherRelationship": {
+          "diagramType": "workflow",
+          "collection": "edges",
+          "index": 18,
+          "id": "edge19",
+          "from": "aerror",
+          "to": "served"
+        },
+        "point": [
+          426.40000000000003,
+          907
+        ],
+        "segmentIndex": 0,
+        "otherSegmentIndex": 1
+      },
+      "supportedFixes": [
+        "adjust route/via, bias, or channel coordinates so the edges use separate lane corridors"
+      ]
+    },
+    {
+      "code": "composition/proper-crossing",
+      "severity": "error",
+      "message": "[composition/proper-crossing] showcase workflow edges[7] id \"edge8\" \"quota\" -> \"blocked\" crosses edges[18] id \"edge19\" \"aerror\" -> \"served\" at [749.6, 907] (segments 1 and 1) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.",
+      "subject": {
+        "diagramType": "workflow",
+        "collection": "edges",
+        "index": 7,
+        "id": "edge8",
+        "from": "quota",
+        "to": "blocked"
+      },
+      "evidence": {
+        "otherRelationship": {
+          "diagramType": "workflow",
+          "collection": "edges",
+          "index": 18,
+          "id": "edge19",
+          "from": "aerror",
+          "to": "served"
+        },
+        "point": [
+          749.5999999999999,
+          907.0000000000001
+        ],
+        "segmentIndex": 1,
+        "otherSegmentIndex": 1
+      },
+      "supportedFixes": [
+        "adjust route/via, bias, or channel coordinates so the edges use separate lane corridors"
+      ]
+    }
+  ],
+  "evidence": {
+    "receipt": "/home/nummmm/Projects/uni/backend/.archify/workflow-EW4uiJ/build-ZOGe8B/workflow.finalize.json",
+    "summaryReceipt": "/home/nummmm/Projects/uni/backend/.archify/workflow-EW4uiJ/build-ZOGe8B/workflow.finalize-summary.json"
+  },
+  "visualReview": "not-requested",
+  "failedStage": "validate",
+  "finishedAt": "2026-12-21T16:58:07.585Z",
+  "durationMs": 7117,
+  "update": {
+    "status": "current",
+    "installedVersion": "3.4.0",
+    "availableVersion": "3.4.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-21T15:33:07.004Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  }
+}

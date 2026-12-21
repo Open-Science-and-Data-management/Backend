@@ -1,0 +1,2960 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "validate",
+  "type": "dataflow",
+  "input": "/home/nummmm/Projects/uni/backend/.archify/dataflow-Ee6BBk/candidate.json",
+  "candidate": {
+    "path": "/home/nummmm/Projects/uni/backend/.archify/dataflow-Ee6BBk/candidate.json",
+    "sha256": "e8f17ba5513a24d4bb3d86f30081005db106f5add5cbf0a1c4af8e39439a5fc5",
+    "bytes": 23752
+  },
+  "candidateFrozen": true,
+  "nextAction": {
+    "command": "finalize",
+    "arguments": [
+      "dataflow",
+      "/home/nummmm/Projects/uni/backend/.archify/dataflow-Ee6BBk/candidate.json",
+      "<output.html>",
+      "--quality",
+      "standard",
+      "--repo-root",
+      "/home/nummmm/Projects/uni/backend",
+      "--candidate-sha256",
+      "e8f17ba5513a24d4bb3d86f30081005db106f5add5cbf0a1c4af8e39439a5fc5",
+      "--json"
+    ]
+  },
+  "checks": [
+    {
+      "name": "single_svg",
+      "ok": true,
+      "details": [
+        "found 1 <svg> block(s)"
+      ]
+    },
+    {
+      "name": "finite_svg",
+      "ok": true,
+      "details": []
+    },
+    {
+      "name": "orthogonal_arrows",
+      "ok": true,
+      "details": []
+    },
+    {
+      "name": "label_route_clearance",
+      "ok": true,
+      "details": [
+        "[composition/label-route-clearance] standard label \"password login\" on relationship \"client\" -> \"auth\" is 0px from relationship \"pg\" -> \"client\" segment 2 [160, 110] -> [160, 385] with 16px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"claims\" on relationship \"auth\" -> \"dmps\" is 0px from relationship \"auth\" -> \"ai\" segment 1 [210, 157] -> [210, 499] with 16px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"claims\" on relationship \"auth\" -> \"ai\" is 0px from relationship \"client\" -> \"dmps\" segment 1 [202.5, 385] -> [202.5, 271] with 16px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"DOCX upload\" on relationship \"client\" -> \"files\" is 0px from relationship \"auth\" -> \"ai\" segment 1 [210, 157] -> [210, 499] with 16px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"DOCX upload\" on relationship \"client\" -> \"files\" is 0px from relationship \"client\" -> \"dmps\" segment 1 [202.5, 385] -> [202.5, 271] with 16px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"bytes\" on relationship \"files\" -> \"disk\" is 1.8px from relationship \"dmps\" -> \"taskgen\" segment 1 [395, 300] -> [395, 584] (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"bytes\" on relationship \"files\" -> \"disk\" is 0px from relationship \"taskgen\" -> \"pg\" segment 1 [425, 613] -> [425, 345] with 16px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"bytes\" on relationship \"files\" -> \"disk\" is 0px from relationship \"ai\" -> \"retrieve\" segment 1 [432, 499] -> [432, 385] with 16px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"bytes\" on relationship \"files\" -> \"disk\" is 0px from relationship \"retrieve\" -> \"ai\" segment 1 [432, 385] -> [432, 499] with 16px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"vec\" on relationship \"embed\" -> \"pg\" is 1px from relationship \"dmps\" -> \"pg\" segment 4 [650, 271] -> [645, 271] (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"vec\" on relationship \"embed\" -> \"pg\" is 1px from relationship \"taskgen\" -> \"pg\" segment 4 [660, 271] -> [645, 271] (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"vec\" on relationship \"embed\" -> \"pg\" is 1px from relationship \"dmps\" -> \"pg\" segment 4 [655, 271] -> [645, 271] (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"vec\" on relationship \"embed\" -> \"pg\" is 0px from relationship \"retrieve\" -> \"pg\" segment 1 [615.5, 385] -> [615.5, 271] with 16px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"vec\" on relationship \"embed\" -> \"pg\" is 1px from relationship \"ai\" -> \"pg\" segment 4 [655, 271] -> [645, 271] (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"vec\" on relationship \"embed\" -> \"pg\" is 0px from relationship \"pg\" -> \"rdmq\" segment 1 [615.5, 271] -> [615.5, 613] with 16px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"vec\" on relationship \"embed\" -> \"pg\" is 0px from relationship \"rdmq\" -> \"pg\" segment 1 [615.5, 622] -> [615.5, 271] with 16px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"vec\" on relationship \"embed\" -> \"pg\" is 0px from relationship \"rdmq\" -> \"deposit\" segment 1 [637.5, 613] -> [637.5, 157] with 16px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"vec\" on relationship \"embed\" -> \"pg\" is 0px from relationship \"rdmq\" -> \"pg\" segment 3 [645, 360] -> [645, 271] with 16px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"vec\" on relationship \"embed\" -> \"pg\" is 1px from relationship \"pg\" -> \"client\" segment 0 [645, 271] -> [645, 110] (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"draft edits · submit\" on relationship \"client\" -> \"dmps\" is 0px from relationship \"auth\" -> \"ai\" segment 1 [210, 157] -> [210, 499] with 16px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"draft edits · submit\" on relationship \"client\" -> \"dmps\" is 0px from relationship \"pg\" -> \"client\" segment 2 [160, 110] -> [160, 385] with 16px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"draft + snapshot\" on relationship \"dmps\" -> \"pg\" is 0px from relationship \"files\" -> \"disk\" segment 2 [415, 322] -> [690, 322] with 90.4px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"plan\" on relationship \"dmps\" -> \"taskgen\" is 0px from relationship \"taskgen\" -> \"pg\" segment 1 [425, 613] -> [425, 345] with 16px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"plan\" on relationship \"dmps\" -> \"taskgen\" is 0px from relationship \"ai\" -> \"retrieve\" segment 1 [432, 499] -> [432, 385] with 16px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"plan\" on relationship \"dmps\" -> \"taskgen\" is 0px from relationship \"retrieve\" -> \"ai\" segment 1 [432, 385] -> [432, 499] with 16px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"tasks\" on relationship \"taskgen\" -> \"pg\" is 1.8px from relationship \"dmps\" -> \"taskgen\" segment 1 [395, 300] -> [395, 584] (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"sync queued\" on relationship \"dmps\" -> \"pg\" is 0px from relationship \"files\" -> \"parsechunk\" segment 1 [422.5, 385] -> [422.5, 157] with 16px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"sync queued\" on relationship \"dmps\" -> \"pg\" is 0px from relationship \"dmps\" -> \"pg\" segment 1 [430, 271] -> [430, 330] with 16px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"sync queued\" on relationship \"dmps\" -> \"pg\" is 0px from relationship \"dmps\" -> \"taskgen\" segment 0 [315, 300] -> [395, 300] with 2.9px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"plan guard\" on relationship \"ai\" -> \"dmps\" is 0px from relationship \"dmps\" -> \"taskgen\" segment 1 [395, 300] -> [395, 584] with 16px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"user query\" on relationship \"ai\" -> \"retrieve\" is 0px from relationship \"ai\" -> \"dmps\" segment 1 [377, 470] -> [377, 300] with 16px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"cosine\" on relationship \"retrieve\" -> \"pg\" is 0px from relationship \"taskgen\" -> \"pg\" segment 2 [425, 345] -> [660, 345] with 41.4px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"cosine\" on relationship \"retrieve\" -> \"pg\" is 0px from relationship \"ai\" -> \"pg\" segment 2 [445, 350] -> [655, 350] with 41.4px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"cosine\" on relationship \"retrieve\" -> \"pg\" is 0px from relationship \"pg\" -> \"rdmq\" segment 1 [615.5, 271] -> [615.5, 613] with 16px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"cosine\" on relationship \"retrieve\" -> \"pg\" is 0px from relationship \"rdmq\" -> \"pg\" segment 1 [615.5, 622] -> [615.5, 271] with 16px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"context\" on relationship \"retrieve\" -> \"ai\" is 0px from relationship \"dmps\" -> \"taskgen\" segment 1 [395, 300] -> [395, 584] with 16px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"context\" on relationship \"retrieve\" -> \"ai\" is 0px from relationship \"taskgen\" -> \"pg\" segment 1 [425, 613] -> [425, 345] with 16px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"threads\" on relationship \"ai\" -> \"pg\" is 0px from relationship \"taskgen\" -> \"pg\" segment 2 [425, 345] -> [660, 345] with 46.3px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"SSE delta stream\" on relationship \"llm\" -> \"ai\" is 0px from relationship \"ai\" -> \"llm\" segment 1 [218, 499] -> [218, 613] with 16px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"SSE stream events\" on relationship \"ai\" -> \"client\" is 0px from relationship \"ai\" -> \"llm\" segment 1 [218, 499] -> [218, 613] with 16px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"SSE stream events\" on relationship \"ai\" -> \"client\" is 0px from relationship \"llm\" -> \"ai\" segment 1 [226, 613] -> [226, 499] with 16px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"claim · retry backoff\" on relationship \"rdmq\" -> \"pg\" is 0px from relationship \"pg\" -> \"rdmq\" segment 1 [615.5, 271] -> [615.5, 613] with 16px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"claim · retry backoff\" on relationship \"rdmq\" -> \"pg\" is 0px from relationship \"rdmq\" -> \"deposit\" segment 1 [637.5, 613] -> [637.5, 157] with 16px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"claim · retry backoff\" on relationship \"rdmq\" -> \"pg\" is 0px from relationship \"rdmq\" -> \"pg\" segment 1 [610, 613] -> [610, 360] with 16px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"gave up\" on relationship \"rdmq\" -> \"pg\" is 0px from relationship \"retrieve\" -> \"pg\" segment 1 [615.5, 385] -> [615.5, 271] with 16px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"gave up\" on relationship \"rdmq\" -> \"pg\" is 0px from relationship \"ai\" -> \"pg\" segment 2 [445, 350] -> [655, 350] with 46.3px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"gave up\" on relationship \"rdmq\" -> \"pg\" is 0px from relationship \"pg\" -> \"rdmq\" segment 1 [615.5, 271] -> [615.5, 613] with 16px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"gave up\" on relationship \"rdmq\" -> \"pg\" is 0px from relationship \"rdmq\" -> \"pg\" segment 1 [615.5, 622] -> [615.5, 271] with 16px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+        "[composition/label-route-clearance] standard label \"gave up\" on relationship \"rdmq\" -> \"pg\" is 0px from relationship \"rdmq\" -> \"deposit\" segment 1 [637.5, 613] -> [637.5, 157] with 16px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel."
+      ]
+    },
+    {
+      "name": "relationship_crossings",
+      "ok": true,
+      "details": [
+        "[composition/proper-crossing] standard relationship \"auth\" -> \"dmps\" crosses relationship \"pg\" -> \"client\" at [160, 237.8]",
+        "[composition/proper-crossing] standard relationship \"auth\" -> \"ai\" crosses relationship \"client\" -> \"files\" at [210, 385]",
+        "[composition/proper-crossing] standard relationship \"auth\" -> \"ai\" crosses relationship \"client\" -> \"dmps\" at [210, 271.6]",
+        "[composition/proper-crossing] standard relationship \"auth\" -> \"ai\" crosses relationship \"pg\" -> \"client\" at [160, 157]",
+        "[composition/proper-crossing] standard relationship \"files\" -> \"disk\" crosses relationship \"dmps\" -> \"pg\" at [430.5, 322]",
+        "[composition/proper-crossing] standard relationship \"files\" -> \"disk\" crosses relationship \"dmps\" -> \"taskgen\" at [395, 385]",
+        "[composition/proper-crossing] standard relationship \"files\" -> \"disk\" crosses relationship \"taskgen\" -> \"pg\" at [660, 322]",
+        "[composition/proper-crossing] standard relationship \"files\" -> \"disk\" crosses relationship \"ai\" -> \"dmps\" at [377, 385]",
+        "[composition/proper-crossing] standard relationship \"files\" -> \"disk\" crosses relationship \"retrieve\" -> \"pg\" at [615.5, 322]",
+        "[composition/proper-crossing] standard relationship \"files\" -> \"disk\" crosses relationship \"ai\" -> \"pg\" at [655, 322]",
+        "[composition/proper-crossing] standard relationship \"files\" -> \"disk\" crosses relationship \"pg\" -> \"rdmq\" at [615.5, 322]",
+        "[composition/proper-crossing] standard relationship \"files\" -> \"disk\" crosses relationship \"rdmq\" -> \"pg\" at [615.5, 322]",
+        "[composition/proper-crossing] standard relationship \"files\" -> \"disk\" crosses relationship \"rdmq\" -> \"deposit\" at [637.5, 322]",
+        "[composition/proper-crossing] standard relationship \"files\" -> \"disk\" crosses relationship \"rdmq\" -> \"pg\" at [645, 322]",
+        "[composition/proper-crossing] standard relationship \"files\" -> \"parsechunk\" crosses relationship \"dmps\" -> \"pg\" at [422.5, 271.6]",
+        "[composition/proper-crossing] standard relationship \"files\" -> \"parsechunk\" crosses relationship \"dmps\" -> \"taskgen\" at [395, 385]",
+        "[composition/proper-crossing] standard relationship \"files\" -> \"parsechunk\" crosses relationship \"dmps\" -> \"pg\" at [422.5, 314.2]",
+        "[composition/proper-crossing] standard relationship \"files\" -> \"parsechunk\" crosses relationship \"ai\" -> \"dmps\" at [377, 385]",
+        "[composition/proper-crossing] standard relationship \"embed\" -> \"pg\" crosses relationship \"rdmq\" -> \"deposit\" at [637.5, 271]",
+        "[composition/proper-crossing] standard relationship \"dmps\" -> \"pg\" crosses relationship \"rdmq\" -> \"deposit\" at [637.5, 330]",
+        "[composition/proper-crossing] standard relationship \"dmps\" -> \"taskgen\" crosses relationship \"ai\" -> \"retrieve\" at [395, 499]",
+        "[composition/proper-crossing] standard relationship \"dmps\" -> \"taskgen\" crosses relationship \"retrieve\" -> \"ai\" at [395, 499]",
+        "[composition/proper-crossing] standard relationship \"dmps\" -> \"taskgen\" crosses relationship \"ai\" -> \"pg\" at [395, 499]",
+        "[composition/proper-crossing] standard relationship \"taskgen\" -> \"pg\" crosses relationship \"ai\" -> \"retrieve\" at [425, 498.3]",
+        "[composition/proper-crossing] standard relationship \"taskgen\" -> \"pg\" crosses relationship \"retrieve\" -> \"ai\" at [425, 498.3]",
+        "[composition/proper-crossing] standard relationship \"taskgen\" -> \"pg\" crosses relationship \"rdmq\" -> \"deposit\" at [637.5, 345]",
+        "[composition/proper-crossing] standard relationship \"dmps\" -> \"pg\" crosses relationship \"rdmq\" -> \"deposit\" at [637.5, 316]",
+        "[composition/proper-crossing] standard relationship \"retrieve\" -> \"pg\" crosses relationship \"rdmq\" -> \"deposit\" at [637.5, 271]",
+        "[composition/proper-crossing] standard relationship \"ai\" -> \"pg\" crosses relationship \"rdmq\" -> \"deposit\" at [637.5, 350]",
+        "[composition/proper-crossing] standard relationship \"rdmq\" -> \"deposit\" crosses relationship \"pg\" -> \"client\" at [645, 157.6]"
+      ]
+    },
+    {
+      "name": "relationship_corridors",
+      "ok": true,
+      "details": []
+    },
+    {
+      "name": "container_border_runs",
+      "ok": true,
+      "details": []
+    },
+    {
+      "name": "route_rhythm",
+      "ok": true,
+      "details": [
+        "[composition/micro-segment] standard relationship \"files\" -> \"disk\" has a 1px target-stub segment 4 [690, 499] -> [689, 499]",
+        "[composition/micro-segment] standard relationship \"dmps\" -> \"pg\" has a 5px target-stub segment 4 [650, 271] -> [645, 271]",
+        "[composition/micro-segment] standard relationship \"pg\" -> \"client\" has a 5px target-stub segment 3 [160, 385] -> [165, 385]"
+      ]
+    },
+    {
+      "name": "legend_clearance",
+      "ok": true,
+      "details": []
+    }
+  ],
+  "composition": {
+    "schemaVersion": 1,
+    "profile": "standard",
+    "status": "pass",
+    "summary": {
+      "errors": 0,
+      "warnings": 83
+    },
+    "metrics": {
+      "properCrossings": 30,
+      "resolvedCrossovers": 0,
+      "ambiguousCorridors": 0,
+      "arrowheadCollisions": 0,
+      "containerBorderRuns": 0,
+      "labelRouteClearanceIssues": 49,
+      "labelCanvasOverflowIssues": 0,
+      "minLabelRouteClearance": 0,
+      "desktopReadabilityIssues": 1,
+      "viewportHeightIssues": 0,
+      "minProjectedNodeTextPx": 4.30751708428246,
+      "maxBends": 4,
+      "routesOverSuggestedBends": 8,
+      "maxStretch": 1.729,
+      "routesOverSuggestedStretch": 5,
+      "minSegmentPx": 1,
+      "minInteriorSegmentPx": 31,
+      "shortSegmentCount": 7,
+      "shortEndpointSegmentCount": 7,
+      "shortInteriorSegmentCount": 0,
+      "microSegmentCount": 3
+    },
+    "suggestedLimits": {
+      "bendsPerRelationship": 2,
+      "stretch": 1.35,
+      "segmentPx": 16,
+      "microSegmentPx": 8
+    },
+    "routeReview": {
+      "crossings": [],
+      "detours": [
+        {
+          "relationship": {
+            "from": "auth",
+            "to": "dmps",
+            "label": "claims",
+            "collectionIndex": 1,
+            "artifactIndex": 2
+          },
+          "bends": 3,
+          "stretch": 1
+        },
+        {
+          "relationship": {
+            "from": "files",
+            "to": "disk",
+            "label": "bytes",
+            "collectionIndex": 4,
+            "artifactIndex": 5
+          },
+          "bends": 4,
+          "stretch": 1.296
+        },
+        {
+          "relationship": {
+            "from": "dmps",
+            "to": "pg",
+            "label": "draft + snapshot",
+            "collectionIndex": 9,
+            "artifactIndex": 10
+          },
+          "bends": 4,
+          "stretch": 1.502,
+          "directCorridorBlockers": [
+            {
+              "id": "embed",
+              "label": "Embedding (E5)",
+              "box": [
+                460,
+                242,
+                140,
+                58
+              ]
+            }
+          ]
+        },
+        {
+          "relationship": {
+            "from": "dmps",
+            "to": "taskgen",
+            "label": "plan",
+            "collectionIndex": 10,
+            "artifactIndex": 11
+          },
+          "bends": 2,
+          "stretch": 1.563,
+          "directCorridorBlockers": [
+            {
+              "id": "files",
+              "label": "FilesService",
+              "box": [
+                259,
+                356,
+                112,
+                58
+              ]
+            },
+            {
+              "id": "ai",
+              "label": "AiService",
+              "box": [
+                240,
+                470,
+                150,
+                58
+              ]
+            }
+          ]
+        },
+        {
+          "relationship": {
+            "from": "taskgen",
+            "to": "pg",
+            "label": "tasks",
+            "collectionIndex": 11,
+            "artifactIndex": 12
+          },
+          "bends": 4,
+          "stretch": 1.049
+        },
+        {
+          "relationship": {
+            "from": "dmps",
+            "to": "pg",
+            "label": "sync queued",
+            "collectionIndex": 12,
+            "artifactIndex": 13
+          },
+          "bends": 4,
+          "stretch": 1.431,
+          "directCorridorBlockers": [
+            {
+              "id": "embed",
+              "label": "Embedding (E5)",
+              "box": [
+                460,
+                242,
+                140,
+                58
+              ]
+            }
+          ]
+        },
+        {
+          "relationship": {
+            "from": "ai",
+            "to": "dmps",
+            "label": "plan guard",
+            "collectionIndex": 14,
+            "artifactIndex": 15
+          },
+          "bends": 2,
+          "stretch": 1.729,
+          "directCorridorBlockers": [
+            {
+              "id": "files",
+              "label": "FilesService",
+              "box": [
+                259,
+                356,
+                112,
+                58
+              ]
+            }
+          ]
+        },
+        {
+          "relationship": {
+            "from": "ai",
+            "to": "pg",
+            "label": "threads",
+            "collectionIndex": 18,
+            "artifactIndex": 19
+          },
+          "bends": 4,
+          "stretch": 1.041
+        },
+        {
+          "relationship": {
+            "from": "rdmq",
+            "to": "pg",
+            "label": "gave up",
+            "collectionIndex": 27,
+            "artifactIndex": 28
+          },
+          "bends": 3,
+          "stretch": 1
+        },
+        {
+          "relationship": {
+            "from": "pg",
+            "to": "client",
+            "label": "REST reads",
+            "collectionIndex": 28,
+            "artifactIndex": 29
+          },
+          "bends": 3,
+          "stretch": 1.559
+        }
+      ]
+    },
+    "leadingSpace": {
+      "measured": false,
+      "reviewSuggested": false
+    },
+    "desktopReadability": {
+      "budgetBasis": "legacy-930",
+      "readerContract": "declared-wide-v1",
+      "availableDiagramWidth": 930,
+      "actualBudgetPx": 930,
+      "limit": "legacy",
+      "requestedTargetPx": null,
+      "requestedTargetMet": null,
+      "hardFloorPx": 6,
+      "hardFloorMet": false,
+      "minimumOwner": {
+        "kind": "node",
+        "id": "pg"
+      },
+      "minimumSourceTextPx": 6.1,
+      "minimumProjectedTextPx": 4.30751708428246,
+      "semanticTextCount": 61
+    },
+    "issues": [
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "password login",
+        "labelRelationship": {
+          "from": "client",
+          "to": "auth",
+          "label": "password login",
+          "collectionIndex": 0,
+          "artifactIndex": 1
+        },
+        "otherRelationship": {
+          "from": "pg",
+          "to": "client",
+          "label": "REST reads",
+          "collectionIndex": 28,
+          "artifactIndex": 29
+        },
+        "segmentIndex": 2,
+        "labelRect": {
+          "x": 79.7,
+          "y": 269,
+          "width": 80.6,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 16,
+        "threshold": 2,
+        "from": [
+          160,
+          110
+        ],
+        "to": [
+          160,
+          385
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "claims",
+        "labelRelationship": {
+          "from": "auth",
+          "to": "dmps",
+          "label": "claims",
+          "collectionIndex": 1,
+          "artifactIndex": 2
+        },
+        "otherRelationship": {
+          "from": "auth",
+          "to": "ai",
+          "label": "claims",
+          "collectionIndex": 2,
+          "artifactIndex": 3
+        },
+        "segmentIndex": 1,
+        "labelRect": {
+          "x": 179.3,
+          "y": 247,
+          "width": 41.4,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 16,
+        "threshold": 2,
+        "from": [
+          210,
+          157
+        ],
+        "to": [
+          210,
+          499
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "claims",
+        "labelRelationship": {
+          "from": "auth",
+          "to": "ai",
+          "label": "claims",
+          "collectionIndex": 2,
+          "artifactIndex": 3
+        },
+        "otherRelationship": {
+          "from": "client",
+          "to": "dmps",
+          "label": "draft edits · submit",
+          "collectionIndex": 8,
+          "artifactIndex": 9
+        },
+        "segmentIndex": 1,
+        "labelRect": {
+          "x": 189.3,
+          "y": 307,
+          "width": 41.4,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 16,
+        "threshold": 2,
+        "from": [
+          202.5,
+          385
+        ],
+        "to": [
+          202.5,
+          271
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "DOCX upload",
+        "labelRelationship": {
+          "from": "client",
+          "to": "files",
+          "label": "DOCX upload",
+          "collectionIndex": 3,
+          "artifactIndex": 4
+        },
+        "otherRelationship": {
+          "from": "auth",
+          "to": "ai",
+          "label": "claims",
+          "collectionIndex": 2,
+          "artifactIndex": 3
+        },
+        "segmentIndex": 1,
+        "labelRect": {
+          "x": 179.1,
+          "y": 364,
+          "width": 65.9,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 16,
+        "threshold": 2,
+        "from": [
+          210,
+          157
+        ],
+        "to": [
+          210,
+          499
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "DOCX upload",
+        "labelRelationship": {
+          "from": "client",
+          "to": "files",
+          "label": "DOCX upload",
+          "collectionIndex": 3,
+          "artifactIndex": 4
+        },
+        "otherRelationship": {
+          "from": "client",
+          "to": "dmps",
+          "label": "draft edits · submit",
+          "collectionIndex": 8,
+          "artifactIndex": 9
+        },
+        "segmentIndex": 1,
+        "labelRect": {
+          "x": 179.1,
+          "y": 364,
+          "width": 65.9,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 16,
+        "threshold": 2,
+        "from": [
+          202.5,
+          385
+        ],
+        "to": [
+          202.5,
+          271
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "bytes",
+        "labelRelationship": {
+          "from": "files",
+          "to": "disk",
+          "label": "bytes",
+          "collectionIndex": 4,
+          "artifactIndex": 5
+        },
+        "otherRelationship": {
+          "from": "dmps",
+          "to": "taskgen",
+          "label": "plan",
+          "collectionIndex": 10,
+          "artifactIndex": 11
+        },
+        "segmentIndex": 1,
+        "labelRect": {
+          "x": 396.8,
+          "y": 419,
+          "width": 36.5,
+          "height": 16
+        },
+        "clearance": 1.8,
+        "intersectionLength": 0,
+        "threshold": 2,
+        "from": [
+          395,
+          300
+        ],
+        "to": [
+          395,
+          584
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "bytes",
+        "labelRelationship": {
+          "from": "files",
+          "to": "disk",
+          "label": "bytes",
+          "collectionIndex": 4,
+          "artifactIndex": 5
+        },
+        "otherRelationship": {
+          "from": "taskgen",
+          "to": "pg",
+          "label": "tasks",
+          "collectionIndex": 11,
+          "artifactIndex": 12
+        },
+        "segmentIndex": 1,
+        "labelRect": {
+          "x": 396.8,
+          "y": 419,
+          "width": 36.5,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 16,
+        "threshold": 2,
+        "from": [
+          425,
+          613
+        ],
+        "to": [
+          425,
+          345
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "bytes",
+        "labelRelationship": {
+          "from": "files",
+          "to": "disk",
+          "label": "bytes",
+          "collectionIndex": 4,
+          "artifactIndex": 5
+        },
+        "otherRelationship": {
+          "from": "ai",
+          "to": "retrieve",
+          "label": "user query",
+          "collectionIndex": 15,
+          "artifactIndex": 16
+        },
+        "segmentIndex": 1,
+        "labelRect": {
+          "x": 396.8,
+          "y": 419,
+          "width": 36.5,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 16,
+        "threshold": 2,
+        "from": [
+          432,
+          499
+        ],
+        "to": [
+          432,
+          385
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "bytes",
+        "labelRelationship": {
+          "from": "files",
+          "to": "disk",
+          "label": "bytes",
+          "collectionIndex": 4,
+          "artifactIndex": 5
+        },
+        "otherRelationship": {
+          "from": "retrieve",
+          "to": "ai",
+          "label": "context",
+          "collectionIndex": 17,
+          "artifactIndex": 18
+        },
+        "segmentIndex": 1,
+        "labelRect": {
+          "x": 396.8,
+          "y": 419,
+          "width": 36.5,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 16,
+        "threshold": 2,
+        "from": [
+          432,
+          385
+        ],
+        "to": [
+          432,
+          499
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "vec",
+        "labelRelationship": {
+          "from": "embed",
+          "to": "pg",
+          "label": "vec",
+          "collectionIndex": 7,
+          "artifactIndex": 8
+        },
+        "otherRelationship": {
+          "from": "dmps",
+          "to": "pg",
+          "label": "draft + snapshot",
+          "collectionIndex": 9,
+          "artifactIndex": 10
+        },
+        "segmentIndex": 4,
+        "labelRect": {
+          "x": 613,
+          "y": 272,
+          "width": 34,
+          "height": 16
+        },
+        "clearance": 1,
+        "intersectionLength": 0,
+        "threshold": 2,
+        "from": [
+          650,
+          271
+        ],
+        "to": [
+          645,
+          271
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "vec",
+        "labelRelationship": {
+          "from": "embed",
+          "to": "pg",
+          "label": "vec",
+          "collectionIndex": 7,
+          "artifactIndex": 8
+        },
+        "otherRelationship": {
+          "from": "taskgen",
+          "to": "pg",
+          "label": "tasks",
+          "collectionIndex": 11,
+          "artifactIndex": 12
+        },
+        "segmentIndex": 4,
+        "labelRect": {
+          "x": 613,
+          "y": 272,
+          "width": 34,
+          "height": 16
+        },
+        "clearance": 1,
+        "intersectionLength": 0,
+        "threshold": 2,
+        "from": [
+          660,
+          271
+        ],
+        "to": [
+          645,
+          271
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "vec",
+        "labelRelationship": {
+          "from": "embed",
+          "to": "pg",
+          "label": "vec",
+          "collectionIndex": 7,
+          "artifactIndex": 8
+        },
+        "otherRelationship": {
+          "from": "dmps",
+          "to": "pg",
+          "label": "sync queued",
+          "collectionIndex": 12,
+          "artifactIndex": 13
+        },
+        "segmentIndex": 4,
+        "labelRect": {
+          "x": 613,
+          "y": 272,
+          "width": 34,
+          "height": 16
+        },
+        "clearance": 1,
+        "intersectionLength": 0,
+        "threshold": 2,
+        "from": [
+          655,
+          271
+        ],
+        "to": [
+          645,
+          271
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "vec",
+        "labelRelationship": {
+          "from": "embed",
+          "to": "pg",
+          "label": "vec",
+          "collectionIndex": 7,
+          "artifactIndex": 8
+        },
+        "otherRelationship": {
+          "from": "retrieve",
+          "to": "pg",
+          "label": "cosine",
+          "collectionIndex": 16,
+          "artifactIndex": 17
+        },
+        "segmentIndex": 1,
+        "labelRect": {
+          "x": 613,
+          "y": 272,
+          "width": 34,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 16,
+        "threshold": 2,
+        "from": [
+          615.5,
+          385
+        ],
+        "to": [
+          615.5,
+          271
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "vec",
+        "labelRelationship": {
+          "from": "embed",
+          "to": "pg",
+          "label": "vec",
+          "collectionIndex": 7,
+          "artifactIndex": 8
+        },
+        "otherRelationship": {
+          "from": "ai",
+          "to": "pg",
+          "label": "threads",
+          "collectionIndex": 18,
+          "artifactIndex": 19
+        },
+        "segmentIndex": 4,
+        "labelRect": {
+          "x": 613,
+          "y": 272,
+          "width": 34,
+          "height": 16
+        },
+        "clearance": 1,
+        "intersectionLength": 0,
+        "threshold": 2,
+        "from": [
+          655,
+          271
+        ],
+        "to": [
+          645,
+          271
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "vec",
+        "labelRelationship": {
+          "from": "embed",
+          "to": "pg",
+          "label": "vec",
+          "collectionIndex": 7,
+          "artifactIndex": 8
+        },
+        "otherRelationship": {
+          "from": "pg",
+          "to": "rdmq",
+          "label": "due sync rows",
+          "collectionIndex": 22,
+          "artifactIndex": 23
+        },
+        "segmentIndex": 1,
+        "labelRect": {
+          "x": 613,
+          "y": 272,
+          "width": 34,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 16,
+        "threshold": 2,
+        "from": [
+          615.5,
+          271
+        ],
+        "to": [
+          615.5,
+          613
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "vec",
+        "labelRelationship": {
+          "from": "embed",
+          "to": "pg",
+          "label": "vec",
+          "collectionIndex": 7,
+          "artifactIndex": 8
+        },
+        "otherRelationship": {
+          "from": "rdmq",
+          "to": "pg",
+          "label": "claim · retry backoff",
+          "collectionIndex": 23,
+          "artifactIndex": 24
+        },
+        "segmentIndex": 1,
+        "labelRect": {
+          "x": 613,
+          "y": 272,
+          "width": 34,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 16,
+        "threshold": 2,
+        "from": [
+          615.5,
+          622
+        ],
+        "to": [
+          615.5,
+          271
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "vec",
+        "labelRelationship": {
+          "from": "embed",
+          "to": "pg",
+          "label": "vec",
+          "collectionIndex": 7,
+          "artifactIndex": 8
+        },
+        "otherRelationship": {
+          "from": "rdmq",
+          "to": "deposit",
+          "label": "version snapshot",
+          "collectionIndex": 24,
+          "artifactIndex": 25
+        },
+        "segmentIndex": 1,
+        "labelRect": {
+          "x": 613,
+          "y": 272,
+          "width": 34,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 16,
+        "threshold": 2,
+        "from": [
+          637.5,
+          613
+        ],
+        "to": [
+          637.5,
+          157
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "vec",
+        "labelRelationship": {
+          "from": "embed",
+          "to": "pg",
+          "label": "vec",
+          "collectionIndex": 7,
+          "artifactIndex": 8
+        },
+        "otherRelationship": {
+          "from": "rdmq",
+          "to": "pg",
+          "label": "gave up",
+          "collectionIndex": 27,
+          "artifactIndex": 28
+        },
+        "segmentIndex": 3,
+        "labelRect": {
+          "x": 613,
+          "y": 272,
+          "width": 34,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 16,
+        "threshold": 2,
+        "from": [
+          645,
+          360
+        ],
+        "to": [
+          645,
+          271
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "vec",
+        "labelRelationship": {
+          "from": "embed",
+          "to": "pg",
+          "label": "vec",
+          "collectionIndex": 7,
+          "artifactIndex": 8
+        },
+        "otherRelationship": {
+          "from": "pg",
+          "to": "client",
+          "label": "REST reads",
+          "collectionIndex": 28,
+          "artifactIndex": 29
+        },
+        "segmentIndex": 0,
+        "labelRect": {
+          "x": 613,
+          "y": 272,
+          "width": 34,
+          "height": 16
+        },
+        "clearance": 1,
+        "intersectionLength": 0,
+        "threshold": 2,
+        "from": [
+          645,
+          271
+        ],
+        "to": [
+          645,
+          110
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "draft edits · submit",
+        "labelRelationship": {
+          "from": "client",
+          "to": "dmps",
+          "label": "draft edits · submit",
+          "collectionIndex": 8,
+          "artifactIndex": 9
+        },
+        "otherRelationship": {
+          "from": "auth",
+          "to": "ai",
+          "label": "claims",
+          "collectionIndex": 2,
+          "artifactIndex": 3
+        },
+        "segmentIndex": 1,
+        "labelRect": {
+          "x": 105,
+          "y": 323,
+          "width": 110,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 16,
+        "threshold": 2,
+        "from": [
+          210,
+          157
+        ],
+        "to": [
+          210,
+          499
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "draft edits · submit",
+        "labelRelationship": {
+          "from": "client",
+          "to": "dmps",
+          "label": "draft edits · submit",
+          "collectionIndex": 8,
+          "artifactIndex": 9
+        },
+        "otherRelationship": {
+          "from": "pg",
+          "to": "client",
+          "label": "REST reads",
+          "collectionIndex": 28,
+          "artifactIndex": 29
+        },
+        "segmentIndex": 2,
+        "labelRect": {
+          "x": 105,
+          "y": 323,
+          "width": 110,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 16,
+        "threshold": 2,
+        "from": [
+          160,
+          110
+        ],
+        "to": [
+          160,
+          385
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "draft + snapshot",
+        "labelRelationship": {
+          "from": "dmps",
+          "to": "pg",
+          "label": "draft + snapshot",
+          "collectionIndex": 9,
+          "artifactIndex": 10
+        },
+        "otherRelationship": {
+          "from": "files",
+          "to": "disk",
+          "label": "bytes",
+          "collectionIndex": 4,
+          "artifactIndex": 5
+        },
+        "segmentIndex": 2,
+        "labelRect": {
+          "x": 494.8,
+          "y": 319,
+          "width": 90.4,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 90.4,
+        "threshold": 2,
+        "from": [
+          415,
+          322
+        ],
+        "to": [
+          690,
+          322
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "plan",
+        "labelRelationship": {
+          "from": "dmps",
+          "to": "taskgen",
+          "label": "plan",
+          "collectionIndex": 10,
+          "artifactIndex": 11
+        },
+        "otherRelationship": {
+          "from": "taskgen",
+          "to": "pg",
+          "label": "tasks",
+          "collectionIndex": 11,
+          "artifactIndex": 12
+        },
+        "segmentIndex": 1,
+        "labelRect": {
+          "x": 401,
+          "y": 474,
+          "width": 34,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 16,
+        "threshold": 2,
+        "from": [
+          425,
+          613
+        ],
+        "to": [
+          425,
+          345
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "plan",
+        "labelRelationship": {
+          "from": "dmps",
+          "to": "taskgen",
+          "label": "plan",
+          "collectionIndex": 10,
+          "artifactIndex": 11
+        },
+        "otherRelationship": {
+          "from": "ai",
+          "to": "retrieve",
+          "label": "user query",
+          "collectionIndex": 15,
+          "artifactIndex": 16
+        },
+        "segmentIndex": 1,
+        "labelRect": {
+          "x": 401,
+          "y": 474,
+          "width": 34,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 16,
+        "threshold": 2,
+        "from": [
+          432,
+          499
+        ],
+        "to": [
+          432,
+          385
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "plan",
+        "labelRelationship": {
+          "from": "dmps",
+          "to": "taskgen",
+          "label": "plan",
+          "collectionIndex": 10,
+          "artifactIndex": 11
+        },
+        "otherRelationship": {
+          "from": "retrieve",
+          "to": "ai",
+          "label": "context",
+          "collectionIndex": 17,
+          "artifactIndex": 18
+        },
+        "segmentIndex": 1,
+        "labelRect": {
+          "x": 401,
+          "y": 474,
+          "width": 34,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 16,
+        "threshold": 2,
+        "from": [
+          432,
+          385
+        ],
+        "to": [
+          432,
+          499
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "tasks",
+        "labelRelationship": {
+          "from": "taskgen",
+          "to": "pg",
+          "label": "tasks",
+          "collectionIndex": 11,
+          "artifactIndex": 12
+        },
+        "otherRelationship": {
+          "from": "dmps",
+          "to": "taskgen",
+          "label": "plan",
+          "collectionIndex": 10,
+          "artifactIndex": 11
+        },
+        "segmentIndex": 1,
+        "labelRect": {
+          "x": 396.8,
+          "y": 509,
+          "width": 36.5,
+          "height": 16
+        },
+        "clearance": 1.8,
+        "intersectionLength": 0,
+        "threshold": 2,
+        "from": [
+          395,
+          300
+        ],
+        "to": [
+          395,
+          584
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "sync queued",
+        "labelRelationship": {
+          "from": "dmps",
+          "to": "pg",
+          "label": "sync queued",
+          "collectionIndex": 12,
+          "artifactIndex": 13
+        },
+        "otherRelationship": {
+          "from": "files",
+          "to": "parsechunk",
+          "label": "DOCX buffer",
+          "collectionIndex": 5,
+          "artifactIndex": 6
+        },
+        "segmentIndex": 1,
+        "labelRect": {
+          "x": 392.1,
+          "y": 284,
+          "width": 65.9,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 16,
+        "threshold": 2,
+        "from": [
+          422.5,
+          385
+        ],
+        "to": [
+          422.5,
+          157
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "sync queued",
+        "labelRelationship": {
+          "from": "dmps",
+          "to": "pg",
+          "label": "sync queued",
+          "collectionIndex": 12,
+          "artifactIndex": 13
+        },
+        "otherRelationship": {
+          "from": "dmps",
+          "to": "pg",
+          "label": "draft + snapshot",
+          "collectionIndex": 9,
+          "artifactIndex": 10
+        },
+        "segmentIndex": 1,
+        "labelRect": {
+          "x": 392.1,
+          "y": 284,
+          "width": 65.9,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 16,
+        "threshold": 2,
+        "from": [
+          430,
+          271
+        ],
+        "to": [
+          430,
+          330
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "sync queued",
+        "labelRelationship": {
+          "from": "dmps",
+          "to": "pg",
+          "label": "sync queued",
+          "collectionIndex": 12,
+          "artifactIndex": 13
+        },
+        "otherRelationship": {
+          "from": "dmps",
+          "to": "taskgen",
+          "label": "plan",
+          "collectionIndex": 10,
+          "artifactIndex": 11
+        },
+        "segmentIndex": 0,
+        "labelRect": {
+          "x": 392.1,
+          "y": 284,
+          "width": 65.9,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 2.9,
+        "threshold": 2,
+        "from": [
+          315,
+          300
+        ],
+        "to": [
+          395,
+          300
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "plan guard",
+        "labelRelationship": {
+          "from": "ai",
+          "to": "dmps",
+          "label": "plan guard",
+          "collectionIndex": 14,
+          "artifactIndex": 15
+        },
+        "otherRelationship": {
+          "from": "dmps",
+          "to": "taskgen",
+          "label": "plan",
+          "collectionIndex": 10,
+          "artifactIndex": 11
+        },
+        "segmentIndex": 1,
+        "labelRect": {
+          "x": 346.5,
+          "y": 319,
+          "width": 61,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 16,
+        "threshold": 2,
+        "from": [
+          395,
+          300
+        ],
+        "to": [
+          395,
+          584
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "user query",
+        "labelRelationship": {
+          "from": "ai",
+          "to": "retrieve",
+          "label": "user query",
+          "collectionIndex": 15,
+          "artifactIndex": 16
+        },
+        "otherRelationship": {
+          "from": "ai",
+          "to": "dmps",
+          "label": "plan guard",
+          "collectionIndex": 14,
+          "artifactIndex": 15
+        },
+        "segmentIndex": 1,
+        "labelRect": {
+          "x": 331.5,
+          "y": 421,
+          "width": 61,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 16,
+        "threshold": 2,
+        "from": [
+          377,
+          470
+        ],
+        "to": [
+          377,
+          300
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "cosine",
+        "labelRelationship": {
+          "from": "retrieve",
+          "to": "pg",
+          "label": "cosine",
+          "collectionIndex": 16,
+          "artifactIndex": 17
+        },
+        "otherRelationship": {
+          "from": "taskgen",
+          "to": "pg",
+          "label": "tasks",
+          "collectionIndex": 11,
+          "artifactIndex": 12
+        },
+        "segmentIndex": 2,
+        "labelRect": {
+          "x": 591.3,
+          "y": 334,
+          "width": 41.4,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 41.4,
+        "threshold": 2,
+        "from": [
+          425,
+          345
+        ],
+        "to": [
+          660,
+          345
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "cosine",
+        "labelRelationship": {
+          "from": "retrieve",
+          "to": "pg",
+          "label": "cosine",
+          "collectionIndex": 16,
+          "artifactIndex": 17
+        },
+        "otherRelationship": {
+          "from": "ai",
+          "to": "pg",
+          "label": "threads",
+          "collectionIndex": 18,
+          "artifactIndex": 19
+        },
+        "segmentIndex": 2,
+        "labelRect": {
+          "x": 591.3,
+          "y": 334,
+          "width": 41.4,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 41.4,
+        "threshold": 2,
+        "from": [
+          445,
+          350
+        ],
+        "to": [
+          655,
+          350
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "cosine",
+        "labelRelationship": {
+          "from": "retrieve",
+          "to": "pg",
+          "label": "cosine",
+          "collectionIndex": 16,
+          "artifactIndex": 17
+        },
+        "otherRelationship": {
+          "from": "pg",
+          "to": "rdmq",
+          "label": "due sync rows",
+          "collectionIndex": 22,
+          "artifactIndex": 23
+        },
+        "segmentIndex": 1,
+        "labelRect": {
+          "x": 591.3,
+          "y": 334,
+          "width": 41.4,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 16,
+        "threshold": 2,
+        "from": [
+          615.5,
+          271
+        ],
+        "to": [
+          615.5,
+          613
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "cosine",
+        "labelRelationship": {
+          "from": "retrieve",
+          "to": "pg",
+          "label": "cosine",
+          "collectionIndex": 16,
+          "artifactIndex": 17
+        },
+        "otherRelationship": {
+          "from": "rdmq",
+          "to": "pg",
+          "label": "claim · retry backoff",
+          "collectionIndex": 23,
+          "artifactIndex": 24
+        },
+        "segmentIndex": 1,
+        "labelRect": {
+          "x": 591.3,
+          "y": 334,
+          "width": 41.4,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 16,
+        "threshold": 2,
+        "from": [
+          615.5,
+          622
+        ],
+        "to": [
+          615.5,
+          271
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "context",
+        "labelRelationship": {
+          "from": "retrieve",
+          "to": "ai",
+          "label": "context",
+          "collectionIndex": 17,
+          "artifactIndex": 18
+        },
+        "otherRelationship": {
+          "from": "dmps",
+          "to": "taskgen",
+          "label": "plan",
+          "collectionIndex": 10,
+          "artifactIndex": 11
+        },
+        "segmentIndex": 1,
+        "labelRect": {
+          "x": 381.9,
+          "y": 437,
+          "width": 46.3,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 16,
+        "threshold": 2,
+        "from": [
+          395,
+          300
+        ],
+        "to": [
+          395,
+          584
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "context",
+        "labelRelationship": {
+          "from": "retrieve",
+          "to": "ai",
+          "label": "context",
+          "collectionIndex": 17,
+          "artifactIndex": 18
+        },
+        "otherRelationship": {
+          "from": "taskgen",
+          "to": "pg",
+          "label": "tasks",
+          "collectionIndex": 11,
+          "artifactIndex": 12
+        },
+        "segmentIndex": 1,
+        "labelRect": {
+          "x": 381.9,
+          "y": 437,
+          "width": 46.3,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 16,
+        "threshold": 2,
+        "from": [
+          425,
+          613
+        ],
+        "to": [
+          425,
+          345
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "threads",
+        "labelRelationship": {
+          "from": "ai",
+          "to": "pg",
+          "label": "threads",
+          "collectionIndex": 18,
+          "artifactIndex": 19
+        },
+        "otherRelationship": {
+          "from": "taskgen",
+          "to": "pg",
+          "label": "tasks",
+          "collectionIndex": 11,
+          "artifactIndex": 12
+        },
+        "segmentIndex": 2,
+        "labelRect": {
+          "x": 516.9,
+          "y": 339,
+          "width": 46.3,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 46.3,
+        "threshold": 2,
+        "from": [
+          425,
+          345
+        ],
+        "to": [
+          660,
+          345
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "SSE delta stream",
+        "labelRelationship": {
+          "from": "llm",
+          "to": "ai",
+          "label": "SSE delta stream",
+          "collectionIndex": 20,
+          "artifactIndex": 21
+        },
+        "otherRelationship": {
+          "from": "ai",
+          "to": "llm",
+          "label": "prompt",
+          "collectionIndex": 19,
+          "artifactIndex": 20
+        },
+        "segmentIndex": 1,
+        "labelRect": {
+          "x": 180.8,
+          "y": 545,
+          "width": 90.4,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 16,
+        "threshold": 2,
+        "from": [
+          218,
+          499
+        ],
+        "to": [
+          218,
+          613
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "SSE stream events",
+        "labelRelationship": {
+          "from": "ai",
+          "to": "client",
+          "label": "SSE stream events",
+          "collectionIndex": 21,
+          "artifactIndex": 22
+        },
+        "otherRelationship": {
+          "from": "ai",
+          "to": "llm",
+          "label": "prompt",
+          "collectionIndex": 19,
+          "artifactIndex": 20
+        },
+        "segmentIndex": 1,
+        "labelRect": {
+          "x": 132.4,
+          "y": 506,
+          "width": 95.3,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 16,
+        "threshold": 2,
+        "from": [
+          218,
+          499
+        ],
+        "to": [
+          218,
+          613
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "SSE stream events",
+        "labelRelationship": {
+          "from": "ai",
+          "to": "client",
+          "label": "SSE stream events",
+          "collectionIndex": 21,
+          "artifactIndex": 22
+        },
+        "otherRelationship": {
+          "from": "llm",
+          "to": "ai",
+          "label": "SSE delta stream",
+          "collectionIndex": 20,
+          "artifactIndex": 21
+        },
+        "segmentIndex": 1,
+        "labelRect": {
+          "x": 132.4,
+          "y": 506,
+          "width": 95.3,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 16,
+        "threshold": 2,
+        "from": [
+          226,
+          613
+        ],
+        "to": [
+          226,
+          499
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "claim · retry backoff",
+        "labelRelationship": {
+          "from": "rdmq",
+          "to": "pg",
+          "label": "claim · retry backoff",
+          "collectionIndex": 23,
+          "artifactIndex": 24
+        },
+        "otherRelationship": {
+          "from": "pg",
+          "to": "rdmq",
+          "label": "due sync rows",
+          "collectionIndex": 22,
+          "artifactIndex": 23
+        },
+        "segmentIndex": 1,
+        "labelRect": {
+          "x": 558.1,
+          "y": 425.5,
+          "width": 114.9,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 16,
+        "threshold": 2,
+        "from": [
+          615.5,
+          271
+        ],
+        "to": [
+          615.5,
+          613
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "claim · retry backoff",
+        "labelRelationship": {
+          "from": "rdmq",
+          "to": "pg",
+          "label": "claim · retry backoff",
+          "collectionIndex": 23,
+          "artifactIndex": 24
+        },
+        "otherRelationship": {
+          "from": "rdmq",
+          "to": "deposit",
+          "label": "version snapshot",
+          "collectionIndex": 24,
+          "artifactIndex": 25
+        },
+        "segmentIndex": 1,
+        "labelRect": {
+          "x": 558.1,
+          "y": 425.5,
+          "width": 114.9,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 16,
+        "threshold": 2,
+        "from": [
+          637.5,
+          613
+        ],
+        "to": [
+          637.5,
+          157
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "claim · retry backoff",
+        "labelRelationship": {
+          "from": "rdmq",
+          "to": "pg",
+          "label": "claim · retry backoff",
+          "collectionIndex": 23,
+          "artifactIndex": 24
+        },
+        "otherRelationship": {
+          "from": "rdmq",
+          "to": "pg",
+          "label": "gave up",
+          "collectionIndex": 27,
+          "artifactIndex": 28
+        },
+        "segmentIndex": 1,
+        "labelRect": {
+          "x": 558.1,
+          "y": 425.5,
+          "width": 114.9,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 16,
+        "threshold": 2,
+        "from": [
+          610,
+          613
+        ],
+        "to": [
+          610,
+          360
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "gave up",
+        "labelRelationship": {
+          "from": "rdmq",
+          "to": "pg",
+          "label": "gave up",
+          "collectionIndex": 27,
+          "artifactIndex": 28
+        },
+        "otherRelationship": {
+          "from": "retrieve",
+          "to": "pg",
+          "label": "cosine",
+          "collectionIndex": 16,
+          "artifactIndex": 17
+        },
+        "segmentIndex": 1,
+        "labelRect": {
+          "x": 603.9,
+          "y": 349,
+          "width": 46.3,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 16,
+        "threshold": 2,
+        "from": [
+          615.5,
+          385
+        ],
+        "to": [
+          615.5,
+          271
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "gave up",
+        "labelRelationship": {
+          "from": "rdmq",
+          "to": "pg",
+          "label": "gave up",
+          "collectionIndex": 27,
+          "artifactIndex": 28
+        },
+        "otherRelationship": {
+          "from": "ai",
+          "to": "pg",
+          "label": "threads",
+          "collectionIndex": 18,
+          "artifactIndex": 19
+        },
+        "segmentIndex": 2,
+        "labelRect": {
+          "x": 603.9,
+          "y": 349,
+          "width": 46.3,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 46.3,
+        "threshold": 2,
+        "from": [
+          445,
+          350
+        ],
+        "to": [
+          655,
+          350
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "gave up",
+        "labelRelationship": {
+          "from": "rdmq",
+          "to": "pg",
+          "label": "gave up",
+          "collectionIndex": 27,
+          "artifactIndex": 28
+        },
+        "otherRelationship": {
+          "from": "pg",
+          "to": "rdmq",
+          "label": "due sync rows",
+          "collectionIndex": 22,
+          "artifactIndex": 23
+        },
+        "segmentIndex": 1,
+        "labelRect": {
+          "x": 603.9,
+          "y": 349,
+          "width": 46.3,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 16,
+        "threshold": 2,
+        "from": [
+          615.5,
+          271
+        ],
+        "to": [
+          615.5,
+          613
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "gave up",
+        "labelRelationship": {
+          "from": "rdmq",
+          "to": "pg",
+          "label": "gave up",
+          "collectionIndex": 27,
+          "artifactIndex": 28
+        },
+        "otherRelationship": {
+          "from": "rdmq",
+          "to": "pg",
+          "label": "claim · retry backoff",
+          "collectionIndex": 23,
+          "artifactIndex": 24
+        },
+        "segmentIndex": 1,
+        "labelRect": {
+          "x": 603.9,
+          "y": 349,
+          "width": 46.3,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 16,
+        "threshold": 2,
+        "from": [
+          615.5,
+          622
+        ],
+        "to": [
+          615.5,
+          271
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/label-route-clearance",
+        "label": "gave up",
+        "labelRelationship": {
+          "from": "rdmq",
+          "to": "pg",
+          "label": "gave up",
+          "collectionIndex": 27,
+          "artifactIndex": 28
+        },
+        "otherRelationship": {
+          "from": "rdmq",
+          "to": "deposit",
+          "label": "version snapshot",
+          "collectionIndex": 24,
+          "artifactIndex": 25
+        },
+        "segmentIndex": 1,
+        "labelRect": {
+          "x": 603.9,
+          "y": 349,
+          "width": 46.3,
+          "height": 16
+        },
+        "clearance": 0,
+        "intersectionLength": 16,
+        "threshold": 2,
+        "from": [
+          637.5,
+          613
+        ],
+        "to": [
+          637.5,
+          157
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/proper-crossing",
+        "relationship": {
+          "from": "auth",
+          "to": "dmps",
+          "label": "claims",
+          "collectionIndex": 1,
+          "artifactIndex": 2
+        },
+        "otherRelationship": {
+          "from": "pg",
+          "to": "client",
+          "label": "REST reads",
+          "collectionIndex": 28,
+          "artifactIndex": 29
+        },
+        "point": [
+          160,
+          237.8
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/proper-crossing",
+        "relationship": {
+          "from": "auth",
+          "to": "ai",
+          "label": "claims",
+          "collectionIndex": 2,
+          "artifactIndex": 3
+        },
+        "otherRelationship": {
+          "from": "client",
+          "to": "files",
+          "label": "DOCX upload",
+          "collectionIndex": 3,
+          "artifactIndex": 4
+        },
+        "point": [
+          210,
+          385
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/proper-crossing",
+        "relationship": {
+          "from": "auth",
+          "to": "ai",
+          "label": "claims",
+          "collectionIndex": 2,
+          "artifactIndex": 3
+        },
+        "otherRelationship": {
+          "from": "client",
+          "to": "dmps",
+          "label": "draft edits · submit",
+          "collectionIndex": 8,
+          "artifactIndex": 9
+        },
+        "point": [
+          210,
+          271.6
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/proper-crossing",
+        "relationship": {
+          "from": "auth",
+          "to": "ai",
+          "label": "claims",
+          "collectionIndex": 2,
+          "artifactIndex": 3
+        },
+        "otherRelationship": {
+          "from": "pg",
+          "to": "client",
+          "label": "REST reads",
+          "collectionIndex": 28,
+          "artifactIndex": 29
+        },
+        "point": [
+          160,
+          157
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/proper-crossing",
+        "relationship": {
+          "from": "files",
+          "to": "disk",
+          "label": "bytes",
+          "collectionIndex": 4,
+          "artifactIndex": 5
+        },
+        "otherRelationship": {
+          "from": "dmps",
+          "to": "pg",
+          "label": "draft + snapshot",
+          "collectionIndex": 9,
+          "artifactIndex": 10
+        },
+        "point": [
+          430.5,
+          322
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/proper-crossing",
+        "relationship": {
+          "from": "files",
+          "to": "disk",
+          "label": "bytes",
+          "collectionIndex": 4,
+          "artifactIndex": 5
+        },
+        "otherRelationship": {
+          "from": "dmps",
+          "to": "taskgen",
+          "label": "plan",
+          "collectionIndex": 10,
+          "artifactIndex": 11
+        },
+        "point": [
+          395,
+          385
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/proper-crossing",
+        "relationship": {
+          "from": "files",
+          "to": "disk",
+          "label": "bytes",
+          "collectionIndex": 4,
+          "artifactIndex": 5
+        },
+        "otherRelationship": {
+          "from": "taskgen",
+          "to": "pg",
+          "label": "tasks",
+          "collectionIndex": 11,
+          "artifactIndex": 12
+        },
+        "point": [
+          660,
+          322
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/proper-crossing",
+        "relationship": {
+          "from": "files",
+          "to": "disk",
+          "label": "bytes",
+          "collectionIndex": 4,
+          "artifactIndex": 5
+        },
+        "otherRelationship": {
+          "from": "ai",
+          "to": "dmps",
+          "label": "plan guard",
+          "collectionIndex": 14,
+          "artifactIndex": 15
+        },
+        "point": [
+          377,
+          385
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/proper-crossing",
+        "relationship": {
+          "from": "files",
+          "to": "disk",
+          "label": "bytes",
+          "collectionIndex": 4,
+          "artifactIndex": 5
+        },
+        "otherRelationship": {
+          "from": "retrieve",
+          "to": "pg",
+          "label": "cosine",
+          "collectionIndex": 16,
+          "artifactIndex": 17
+        },
+        "point": [
+          615.5,
+          322
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/proper-crossing",
+        "relationship": {
+          "from": "files",
+          "to": "disk",
+          "label": "bytes",
+          "collectionIndex": 4,
+          "artifactIndex": 5
+        },
+        "otherRelationship": {
+          "from": "ai",
+          "to": "pg",
+          "label": "threads",
+          "collectionIndex": 18,
+          "artifactIndex": 19
+        },
+        "point": [
+          655,
+          322
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/proper-crossing",
+        "relationship": {
+          "from": "files",
+          "to": "disk",
+          "label": "bytes",
+          "collectionIndex": 4,
+          "artifactIndex": 5
+        },
+        "otherRelationship": {
+          "from": "pg",
+          "to": "rdmq",
+          "label": "due sync rows",
+          "collectionIndex": 22,
+          "artifactIndex": 23
+        },
+        "point": [
+          615.5,
+          322
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/proper-crossing",
+        "relationship": {
+          "from": "files",
+          "to": "disk",
+          "label": "bytes",
+          "collectionIndex": 4,
+          "artifactIndex": 5
+        },
+        "otherRelationship": {
+          "from": "rdmq",
+          "to": "pg",
+          "label": "claim · retry backoff",
+          "collectionIndex": 23,
+          "artifactIndex": 24
+        },
+        "point": [
+          615.5,
+          322
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/proper-crossing",
+        "relationship": {
+          "from": "files",
+          "to": "disk",
+          "label": "bytes",
+          "collectionIndex": 4,
+          "artifactIndex": 5
+        },
+        "otherRelationship": {
+          "from": "rdmq",
+          "to": "deposit",
+          "label": "version snapshot",
+          "collectionIndex": 24,
+          "artifactIndex": 25
+        },
+        "point": [
+          637.5,
+          322
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/proper-crossing",
+        "relationship": {
+          "from": "files",
+          "to": "disk",
+          "label": "bytes",
+          "collectionIndex": 4,
+          "artifactIndex": 5
+        },
+        "otherRelationship": {
+          "from": "rdmq",
+          "to": "pg",
+          "label": "gave up",
+          "collectionIndex": 27,
+          "artifactIndex": 28
+        },
+        "point": [
+          645,
+          322
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/proper-crossing",
+        "relationship": {
+          "from": "files",
+          "to": "parsechunk",
+          "label": "DOCX buffer",
+          "collectionIndex": 5,
+          "artifactIndex": 6
+        },
+        "otherRelationship": {
+          "from": "dmps",
+          "to": "pg",
+          "label": "draft + snapshot",
+          "collectionIndex": 9,
+          "artifactIndex": 10
+        },
+        "point": [
+          422.5,
+          271.6
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/proper-crossing",
+        "relationship": {
+          "from": "files",
+          "to": "parsechunk",
+          "label": "DOCX buffer",
+          "collectionIndex": 5,
+          "artifactIndex": 6
+        },
+        "otherRelationship": {
+          "from": "dmps",
+          "to": "taskgen",
+          "label": "plan",
+          "collectionIndex": 10,
+          "artifactIndex": 11
+        },
+        "point": [
+          395,
+          385
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/proper-crossing",
+        "relationship": {
+          "from": "files",
+          "to": "parsechunk",
+          "label": "DOCX buffer",
+          "collectionIndex": 5,
+          "artifactIndex": 6
+        },
+        "otherRelationship": {
+          "from": "dmps",
+          "to": "pg",
+          "label": "sync queued",
+          "collectionIndex": 12,
+          "artifactIndex": 13
+        },
+        "point": [
+          422.5,
+          314.2
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/proper-crossing",
+        "relationship": {
+          "from": "files",
+          "to": "parsechunk",
+          "label": "DOCX buffer",
+          "collectionIndex": 5,
+          "artifactIndex": 6
+        },
+        "otherRelationship": {
+          "from": "ai",
+          "to": "dmps",
+          "label": "plan guard",
+          "collectionIndex": 14,
+          "artifactIndex": 15
+        },
+        "point": [
+          377,
+          385
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/proper-crossing",
+        "relationship": {
+          "from": "embed",
+          "to": "pg",
+          "label": "vec",
+          "collectionIndex": 7,
+          "artifactIndex": 8
+        },
+        "otherRelationship": {
+          "from": "rdmq",
+          "to": "deposit",
+          "label": "version snapshot",
+          "collectionIndex": 24,
+          "artifactIndex": 25
+        },
+        "point": [
+          637.5,
+          271
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/proper-crossing",
+        "relationship": {
+          "from": "dmps",
+          "to": "pg",
+          "label": "draft + snapshot",
+          "collectionIndex": 9,
+          "artifactIndex": 10
+        },
+        "otherRelationship": {
+          "from": "rdmq",
+          "to": "deposit",
+          "label": "version snapshot",
+          "collectionIndex": 24,
+          "artifactIndex": 25
+        },
+        "point": [
+          637.5,
+          330
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/proper-crossing",
+        "relationship": {
+          "from": "dmps",
+          "to": "taskgen",
+          "label": "plan",
+          "collectionIndex": 10,
+          "artifactIndex": 11
+        },
+        "otherRelationship": {
+          "from": "ai",
+          "to": "retrieve",
+          "label": "user query",
+          "collectionIndex": 15,
+          "artifactIndex": 16
+        },
+        "point": [
+          395,
+          499
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/proper-crossing",
+        "relationship": {
+          "from": "dmps",
+          "to": "taskgen",
+          "label": "plan",
+          "collectionIndex": 10,
+          "artifactIndex": 11
+        },
+        "otherRelationship": {
+          "from": "retrieve",
+          "to": "ai",
+          "label": "context",
+          "collectionIndex": 17,
+          "artifactIndex": 18
+        },
+        "point": [
+          395,
+          499
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/proper-crossing",
+        "relationship": {
+          "from": "dmps",
+          "to": "taskgen",
+          "label": "plan",
+          "collectionIndex": 10,
+          "artifactIndex": 11
+        },
+        "otherRelationship": {
+          "from": "ai",
+          "to": "pg",
+          "label": "threads",
+          "collectionIndex": 18,
+          "artifactIndex": 19
+        },
+        "point": [
+          395,
+          499
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/proper-crossing",
+        "relationship": {
+          "from": "taskgen",
+          "to": "pg",
+          "label": "tasks",
+          "collectionIndex": 11,
+          "artifactIndex": 12
+        },
+        "otherRelationship": {
+          "from": "ai",
+          "to": "retrieve",
+          "label": "user query",
+          "collectionIndex": 15,
+          "artifactIndex": 16
+        },
+        "point": [
+          425,
+          498.3
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/proper-crossing",
+        "relationship": {
+          "from": "taskgen",
+          "to": "pg",
+          "label": "tasks",
+          "collectionIndex": 11,
+          "artifactIndex": 12
+        },
+        "otherRelationship": {
+          "from": "retrieve",
+          "to": "ai",
+          "label": "context",
+          "collectionIndex": 17,
+          "artifactIndex": 18
+        },
+        "point": [
+          425,
+          498.3
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/proper-crossing",
+        "relationship": {
+          "from": "taskgen",
+          "to": "pg",
+          "label": "tasks",
+          "collectionIndex": 11,
+          "artifactIndex": 12
+        },
+        "otherRelationship": {
+          "from": "rdmq",
+          "to": "deposit",
+          "label": "version snapshot",
+          "collectionIndex": 24,
+          "artifactIndex": 25
+        },
+        "point": [
+          637.5,
+          345
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/proper-crossing",
+        "relationship": {
+          "from": "dmps",
+          "to": "pg",
+          "label": "sync queued",
+          "collectionIndex": 12,
+          "artifactIndex": 13
+        },
+        "otherRelationship": {
+          "from": "rdmq",
+          "to": "deposit",
+          "label": "version snapshot",
+          "collectionIndex": 24,
+          "artifactIndex": 25
+        },
+        "point": [
+          637.5,
+          316
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/proper-crossing",
+        "relationship": {
+          "from": "retrieve",
+          "to": "pg",
+          "label": "cosine",
+          "collectionIndex": 16,
+          "artifactIndex": 17
+        },
+        "otherRelationship": {
+          "from": "rdmq",
+          "to": "deposit",
+          "label": "version snapshot",
+          "collectionIndex": 24,
+          "artifactIndex": 25
+        },
+        "point": [
+          637.5,
+          271
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/proper-crossing",
+        "relationship": {
+          "from": "ai",
+          "to": "pg",
+          "label": "threads",
+          "collectionIndex": 18,
+          "artifactIndex": 19
+        },
+        "otherRelationship": {
+          "from": "rdmq",
+          "to": "deposit",
+          "label": "version snapshot",
+          "collectionIndex": 24,
+          "artifactIndex": 25
+        },
+        "point": [
+          637.5,
+          350
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/proper-crossing",
+        "relationship": {
+          "from": "rdmq",
+          "to": "deposit",
+          "label": "version snapshot",
+          "collectionIndex": 24,
+          "artifactIndex": 25
+        },
+        "otherRelationship": {
+          "from": "pg",
+          "to": "client",
+          "label": "REST reads",
+          "collectionIndex": 28,
+          "artifactIndex": 29
+        },
+        "point": [
+          645,
+          157.6
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/micro-segment",
+        "relationship": {
+          "from": "files",
+          "to": "disk",
+          "label": "bytes",
+          "collectionIndex": 4,
+          "artifactIndex": 5
+        },
+        "segmentIndex": 4,
+        "position": "target-stub",
+        "length": 1,
+        "from": [
+          690,
+          499
+        ],
+        "to": [
+          689,
+          499
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/micro-segment",
+        "relationship": {
+          "from": "dmps",
+          "to": "pg",
+          "label": "draft + snapshot",
+          "collectionIndex": 9,
+          "artifactIndex": 10
+        },
+        "segmentIndex": 4,
+        "position": "target-stub",
+        "length": 5,
+        "from": [
+          650,
+          271
+        ],
+        "to": [
+          645,
+          271
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/micro-segment",
+        "relationship": {
+          "from": "pg",
+          "to": "client",
+          "label": "REST reads",
+          "collectionIndex": 28,
+          "artifactIndex": 29
+        },
+        "segmentIndex": 3,
+        "position": "target-stub",
+        "length": 5,
+        "from": [
+          160,
+          385
+        ],
+        "to": [
+          165,
+          385
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "composition/desktop-readability",
+        "nodeId": "pg",
+        "owner": {
+          "kind": "node",
+          "id": "pg"
+        },
+        "viewportWidth": 1440,
+        "viewportHeight": 900,
+        "availableDiagramWidth": 930,
+        "budgetBasis": "legacy-930",
+        "readerContract": "declared-wide-v1",
+        "requestedTargetPx": null,
+        "requestedTargetMet": null,
+        "budgetLimit": "legacy",
+        "viewBoxWidth": 1317,
+        "scale": 0.7061503416856492,
+        "text": "users · dmps · file_chunks · tasks · threads · syncs",
+        "detail": "context",
+        "sourceFontPx": 6.1,
+        "projectedFontPx": 4.30751708428246,
+        "minimumProjectedFontPx": 6
+      }
+    ]
+  }
+}

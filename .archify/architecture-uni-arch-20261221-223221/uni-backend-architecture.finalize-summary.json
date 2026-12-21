@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "skipped",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/nummmm/Projects/uni/backend/.archify/architecture-uni-arch-20261221-223221/candidate.json",
+    "sha256": "e3f228774d68dbaee9b6f810fe6b49051170bbb12ff53035ebdbe0af8c795b3f",
+    "bytes": 13367
+  },
+  "artifact": {
+    "path": "/home/nummmm/Projects/uni/backend/.archify/architecture-uni-arch-20261221-223221/uni-backend-architecture.html",
+    "sha256": "56f3f31d0c2b13ee7b525df200ab2719a374d0103d7784b2c6a0cb41f3c74559",
+    "bytes": 1272153
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "skipped"
+  },
+  "failedStage": "browser-check",
+  "diagnostics": [
+    {
+      "code": "viewer/chrome-unavailable",
+      "severity": "warning",
+      "message": "No supported browser found. Install Chrome/Chromium (or Microsoft Edge), or set ARCHIFY_CHROME to its executable path.",
+      "subject": {
+        "artifact": "/home/nummmm/Projects/uni/backend/.archify/architecture-uni-arch-20261221-223221/uni-backend-architecture.html"
+      },
+      "evidence": {
+        "executable": null
+      },
+      "supportedFixes": [
+        "set ARCHIFY_CHROME to a Chrome/Chromium executable (or Microsoft Edge) and rerun browser-check"
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 1,
+    "shown": 1,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/nummmm/Projects/uni/backend/.archify/architecture-uni-arch-20261221-223221/uni-backend-architecture.finalize.json",
+    "summaryReceipt": "/home/nummmm/Projects/uni/backend/.archify/architecture-uni-arch-20261221-223221/uni-backend-architecture.finalize-summary.json",
+    "browserCheckReceipt": "/home/nummmm/Projects/uni/backend/.archify/architecture-uni-arch-20261221-223221/uni-backend-architecture.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.4.0",
+    "availableVersion": "3.4.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-21T15:33:07.004Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 2419,
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  }
+}

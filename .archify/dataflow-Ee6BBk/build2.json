@@ -1,0 +1,1 @@
+{"ok":false,"command":"build","diagnostics":[{"code":"build/input","severity":"error","message":"Build uses showcase. Use native finalize for another quality profile."}]}

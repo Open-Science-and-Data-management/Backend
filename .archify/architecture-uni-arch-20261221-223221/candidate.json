@@ -1,0 +1,317 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "uni-backend — Runtime Architecture",
+    "locale": "en",
+    "output": ".archify/architecture-uni-arch-20261221-223221/uni-backend-architecture.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "git@github.com:Open-Science-and-Data-management/Backend.git",
+      "revision": "5612f2eb50fcc0cdff0255107dc439c549d265ec"
+    }
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    {
+      "id": "fe",
+      "type": "external",
+      "label": "Frontend SPA",
+      "sublabel": "React 19 · separate repo",
+      "detail": "Researchers, committee members and admins all reach the backend through this SPA — no one calls the API directly.",
+      "sources": [{ "path": "docs/architecture/c4/c4-context.md", "line": 16 }]
+    },
+    {
+      "id": "caddy",
+      "type": "backend",
+      "label": "Caddy",
+      "sublabel": "TLS + reverse proxy",
+      "tag": "edge",
+      "detail": "Production edge (c4-containers.md). Dev runs without it: docker-compose.dev.yml only starts postgres + mailpit, and the app listens directly on :3000.",
+      "sources": [
+        { "path": "docs/architecture/c4/c4-containers.md", "line": 19 },
+        { "path": "docker-compose.dev.yml", "line": 1, "end_line": 2 }
+      ]
+    },
+    {
+      "id": "edge",
+      "type": "security",
+      "label": "HTTP layer + AuthGuard",
+      "sublabel": "NestJS controllers · JWT guard",
+      "tag": "trust boundary",
+      "detail": "Global APP_GUARD verifies the jose access token on every route (15-min TTL). Refresh tokens rotate and a reused token revokes its family; passwords are Argon2 with OWASP parameters (ADR-0029). Swagger UI at /api-docs.",
+      "sources": [
+        { "path": "src/features/auth/session.ts", "line": 20, "end_line": 30 },
+        { "path": "src/features/auth/auth.service.ts", "line": 34, "end_line": 48 },
+        { "path": "config.toml", "line": 10, "end_line": 14 }
+      ]
+    },
+    {
+      "id": "core",
+      "type": "backend",
+      "label": "Domain services",
+      "sublabel": "Projects · DMPs · Reviews · Tasks",
+      "tag": "core",
+      "detail": "Thin controller → service → repository per feature. Draft/submit validate through the pure domain engine; approve/reject run one Drizzle transaction that writes the version, generated tasks, notification rows and the RDM outbox entry.",
+      "sources": [
+        { "path": "src/features/dmps/dmps.service.ts", "line": 292, "end_line": 311 },
+        { "path": "src/features/dmps/dmps.service.ts", "line": 511, "end_line": 557 },
+        { "path": "src/features/reviews/reviews.service.ts", "line": 99, "end_line": 112 }
+      ]
+    },
+    {
+      "id": "files",
+      "type": "backend",
+      "label": "File pipeline",
+      "sublabel": "docx parse → chunk → embed",
+      "detail": "POST /projects/:id/files (multipart ≤ 25 MB; proposals must be .docx). mammoth parses the document; the FF2569 form fast path or generic block chunking (450 tokens, 10% overlap) splits it; embeddings are computed in-process — no model server.",
+      "sources": [
+        { "path": "src/features/files/files.controller.ts", "line": 13, "end_line": 18 },
+        { "path": "src/features/files/files.service.ts", "line": 51, "end_line": 135 },
+        { "path": "config.toml", "line": 24, "end_line": 30 }
+      ]
+    },
+    {
+      "id": "ai",
+      "type": "backend",
+      "label": "AI assistant",
+      "sublabel": "ReAct loop · SSE stream",
+      "detail": "analyze-proposal / chat / generate-tasks / checklist streamed as SSE with a per-user quota gate and idempotency-key replay; the ReAct loop dispatches tool calls and retrieved chunks are expanded into sections for RAG context.",
+      "sources": [
+        { "path": "src/features/ai/ai.service.ts", "line": 108, "end_line": 178 },
+        { "path": "src/features/ai/react-loop.ts", "line": 37, "end_line": 84 },
+        { "path": "src/features/ai/ai.controller.ts", "line": 39, "end_line": 72 }
+      ]
+    },
+    {
+      "id": "rdmw",
+      "type": "backend",
+      "label": "RDM sync worker",
+      "sublabel": "outbox poller · 30 s tick",
+      "detail": "setInterval tick claims queued rdm_syncs (a sending row stuck > 10 min is re-claimed), deposits dmp.json via the RDM client, retries with exponential backoff (60 s → 1 h); after 6 attempts the sync fails and the plan author is notified. rdm.enabled=false leaves rows queued.",
+      "sources": [
+        { "path": "src/features/rdm/rdm.service.ts", "line": 29, "end_line": 44 },
+        { "path": "src/features/rdm/rdm.service.ts", "line": 85, "end_line": 124 },
+        { "path": "config.toml", "line": 48, "end_line": 58 }
+      ]
+    },
+    {
+      "id": "notif",
+      "type": "backend",
+      "label": "Notifications",
+      "sublabel": "DB rows · REST polling",
+      "detail": "v1 has no SSE publisher and no SMTP sender: rows are inserted by the acting service inside its transaction and read back via GET /notifications (cursor pagination; admin excluded). MailPit runs in dev compose but no code sends mail.",
+      "sources": [
+        { "path": "src/features/notifications/notifications.controller.ts", "line": 9, "end_line": 13 },
+        { "path": "src/features/notifications/notifications.service.ts", "line": 40, "end_line": 77 }
+      ]
+    },
+    {
+      "id": "pg",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "Drizzle ORM · 15 tables",
+      "tag": "storage",
+      "detail": "users, credentials, refresh_tokens, projects, project_members, dmps (draft JSONB), dmp_versions, tasks, file_chunks (vectors), notifications, ai_thread_entries, idempotency_keys, rdm_syncs (outbox), file_records, reopen_offers — one connection pool per process.",
+      "sources": [
+        { "path": "src/database/schema/index.ts", "line": 21, "end_line": 61 },
+        { "path": "src/database/client.ts", "line": 1, "end_line": 9 }
+      ]
+    },
+    {
+      "id": "vol",
+      "type": "database",
+      "label": "File volume",
+      "sublabel": "data/files · uploads ≤ 25 MB",
+      "detail": "DiskStorage port implementation: writeFile / readFile / unlink under the configured root.",
+      "sources": [
+        { "path": "src/shared/adapters/disk-storage/disk-storage.ts", "line": 9, "end_line": 31 },
+        { "path": "config.toml", "line": 20, "end_line": 21 }
+      ]
+    },
+    {
+      "id": "openrouter",
+      "type": "external",
+      "label": "OpenRouter",
+      "sublabel": "AI API · backend-held key",
+      "detail": "Per-action model slugs from config (default deepseek/deepseek-v4.1-flash-1017). ai.mock=true swaps in MockAiClient and no OPENROUTER_KEY is needed.",
+      "sources": [
+        { "path": "src/shared/adapters/open-router/open-router-client.ts", "line": 19, "end_line": 48 },
+        { "path": "src/features/ai/ai.module.ts", "line": 21 },
+        { "path": "config.toml", "line": 35, "end_line": 39 }
+      ]
+    },
+    {
+      "id": "rdm",
+      "type": "external",
+      "label": "RDM instance (NII)",
+      "sublabel": "OSF API v2 + WaterButler",
+      "detail": "api.rdm.nii.ac.jp/v2 and files.rdm.nii.ac.jp/v1 with an RDM_TOKEN env credential. Dev default rdm.mock=true runs MockRdmClient — no network calls.",
+      "sources": [
+        { "path": "src/shared/adapters/grdm/grdm-client.ts", "line": 21, "end_line": 46 },
+        { "path": "src/features/rdm/rdm.module.ts", "line": 10, "end_line": 16 },
+        { "path": "config.toml", "line": 49, "end_line": 51 }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Uni Backend — single VM, docker-compose (Caddy + 1 NestJS process + PostgreSQL + file volume)",
+      "wraps": ["caddy", "edge", "core", "files", "ai", "rdmw", "notif", "pg", "vol"]
+    }
+  ],
+  "connections": [
+    {
+      "id": "c1",
+      "from": "fe",
+      "to": "caddy",
+      "label": "HTTPS REST + SSE",
+      "variant": "emphasis",
+      "citations": [{ "path": "docs/architecture/c4/c4-containers.md", "line": 26 }]
+    },
+    {
+      "id": "c2",
+      "from": "caddy",
+      "to": "edge",
+      "label": "reverse proxy",
+      "variant": "emphasis",
+      "citations": [{ "path": "docs/architecture/c4/c4-containers.md", "line": 27 }]
+    },
+    {
+      "id": "c3",
+      "from": "edge",
+      "to": "files",
+      "label": "POST /projects/:id/files (multipart)",
+      "variant": "emphasis",
+      "citations": [{ "path": "src/features/files/files.controller.ts", "line": 13, "end_line": 18 }]
+    },
+    {
+      "id": "c4",
+      "from": "files",
+      "to": "vol",
+      "label": "store upload (FileStorage port)",
+      "citations": [
+        { "path": "src/shared/adapters/disk-storage/disk-storage.ts", "line": 17 },
+        { "path": "src/features/files/files.service.ts", "line": 65, "end_line": 67 }
+      ]
+    },
+    {
+      "id": "c5",
+      "from": "files",
+      "to": "pg",
+      "label": "chunks + embeddings (in-process ONNX)",
+      "variant": "emphasis",
+      "citations": [
+        { "path": "src/features/files/files.repository.ts", "line": 96, "end_line": 107 },
+        { "path": "src/features/files/files.service.ts", "line": 96, "end_line": 106 }
+      ]
+    },
+    {
+      "id": "c6",
+      "from": "edge",
+      "to": "ai",
+      "label": "POST /dmps/:id/ai/:action → SSE",
+      "variant": "emphasis",
+      "citations": [{ "path": "src/features/ai/ai.controller.ts", "line": 39, "end_line": 72 }]
+    },
+    {
+      "id": "c7",
+      "from": "ai",
+      "to": "openrouter",
+      "label": "chat/completions · ReAct tool calls",
+      "variant": "emphasis",
+      "citations": [
+        { "path": "src/features/ai/react-loop.ts", "line": 68 },
+        { "path": "src/shared/adapters/open-router/open-router-client.ts", "line": 48 }
+      ]
+    },
+    {
+      "id": "c8",
+      "from": "ai",
+      "to": "pg",
+      "label": "RAG chunks → create DMP draft",
+      "variant": "emphasis",
+      "citations": [{ "path": "src/features/ai/ai.service.ts", "line": 198, "end_line": 209 }]
+    },
+    {
+      "id": "c9",
+      "from": "edge",
+      "to": "core",
+      "label": "submit · approve · reject",
+      "variant": "emphasis",
+      "citations": [{ "path": "src/features/dmps/dmps.controller.ts", "line": 64, "end_line": 81 }]
+    },
+    {
+      "id": "c10",
+      "from": "core",
+      "to": "pg",
+      "label": "tx: version + tasks + notifications + outbox",
+      "variant": "emphasis",
+      "citations": [
+        { "path": "src/features/dmps/dmps.repository.ts", "line": 277, "end_line": 312 },
+        { "path": "src/features/dmps/dmps.repository.ts", "line": 421 }
+      ]
+    },
+    {
+      "id": "c11",
+      "from": "edge",
+      "to": "notif",
+      "label": "GET /notifications (poll)",
+      "citations": [{ "path": "src/features/notifications/notifications.controller.ts", "line": 9, "end_line": 13 }]
+    },
+    {
+      "id": "c12",
+      "from": "notif",
+      "to": "pg",
+      "label": "read user feed",
+      "citations": [{ "path": "src/features/notifications/notifications.repository.ts", "line": 14, "end_line": 33 }]
+    },
+    {
+      "id": "c13",
+      "from": "rdmw",
+      "to": "pg",
+      "label": "claim queued syncs",
+      "citations": [{ "path": "src/features/rdm/rdm.service.ts", "line": 85, "end_line": 93 }]
+    },
+    {
+      "id": "c14",
+      "from": "rdmw",
+      "to": "rdm",
+      "label": "deposit dmp.json (async outbox)",
+      "variant": "dashed",
+      "citations": [
+        { "path": "src/features/rdm/rdm.service.ts", "line": 108 },
+        { "path": "src/shared/adapters/grdm/grdm-client.ts", "line": 32, "end_line": 46 }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Trust boundary",
+      "items": [
+        "Everything inside the region runs on one VM: Caddy, a single NestJS process, PostgreSQL and the file volume (docker-compose; dev adds MailPit).",
+        "Every route passes AuthGuard — JWT access token with a 15-minute TTL; refresh tokens rotate per request and a reused token revokes its whole family.",
+        "OpenRouter and the RDM instance are reached with backend-held credentials; users never see which AI or RDM provider answers."
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Ports, adapters, pure domain",
+      "items": [
+        "Replaceable I/O sits behind ports swapped by config.toml: FILE_STORAGE → DiskStorage, EMBEDDING → TransformersEmbedding (in-process ONNX Qwen3-Embedding-0.6B), AI_CLIENT → OpenRouter/Mock, RDM_CLIENT → Grdm/Mock.",
+        "The domain engine (diffDraft, classify, foldMinor, carryEdits, validateDraft, generateTasks) is pure functions — no NestJS imports, no DB or HTTP access, unit-testable without the framework."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Reading against the docs",
+      "items": [
+        "docs/architecture/c4 still shows SSE notifications and an SMTP sender; current code has neither — notifications are DB rows polled over REST, and MailPit in docker-compose.dev.yml is not wired to any sender.",
+        "The embedding model runs inside the app process (@huggingface/transformers), not as a separate service.",
+        "RDM sync is an outbox: approving a plan enqueues in the same transaction, and the worker drains it asynchronously (dev default rdm.mock=true)."
+      ]
+    }
+  ]
+}

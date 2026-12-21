@@ -1,0 +1,1175 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "maDMP Backend Data Lineage",
+    "output": ".archify/dataflow-Ee6BBk/dataflow.html",
+    "quality_profile": "standard",
+    "locale": "en",
+    "legend": {
+      "entries": {
+        "emphasis": {
+          "label": "Primary data path"
+        },
+        "security": {
+          "label": "Access & classification boundary"
+        },
+        "dashed": {
+          "label": "Async / batch (RDM sync, retries)"
+        }
+      }
+    },
+    "repository": {
+      "url": "git@github.com:Open-Science-and-Data-management/Backend.git",
+      "revision": "5612f2eb50fcc0cdff0255107dc439c549d265ec"
+    }
+  },
+  "stages": [
+    {
+      "label": "Sources"
+    },
+    {
+      "label": "Ingest"
+    },
+    {
+      "label": "Transform"
+    },
+    {
+      "label": "Store"
+    },
+    {
+      "label": "Consume"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "client",
+      "type": "frontend",
+      "label": "Web Client",
+      "sublabel": "researchers · committee",
+      "stage": 0,
+      "row": 2,
+      "tag": "user",
+      "sources": [
+        {
+          "path": "src/features/ai/ai.controller.ts",
+          "line": 55,
+          "end_line": 90
+        },
+        {
+          "path": "src/features/rdm/rdm.controller.ts",
+          "line": 15,
+          "end_line": 19
+        }
+      ],
+      "width": 130
+    },
+    {
+      "id": "llm",
+      "type": "external",
+      "label": "OpenRouter LLM",
+      "sublabel": "qwen3-vl via API",
+      "stage": 0,
+      "row": 4,
+      "tag": "external",
+      "sources": [
+        {
+          "path": "src/shared/adapters/open-router/open-router-client.ts",
+          "line": 28,
+          "end_line": 35
+        },
+        {
+          "path": "config.toml",
+          "line": 31,
+          "end_line": 59
+        }
+      ]
+    },
+    {
+      "id": "auth",
+      "type": "security",
+      "label": "Auth Service",
+      "sublabel": "argon2 · JWT · refresh",
+      "stage": 0,
+      "row": 0,
+      "tag": "identity",
+      "sources": [
+        {
+          "path": "src/database/schema/index.ts",
+          "line": 57,
+          "end_line": 95
+        }
+      ]
+    },
+    {
+      "id": "dmps",
+      "type": "backend",
+      "label": "DmpsService",
+      "sublabel": "draft CRUD · submit · versions",
+      "stage": 1,
+      "row": 1,
+      "tag": "plans",
+      "sources": [
+        {
+          "path": "src/features/dmps/dmps.service.ts",
+          "line": 232,
+          "end_line": 256
+        },
+        {
+          "path": "src/features/dmps/dmps.repository.ts",
+          "line": 210,
+          "end_line": 216
+        }
+      ],
+      "width": 150
+    },
+    {
+      "id": "files",
+      "type": "backend",
+      "label": "FilesService",
+      "sublabel": "multer upload",
+      "stage": 1,
+      "row": 2,
+      "tag": "files",
+      "sources": [
+        {
+          "path": "src/features/files/files.repository.ts",
+          "line": 110,
+          "end_line": 122
+        },
+        {
+          "path": "src/database/schema/index.ts",
+          "line": 108,
+          "end_line": 126
+        }
+      ]
+    },
+    {
+      "id": "ai",
+      "type": "backend",
+      "label": "AiService",
+      "sublabel": "actions · idempotency · quota",
+      "stage": 1,
+      "row": 3,
+      "tag": "ai",
+      "sources": [
+        {
+          "path": "src/features/ai/ai.service.ts",
+          "line": 110,
+          "end_line": 118
+        },
+        {
+          "path": "src/features/ai/ai.service.ts",
+          "line": 349,
+          "end_line": 354
+        }
+      ],
+      "width": 150
+    },
+    {
+      "id": "taskgen",
+      "type": "backend",
+      "label": "Task Generator",
+      "sublabel": "approved draft → tasks",
+      "stage": 1,
+      "row": 4,
+      "tag": "tasks",
+      "sources": [
+        {
+          "path": "src/features/tasks/tasks.service.ts",
+          "line": 243,
+          "end_line": 287
+        }
+      ]
+    },
+    {
+      "id": "parsechunk",
+      "type": "backend",
+      "label": "DOCX Parse & Chunk",
+      "sublabel": "mammoth → blocks → chunks",
+      "stage": 2,
+      "row": 0,
+      "tag": "rag",
+      "sources": [
+        {
+          "path": "src/features/files/chunking.ts",
+          "line": 28,
+          "end_line": 53
+        },
+        {
+          "path": "src/features/files/files.service.ts",
+          "line": 96
+        }
+      ]
+    },
+    {
+      "id": "embed",
+      "type": "backend",
+      "label": "Embedding (E5)",
+      "sublabel": "E5 vectors, CUDA→CPU fallback",
+      "stage": 2,
+      "row": 1,
+      "tag": "rag",
+      "sources": [
+        {
+          "path": "src/features/files/files.repository.ts",
+          "line": 110,
+          "end_line": 122
+        },
+        {
+          "path": "src/shared/adapters/embedding/transformers-embedding.ts",
+          "line": 78,
+          "end_line": 127
+        },
+        {
+          "path": "config.toml",
+          "line": 31,
+          "end_line": 59
+        }
+      ],
+      "width": 140
+    },
+    {
+      "id": "retrieve",
+      "type": "backend",
+      "label": "RAG Retrieval",
+      "sublabel": "cosine top-k → sections",
+      "stage": 2,
+      "row": 2,
+      "tag": "rag",
+      "sources": [
+        {
+          "path": "src/features/files/retrieval.ts",
+          "line": 5,
+          "end_line": 27
+        },
+        {
+          "path": "src/features/files/files.service.ts",
+          "line": 250,
+          "end_line": 269
+        }
+      ]
+    },
+    {
+      "id": "loop",
+      "type": "backend",
+      "label": "ReAct Loop",
+      "sublabel": "tools → SSE events",
+      "stage": 2,
+      "row": 3,
+      "tag": "ai",
+      "sources": [
+        {
+          "path": "src/features/ai/ai.service.ts",
+          "line": 165,
+          "end_line": 173
+        },
+        {
+          "path": "src/shared/adapters/open-router/open-router-client.ts",
+          "line": 28,
+          "end_line": 35
+        }
+      ]
+    },
+    {
+      "id": "rdmq",
+      "type": "backend",
+      "label": "RdmService Worker",
+      "sublabel": "poll · claim · retry",
+      "stage": 2,
+      "row": 4,
+      "tag": "sync",
+      "sources": [
+        {
+          "path": "src/features/rdm/rdm.service.ts",
+          "line": 93,
+          "end_line": 143
+        },
+        {
+          "path": "src/features/rdm/rdm.service.ts",
+          "line": 58,
+          "end_line": 66
+        },
+        {
+          "path": "src/features/rdm/rdm.module.ts",
+          "line": 10,
+          "end_line": 16
+        }
+      ]
+    },
+    {
+      "id": "pg",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "users · dmps · file_chunks · tasks · threads · syncs",
+      "stage": 3,
+      "row": 1,
+      "tag": "store",
+      "sources": [
+        {
+          "path": "src/database/schema/index.ts",
+          "line": 36,
+          "end_line": 60
+        },
+        {
+          "path": "src/database/schema/index.ts",
+          "line": 296,
+          "end_line": 313
+        },
+        {
+          "path": "src/database/schema/index.ts",
+          "line": 226,
+          "end_line": 240
+        }
+      ],
+      "width": 200
+    },
+    {
+      "id": "disk",
+      "type": "database",
+      "label": "Disk File Store",
+      "sublabel": "data/files/<uuid>.bin",
+      "stage": 3,
+      "row": 3,
+      "tag": "store",
+      "sources": [
+        {
+          "path": "src/shared/adapters/disk-storage/disk-storage.ts",
+          "line": 9,
+          "end_line": 21
+        },
+        {
+          "path": "src/database/schema/index.ts",
+          "line": 168,
+          "end_line": 170
+        }
+      ]
+    },
+    {
+      "id": "deposit",
+      "type": "backend",
+      "label": "buildRdmDeposit",
+      "sublabel": "snapshot → maDMP v3 JSON",
+      "stage": 4,
+      "row": 0,
+      "tag": "export",
+      "sources": [
+        {
+          "path": "src/shared/domain-engine/rdm-deposit.ts",
+          "line": 19,
+          "end_line": 28
+        },
+        {
+          "path": "src/features/rdm/rdm.service.ts",
+          "line": 106,
+          "end_line": 112
+        }
+      ]
+    },
+    {
+      "id": "grdm",
+      "type": "external",
+      "label": "GakuNin RDM",
+      "sublabel": "OSF project + file",
+      "stage": 4,
+      "row": 1,
+      "tag": "consumer",
+      "sources": [
+        {
+          "path": "src/shared/ports/rdm-client.ts",
+          "line": 20,
+          "end_line": 27
+        },
+        {
+          "path": "src/features/rdm/rdm.module.ts",
+          "line": 10,
+          "end_line": 16
+        }
+      ]
+    }
+  ],
+  "flows": [
+    {
+      "from": "client",
+      "to": "auth",
+      "label": "password login",
+      "variant": "security",
+      "citations": [
+        {
+          "path": "src/features/auth/auth.service.ts",
+          "line": 1,
+          "end_line": 96
+        },
+        {
+          "path": "src/database/schema/index.ts",
+          "line": 57,
+          "end_line": 82
+        }
+      ],
+      "labelAt": [
+        120,
+        280
+      ]
+    },
+    {
+      "from": "auth",
+      "to": "dmps",
+      "label": "claims",
+      "variant": "security",
+      "citations": [
+        {
+          "path": "src/features/dmps/dmps.service.ts",
+          "line": 232,
+          "end_line": 256
+        }
+      ],
+      "labelAt": [
+        200,
+        258
+      ],
+      "via": [
+        [
+          156,
+          240
+        ],
+        [
+          200,
+          240
+        ],
+        [
+          200,
+          271
+        ]
+      ]
+    },
+    {
+      "from": "auth",
+      "to": "ai",
+      "label": "claims",
+      "variant": "security",
+      "citations": [
+        {
+          "path": "src/features/ai/ai.service.ts",
+          "line": 110,
+          "end_line": 114
+        }
+      ],
+      "via": [
+        [
+          210,
+          157
+        ],
+        [
+          210,
+          499
+        ]
+      ]
+    },
+    {
+      "from": "client",
+      "to": "files",
+      "label": "DOCX upload",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/features/files/files.service.ts",
+          "line": 51
+        }
+      ]
+    },
+    {
+      "from": "files",
+      "to": "disk",
+      "label": "bytes",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/shared/adapters/disk-storage/disk-storage.ts",
+          "line": 9,
+          "end_line": 21
+        },
+        {
+          "path": "src/database/schema/index.ts",
+          "line": 168,
+          "end_line": 170
+        }
+      ],
+      "via": [
+        [
+          415,
+          385
+        ],
+        [
+          415,
+          322
+        ],
+        [
+          690,
+          322
+        ],
+        [
+          690,
+          499
+        ]
+      ],
+      "labelAt": [
+        415,
+        430
+      ],
+      "detail": "Raw upload bytes persisted to the local disk store."
+    },
+    {
+      "from": "files",
+      "to": "parsechunk",
+      "label": "DOCX buffer",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/features/files/files.service.ts",
+          "line": 96
+        }
+      ]
+    },
+    {
+      "from": "parsechunk",
+      "to": "embed",
+      "label": "Chunk[] text",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/features/files/chunking.ts",
+          "line": 28,
+          "end_line": 53
+        }
+      ],
+      "labelAt": [
+        290,
+        325
+      ]
+    },
+    {
+      "from": "embed",
+      "to": "pg",
+      "label": "vec",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/features/files/files.repository.ts",
+          "line": 110,
+          "end_line": 122
+        },
+        {
+          "path": "src/database/schema/index.ts",
+          "line": 108,
+          "end_line": 126
+        }
+      ],
+      "via": [
+        [
+          645,
+          271
+        ]
+      ],
+      "labelAt": [
+        630,
+        283
+      ]
+    },
+    {
+      "from": "client",
+      "to": "dmps",
+      "label": "draft edits · submit",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/features/dmps/dmps.service.ts",
+          "line": 232,
+          "end_line": 256
+        },
+        {
+          "path": "src/features/dmps/dmps.repository.ts",
+          "line": 210,
+          "end_line": 216
+        }
+      ],
+      "labelAt": [
+        160,
+        334
+      ]
+    },
+    {
+      "from": "dmps",
+      "to": "pg",
+      "label": "draft + snapshot",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/database/schema/index.ts",
+          "line": 226,
+          "end_line": 240
+        },
+        {
+          "path": "src/features/dmps/dmps.repository.ts",
+          "line": 210,
+          "end_line": 216
+        },
+        {
+          "path": "src/features/dmps/dmps.repository.ts",
+          "line": 587,
+          "end_line": 625
+        }
+      ],
+      "via": [
+        [
+          430,
+          271
+        ],
+        [
+          430,
+          330
+        ],
+        [
+          650,
+          330
+        ],
+        [
+          650,
+          271
+        ]
+      ],
+      "labelAt": [
+        540,
+        330
+      ]
+    },
+    {
+      "from": "dmps",
+      "to": "taskgen",
+      "label": "plan",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/features/tasks/tasks.service.ts",
+          "line": 243,
+          "end_line": 287
+        }
+      ],
+      "via": [
+        [
+          395,
+          300
+        ],
+        [
+          395,
+          584
+        ]
+      ],
+      "labelAt": [
+        418,
+        485
+      ]
+    },
+    {
+      "from": "taskgen",
+      "to": "pg",
+      "label": "tasks",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/features/tasks/tasks.service.ts",
+          "line": 243,
+          "end_line": 287
+        }
+      ],
+      "via": [
+        [
+          425,
+          613
+        ],
+        [
+          425,
+          345
+        ],
+        [
+          660,
+          345
+        ],
+        [
+          660,
+          271
+        ]
+      ],
+      "labelAt": [
+        415,
+        520
+      ]
+    },
+    {
+      "from": "dmps",
+      "to": "pg",
+      "label": "sync queued",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "src/features/dmps/dmps.repository.ts",
+          "line": 21,
+          "end_line": 30
+        },
+        {
+          "path": "src/features/dmps/dmps.repository.ts",
+          "line": 210,
+          "end_line": 216
+        }
+      ],
+      "via": [
+        [
+          418,
+          271
+        ],
+        [
+          418,
+          316
+        ],
+        [
+          655,
+          316
+        ],
+        [
+          655,
+          271
+        ]
+      ],
+      "labelAt": [
+        425,
+        295
+      ]
+    },
+    {
+      "from": "client",
+      "to": "ai",
+      "label": "action + idem key",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/features/ai/ai.service.ts",
+          "line": 110,
+          "end_line": 114
+        },
+        {
+          "path": "src/features/ai/ai.service.ts",
+          "line": 349,
+          "end_line": 354
+        }
+      ],
+      "via": [
+        [
+          195,
+          385
+        ],
+        [
+          195,
+          499
+        ]
+      ],
+      "labelAt": [
+        140,
+        440
+      ]
+    },
+    {
+      "from": "ai",
+      "to": "dmps",
+      "label": "plan guard",
+      "variant": "security",
+      "citations": [
+        {
+          "path": "src/features/ai/ai.service.ts",
+          "line": 112,
+          "end_line": 118
+        }
+      ],
+      "via": [
+        [
+          377,
+          470
+        ],
+        [
+          377,
+          300
+        ]
+      ],
+      "labelAt": [
+        377,
+        330
+      ]
+    },
+    {
+      "from": "ai",
+      "to": "retrieve",
+      "label": "user query",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/features/files/retrieval.ts",
+          "line": 5,
+          "end_line": 27
+        }
+      ],
+      "labelDx": -70
+    },
+    {
+      "from": "retrieve",
+      "to": "pg",
+      "label": "cosine",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/features/files/files.service.ts",
+          "line": 250,
+          "end_line": 269
+        }
+      ],
+      "labelAt": [
+        612,
+        345
+      ]
+    },
+    {
+      "from": "retrieve",
+      "to": "ai",
+      "label": "context",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/features/files/retrieval.ts",
+          "line": 5,
+          "end_line": 27
+        }
+      ],
+      "labelAt": [
+        405,
+        448
+      ]
+    },
+    {
+      "from": "ai",
+      "to": "pg",
+      "label": "threads",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/features/ai/ai.service.ts",
+          "line": 144,
+          "end_line": 153
+        }
+      ],
+      "via": [
+        [
+          445,
+          499
+        ],
+        [
+          445,
+          350
+        ],
+        [
+          655,
+          350
+        ],
+        [
+          655,
+          271
+        ]
+      ],
+      "labelAt": [
+        540,
+        350
+      ]
+    },
+    {
+      "from": "ai",
+      "to": "llm",
+      "label": "prompt",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/shared/adapters/open-router/open-router-client.ts",
+          "line": 28,
+          "end_line": 35
+        },
+        {
+          "path": "config.toml",
+          "line": 31,
+          "end_line": 59
+        }
+      ],
+      "via": [
+        [
+          218,
+          499
+        ],
+        [
+          218,
+          613
+        ]
+      ],
+      "labelAt": [
+        193,
+        600
+      ]
+    },
+    {
+      "from": "llm",
+      "to": "ai",
+      "label": "SSE delta stream",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/shared/adapters/open-router/open-router-client.ts",
+          "line": 242,
+          "end_line": 282
+        },
+        {
+          "path": "src/shared/adapters/open-router/open-router-client.ts",
+          "line": 28,
+          "end_line": 35
+        }
+      ],
+      "via": [
+        [
+          226,
+          613
+        ],
+        [
+          226,
+          499
+        ]
+      ],
+      "labelAt": [
+        226,
+        556
+      ]
+    },
+    {
+      "from": "ai",
+      "to": "client",
+      "label": "SSE stream events",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/features/ai/ai.controller.ts",
+          "line": 8,
+          "end_line": 17
+        },
+        {
+          "path": "src/features/ai/ai.service.ts",
+          "line": 135,
+          "end_line": 138
+        }
+      ],
+      "via": [
+        [
+          222,
+          499
+        ],
+        [
+          222,
+          385
+        ]
+      ],
+      "labelAt": [
+        180,
+        517
+      ]
+    },
+    {
+      "from": "pg",
+      "to": "rdmq",
+      "label": "due sync rows",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "src/features/rdm/rdm.service.ts",
+          "line": 93,
+          "end_line": 143
+        },
+        {
+          "path": "src/features/rdm/rdm.repository.ts",
+          "line": 15,
+          "end_line": 17
+        }
+      ],
+      "labelAt": [
+        700,
+        200
+      ]
+    },
+    {
+      "from": "rdmq",
+      "to": "pg",
+      "label": "claim · retry backoff",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "src/features/rdm/rdm.service.ts",
+          "line": 93,
+          "end_line": 143
+        },
+        {
+          "path": "src/features/rdm/rdm.service.ts",
+          "line": 58,
+          "end_line": 66
+        }
+      ]
+    },
+    {
+      "from": "rdmq",
+      "to": "deposit",
+      "label": "version snapshot",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "src/features/rdm/rdm.service.ts",
+          "line": 106,
+          "end_line": 112
+        },
+        {
+          "path": "src/shared/domain-engine/rdm-deposit.ts",
+          "line": 19,
+          "end_line": 28
+        }
+      ],
+      "labelAt": [
+        850,
+        200
+      ]
+    },
+    {
+      "from": "deposit",
+      "to": "grdm",
+      "label": "maDMP JSON file",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "src/shared/domain-engine/rdm-deposit.ts",
+          "line": 19,
+          "end_line": 28
+        },
+        {
+          "path": "src/shared/ports/rdm-client.ts",
+          "line": 20,
+          "end_line": 27
+        }
+      ],
+      "labelAt": [
+        1250,
+        210
+      ]
+    },
+    {
+      "from": "grdm",
+      "to": "rdmq",
+      "label": "node id + project URL",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "src/features/rdm/rdm.service.ts",
+          "line": 113,
+          "end_line": 118
+        },
+        {
+          "path": "src/shared/ports/rdm-client.ts",
+          "line": 20,
+          "end_line": 27
+        }
+      ]
+    },
+    {
+      "from": "rdmq",
+      "to": "pg",
+      "label": "gave up",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "src/features/rdm/rdm.service.ts",
+          "line": 113,
+          "end_line": 118
+        }
+      ],
+      "via": [
+        [
+          610,
+          613
+        ],
+        [
+          610,
+          360
+        ],
+        [
+          645,
+          360
+        ]
+      ],
+      "labelAt": [
+        627,
+        360
+      ],
+      "detail": "Final sync failure after retries writes a rdm_sync_failed notification for the plan owner."
+    },
+    {
+      "from": "pg",
+      "to": "client",
+      "label": "REST reads",
+      "citations": [
+        {
+          "path": "src/database/schema/index.ts",
+          "line": 36,
+          "end_line": 60
+        }
+      ],
+      "via": [
+        [
+          645,
+          110
+        ],
+        [
+          160,
+          110
+        ],
+        [
+          160,
+          385
+        ]
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Dataset classification rides every copy",
+      "items": [
+        "Each dataset in the draft carries access, personal_data, sensitive_data, protection_level (unknown → Protected A/B/C) and security_classification_level.",
+        "The same classified fields persist into dmp_versions.snapshot and are exported verbatim inside the maDMP JSON deposited to GakuNin RDM.",
+        "Source: src/shared/contracts/dataset.ts:21-46, madmp-vocabularies.ts:6-13."
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Streaming vs batch",
+      "items": [
+        "AI answers stream live as SSE (delta/proposal/done); text, proposals and usage are persisted to ai_thread_entries only at the done event.",
+        "RDM sync is a polling batch worker: claim tokens, capped attempts with exponential backoff, and a failure notification on give-up.",
+        "Duplicate Idempotency-Keys replay the stored response snapshot instead of re-invoking the LLM."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Stores and downstream consumers",
+      "items": [
+        "PostgreSQL is the single relational store (9+ tables incl. pgvector-style real[] embeddings in file_chunks); raw upload bytes live only on the local disk store.",
+        "Downstream consumers: the web client (REST reads + SSE), and GakuNin RDM, which receives the approved plan as a file in an OSF project.",
+        "Embeddings are recomputed lazily when the embedding model changes (stale-chunk re-embed path)."
+      ]
+    }
+  ]
+}
