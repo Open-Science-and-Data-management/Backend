@@ -7,6 +7,7 @@
 // (pipeline() ไม่ส่ง truncation ผ่าน — ทดลองยิง 80k tokens ผ่านไปหมด, จึงใช้ AutoTokenizer/AutoModel เอง)
 // CUDA/fp16 ก่อน แล้ว sticky fallback CPU/q8; กราฟ Qwen3 ใช้ fused MultiHeadAttention ซึ่ง CUDA EP
 // ต้องมี cuDNN (pacman -S cudnn) — ขาด = run-time error ไม่ใช่ load-time (ADR-0031)
+import { availableParallelism } from "node:os";
 import { Injectable } from "@nestjs/common";
 import { config } from "@/shared/config/index.js";
 import type { Embedding } from "@/shared/ports/embedding.js";
@@ -28,7 +29,25 @@ const QUERY_INSTRUCTION =
   "Given a user question, retrieve relevant passages from a university research proposal document that answer the question";
 // ขีดจำกัดจริงของตระกูล e5 — cap ใน config ไม่ควรเกินนี้เมื่อใช้ e5
 const E5_MAX_TOKENS = 512;
-const BATCH_SIZE = 8;
+
+type Device = "cuda" | "cpu";
+
+/**
+ * ค่า runtime ต่อ device:
+ * - CUDA: batch 8, fp16
+ * - CPU: ทีละข้อความ — ที่ 1024 tokens กิน RAM เพิ่ม ~0.7 GB ต่อข้อความใน batch (batch 8 เกินเครื่อง 8 GB)
+ *   และเวลาต่อข้อความไม่ลดเมื่อรวม batch (วัด 2026-12-21, q8, 4 คอร์)
+ *   thread = คอร์ที่ process ใช้ได้จริง: ปล่อยค่า default ใน container/VM ที่เห็น CPU ของ host (64)
+ *   แต่ใช้ได้ 4 → thread แย่งคอร์กัน ช้าลง ~14 เท่า
+ */
+export function runtimeFor(device: Device): { batchSize: number; options: PretrainedModelOptions } {
+  return device === "cuda"
+    ? { batchSize: 8, options: { dtype: "fp16", device } }
+    : {
+        batchSize: 1,
+        options: { dtype: "q8", device, session_options: { intraOpNumThreads: availableParallelism() } },
+      };
+}
 
 function isE5(model: string): boolean {
   return model.toLowerCase().includes("e5");
@@ -49,14 +68,12 @@ function effectiveMaxTokens(): number {
 }
 
 // เรียกผ่าน lazy import — onnxruntime-node โหลด native เมื่อใช้ครั้งแรกเท่านั้น
-async function loadSession(device: "cuda" | "cpu"): Promise<Session> {
+async function loadSession(device: Device): Promise<Session> {
   const model = config().files.rag.embeddingModel;
   const { AutoTokenizer, AutoModel } = await import("@huggingface/transformers");
-  const opts: PretrainedModelOptions =
-    device === "cuda" ? { dtype: "fp16", device } : { dtype: "q8", device: "cpu" };
   const [tokenizer, net] = await Promise.all([
     AutoTokenizer.from_pretrained(model),
-    AutoModel.from_pretrained(model, opts),
+    AutoModel.from_pretrained(model, runtimeFor(device).options),
   ]);
   return { tokenizer: tokenizer as unknown as Tokenizer, model: net as unknown as Model };
 }
@@ -114,12 +131,14 @@ export class TransformersEmbedding implements Embedding {
   }
 
   private async run(texts: string[]): Promise<number[][]> {
-    this.session ??= loadSession(this.cudaActive ? "cuda" : "cpu");
+    const device: Device = this.cudaActive ? "cuda" : "cpu";
+    const { batchSize } = runtimeFor(device);
+    this.session ??= loadSession(device);
     try {
       const session = await this.session;
       const out: number[][] = [];
-      for (let i = 0; i < texts.length; i += BATCH_SIZE) {
-        out.push(...(await this.embedBatch(session, texts.slice(i, i + BATCH_SIZE))));
+      for (let i = 0; i < texts.length; i += batchSize) {
+        out.push(...(await this.embedBatch(session, texts.slice(i, i + batchSize))));
       }
       return out;
     } catch (error) {
