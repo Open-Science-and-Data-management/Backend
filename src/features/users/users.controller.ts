@@ -1,13 +1,11 @@
-// users controller — บาง; HTTP boundary เท่านั้น
 import { Body, Controller, Get, Inject, Patch, Post, Query, Req, Res } from "@nestjs/common";
 import type { Request, Response } from "express";
 import { UsersService } from "./users.service.js";
 import { AuthService } from "@/features/auth/auth.service.js";
 import { CurrentUser, Public, setRefreshCookie } from "@/features/auth/session.js";
 
-@Controller("users") // global AuthGuard ครอบ — me ต้อง sign-in
+@Controller("users")
 export class UsersController {
-  // @Inject ชัดเจนทุกจุด — tsx/esbuild ไม่ emit design:paramtypes
   constructor(
     @Inject(UsersService) private readonly users: UsersService,
     @Inject(AuthService) private readonly auth: AuthService,

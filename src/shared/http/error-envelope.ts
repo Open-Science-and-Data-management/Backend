@@ -1,4 +1,3 @@
-// Error envelope (ADR-0014) — Stripe-style; ทุก error ออกทาง filter เดียว
 import { HttpException, type ArgumentsHost, Catch, type ExceptionFilter } from "@nestjs/common";
 import type { Response } from "express";
 import { ZodError } from "zod";
@@ -9,7 +8,7 @@ export class ApiError extends HttpException {
     readonly code: string,
     message: string,
     readonly param?: string,
-    /** field เพิ่มเติมใน error object เช่น draft/draft_revision ของ 409 draft_conflict (ADR-0020) */
+
     readonly extra?: Record<string, unknown>,
   ) {
     super(
@@ -37,7 +36,6 @@ function statusType(status: number): string {
   return "api_error";
 }
 
-/** 400 — body ผิดรูปผ่าน zod; แปลง issue แรกเป็น JSON pointer ใน `param` */
 export function fieldInvalid(error: ZodError): ApiError {
   const issue = error.issues.at(0);
   const pointer = issue === undefined ? undefined : `/${issue.path.join("/")}`;
@@ -50,14 +48,12 @@ export class ErrorEnvelopeFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
     const res = host.switchToHttp().getResponse<Response>();
     if (res.headersSent) {
-      // stream (SSE) เริ่มไปแล้ว — ส่ง envelope ทับไม่ได้ (ERR_HTTP_HEADERS_SENT) เหลือทางเดียวคือปิด connection
-      // FE รู้จาก socket ที่หายกลาง stream ว่า run ล้ม; terminal event ปกติจัดการใน service ก่อนถึงจุดนี้แล้ว
       res.end();
       return;
     }
     const status = exception instanceof HttpException ? exception.getStatus() : 500;
     if (status >= 500) console.error(exception);
-    // multer โยน PayloadTooLarge — แปลงเป็น code ของ catalog เอง (413 file_too_large)
+
     if (status === 413) {
       res.status(413).json({
         error: { type: statusType(413), code: "file_too_large", message: "File exceeds the size limit" },

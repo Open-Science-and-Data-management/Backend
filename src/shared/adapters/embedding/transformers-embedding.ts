@@ -1,18 +1,8 @@
-// TransformersEmbedding — transformers.js v3 บน onnxruntime-node; lazy-load ครั้งเดียว
-// เลือกพฤติกรรมจาก `embeddingModel` ใน config:
-//   e5 (ตระกูล *e5*)            → mean pooling + prefix "query: " / "passage: " (ADR-0028)
-//   Qwen3-Embedding (ADR-0031)  → last-token pooling (causal LM) + instruction prefix เฉพาะ query,
-//                                 passage ไม่มี prefix — dims 1024 (MRL 32–1024)
-// tokenizer truncate ที่ `embeddingMaxTokens` (config) เสมอ — กัน activation seq² บนเครื่อง RAM น้อย
-// (pipeline() ไม่ส่ง truncation ผ่าน — ทดลองยิง 80k tokens ผ่านไปหมด, จึงใช้ AutoTokenizer/AutoModel เอง)
-// CUDA/fp16 ก่อน แล้ว sticky fallback CPU/q8; กราฟ Qwen3 ใช้ fused MultiHeadAttention ซึ่ง CUDA EP
-// ต้องมี cuDNN (pacman -S cudnn) — ขาด = run-time error ไม่ใช่ load-time (ADR-0031)
 import { Injectable } from "@nestjs/common";
 import { config } from "@/shared/config/index.js";
 import type { Embedding } from "@/shared/ports/embedding.js";
 import type { PretrainedModelOptions } from "@huggingface/transformers";
 
-// local minimal types — คง dynamic import ไว้เพราะ onnxruntime-node โหลด native เมื่อใช้ครั้งแรกเท่านั้น
 type Tensor = { tolist: () => unknown; dims: number[] };
 type Tokenizer = (
   texts: string[],
@@ -26,7 +16,7 @@ type Session = { tokenizer: Tokenizer; model: Model };
 
 const QUERY_INSTRUCTION =
   "Given a user question, retrieve relevant passages from a university research proposal document that answer the question";
-// ขีดจำกัดจริงของตระกูล e5 — cap ใน config ไม่ควรเกินนี้เมื่อใช้ e5
+
 const E5_MAX_TOKENS = 512;
 const BATCH_SIZE = 8;
 
@@ -34,7 +24,6 @@ function isE5(model: string): boolean {
   return model.toLowerCase().includes("e5");
 }
 
-/** prefix ตามโมดล: e5 แยก query/passage, Qwen3 ติด instruction เฉพาะ query */
 function prefixText(text: string, isQuery: boolean): string {
   return isE5(config().files.rag.embeddingModel)
     ? `${isQuery ? "query: " : "passage: "}${text}`
@@ -48,7 +37,6 @@ function effectiveMaxTokens(): number {
   return isE5(config().files.rag.embeddingModel) ? Math.min(cap, E5_MAX_TOKENS) : cap;
 }
 
-// เรียกผ่าน lazy import — onnxruntime-node โหลด native เมื่อใช้ครั้งแรกเท่านั้น
 async function loadSession(device: "cuda" | "cpu"): Promise<Session> {
   const model = config().files.rag.embeddingModel;
   const { AutoTokenizer, AutoModel } = await import("@huggingface/transformers");
@@ -61,8 +49,6 @@ async function loadSession(device: "cuda" | "cpu"): Promise<Session> {
   return { tokenizer: tokenizer as unknown as Tokenizer, model: net as unknown as Model };
 }
 
-/** mean-pool (e5) หรือ last-token pool (Qwen3) + L2 normalize จาก hidden state [B, L, H]
- *  mask มาจาก Tensor int64 → tolist คืน BigInt (1n) — ต้องแปลงก่อนเทียบ ไม่งั้นหา last token ไม่เจอ */
 function poolToVectors(hidden: number[][][], mask: number[][] | bigint[][], lastToken: boolean): number[][] {
   return hidden.map((rows, b) => {
     const m = mask[b].map(Number);
@@ -123,7 +109,6 @@ export class TransformersEmbedding implements Embedding {
       }
       return out;
     } catch (error) {
-      // cuDNN ขาดเป็นต้น → session สร้างผ่านแต่ run แตก — fallback ครั้งเดียว sticky ฝั่ง CPU
       if (!this.cudaActive) throw error;
       this.cudaActive = false;
       console.warn(`CUDA embedding failed at runtime — falling back to CPU/q8: ${String(error)}`);

@@ -1,4 +1,3 @@
-// dmps controller — บาง; HTTP boundary เท่านั้น
 import { BadRequestException, Body, Controller, Get, Inject, Param, Post, Put, Query } from "@nestjs/common";
 import type { AccessClaims } from "@/features/auth/jwt.js";
 import { CurrentUser } from "@/features/auth/session.js";
@@ -103,7 +102,6 @@ export class DmpsController {
   }
 }
 
-/** เลขเวอร์ชันจาก path — ไม่ใช่จำนวนเต็ม → 400 */
 function parseNumber(raw: string): number {
   const n = Number(raw);
   if (!Number.isInteger(n) || n < 1) {

@@ -1,4 +1,3 @@
-// notifications service — read model + ADR-0013 poll; เขียนเกิดฝั่ง dmps flows แล้ว
 import { Inject, Injectable } from "@nestjs/common";
 import { z } from "zod";
 import { ApiError, fieldInvalid } from "@/shared/http/error-envelope.js";

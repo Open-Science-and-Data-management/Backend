@@ -1,4 +1,3 @@
-// files controller — บาง; HTTP boundary เท่านั้น (multipart ผ่าน multer memory storage)
 import { Body, Controller, Delete, Get, Inject, Param, Post, Query, Res, UploadedFile, UseInterceptors } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
 import type { Response } from "express";
@@ -7,12 +6,10 @@ import { CurrentUser } from "@/features/auth/session.js";
 import { attachmentDisposition } from "@/shared/http/content-disposition.js";
 import { FilesService } from "./files.service.js";
 
-@Controller() // routes ครอบทั้ง /projects/:id/files และ /files — global AuthGuard ครอบ
+@Controller()
 export class FilesController {
   constructor(@Inject(FilesService) private readonly files: FilesService) {}
 
-  // ขนาดไฟล์ตรวจใน service จาก byteLength (config.toml) — interceptor เก็บเป็น buffer ใน memory
-  // defParamCharset utf8 — busboy default latin1 ทำ filename ไทย/UTF-8 เพี้ยน (RFC 7578 ส่ง UTF-8)
   @Post("projects/:projectId/files")
   @UseInterceptors(FileInterceptor("file", { defParamCharset: "utf8" }))
   upload(
@@ -22,7 +19,6 @@ export class FilesController {
     @Body("purpose") purpose: string | undefined,
     @Res({ passthrough: true }) res: Response,
   ) {
-    // browser ยกเลิก (ปิดหน้า/กด Cancel) → connection ปิดก่อนตอบ → service หยุดที่ checkpoint ถัดไป (audit F9)
     const cancelled = new AbortController();
     res.on("close", () => {
       if (!res.writableEnded) cancelled.abort();

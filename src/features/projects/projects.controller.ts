@@ -1,10 +1,9 @@
-// projects controller — บาง; HTTP boundary เท่านั้น
 import { Body, Controller, Delete, Get, Inject, Param, Post, Query } from "@nestjs/common";
 import type { AccessClaims } from "@/features/auth/jwt.js";
 import { CurrentUser } from "@/features/auth/session.js";
 import { ProjectsService } from "./projects.service.js";
 
-@Controller("projects") // global AuthGuard ครอบ
+@Controller("projects")
 export class ProjectsController {
   constructor(@Inject(ProjectsService) private readonly projects: ProjectsService) {}
 

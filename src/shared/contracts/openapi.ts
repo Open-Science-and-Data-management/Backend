@@ -1,6 +1,3 @@
-// OpenAPI registry — zod schemas register ที่นี่ เพื่อ gen spec (ADR-0010)
-// NOTE: @asteasolutions/zod-to-openapi v9 peer-require zod v4 — ใช้ `zod/v4`
-// (มาในตัว zod@3.25) สำหรับ schema ที่ลงทะเบียน; contract จริง (v3 classic) คงอยู่ที่ไฟล์ข้างเคียง
 import { extendZodWithOpenApi, OpenAPIRegistry } from "@asteasolutions/zod-to-openapi";
 import { z } from "zod/v4";
 import { errorEnvelopeSchema } from "./envelope.js";
@@ -15,8 +12,6 @@ export const notificationBatchSchema = z.union([
 
 export { errorEnvelopeSchema };
 
-// ── registrations สำหรับ /openapi-json (ADR-0010) ─────────────────────────
-// errorEnvelopeSchema (v3) mirror เป็น v4 เพื่อ generator (peer zod v4)
 const errorEnvelopeV4 = z.object({
   error: z.object({
     type: z.string(),
@@ -25,7 +20,7 @@ const errorEnvelopeV4 = z.object({
     param: z.string().optional(),
   }),
 });
-// รูปร่าง mirror ตาม notification.ts / task.ts (v3) — spec-facing เท่านั้น
+
 const notificationResponseSchema = z.object({
   object: z.literal("notification"),
   notification_id: z.string(),
@@ -86,14 +81,11 @@ export const registeredSchemas = {
   Task: registry.register("Task", taskResponseSchema as never),
 };
 
-// extendZodWithOpenApi เติม .openapi บน prototype ตอน runtime; zod/v4 subpath ไม่มี typing นี้ — cast ครั้งเดียวที่นี่
-// NB: .openapi() คืน instance ใหม่ที่แปะ metadata แล้ว (ต้นฉบับไม่แก้) — ต้องใช้ค่าที่คืน
 function oa<T>(schema: T, meta: Record<string, unknown>): T {
   const patched = schema as { openapi: (m: Record<string, unknown>) => T };
   return patched.openapi(meta);
 }
 
-// ── session responses (mirror ของ buildSession + toUserResponse) ──────────
 const sessionUserSchema = z.object({
   object: z.literal("user"),
   user_id: z.string(),
@@ -209,7 +201,6 @@ registry.registerPath({
   },
 });
 
-// ── @Public endpoints ที่ยังไม่มีรายละเอียดเต็ม — ประกาศ security: [] กันโดน default bearer ──
 registry.registerPath({
   path: "/auth/refresh",
   method: "post",
@@ -232,7 +223,6 @@ registry.registerPath({
   },
 });
 
-// mirror ของ registrationSchema (contracts/registration.ts, v3) — spec-facing เท่านั้น
 const registrationRequestSchema = z.object({
   account_type: oa(z.enum(["institutional", "citizen"]), {
     description: "institutional = นักวิจัยสถาบัน (ต้องระบุ organization), citizen = ประชาชนทั่วไป",
@@ -331,7 +321,7 @@ registry.registerPath({
     },
   },
 });
-// ── GET /users/username-available ──────────────────────────────────────────
+
 export const UsernameAvailability = registry.register(
   "UsernameAvailability",
   z.object({
@@ -349,7 +339,6 @@ registry.registerPath({
   operationId: "usernameAvailable",
   security: [],
   request: {
-    // lib รับ query เป็น ZodObject เดียว — แต่ละ key กลายเป็น query parameter เอง
     query: z.object({
       username: oa(z.string().min(1), { description: "ชื่อผู้ใช้ที่ต้องการตรวจ", example: "somchai.j" }),
     }),
@@ -376,8 +365,6 @@ registry.registerPath({
   },
 });
 
-// ── POST bodies — example ทุก endpoint (projects/plans/files/tasks) ────────
-
 const fieldInvalid400 = {
   description: "- `field_invalid` — body ผิดรูป (`param` = JSON pointer ชี้ field แรกที่ผิด)",
   content: {
@@ -388,7 +375,6 @@ const fieldInvalid400 = {
   },
 };
 
-// ── POST /projects ────────────────────────────────────────────────────────
 const createProjectRequestSchema = z.object({
   project_name: oa(z.string().min(1), { description: "ชื่อโครงการ", example: "โครงการดิจิทัลภาพถ่ายมรดกไทย" }),
   description: oa(z.string().optional(), { description: "คำอธิบายโครงการ", example: "แปลงภาพถ่ายโบราณสถานเป็นดิจิทัลพร้อม metadata" }),
@@ -420,7 +406,6 @@ registry.registerPath({
   },
 });
 
-// ── POST /dmps ────────────────────────────────────────────────────────────
 const createDmpRequestSchema = z.object({
   project_id: oa(z.uuid().optional(), {
     description: "โครงการที่แผนนี้ผูกอยู่ — ใส่ = แผน institutional (ตัดสินโดยคณะกรรมการ), เว้น = แผน independent (finalize เอง)",
@@ -462,7 +447,6 @@ registry.registerPath({
   },
 });
 
-// ── POST /dmps/{dmpId}/draft/restore ──────────────────────────────────────
 registry.registerPath({
   path: "/dmps/{dmpId}/draft/restore",
   method: "post",
@@ -493,7 +477,6 @@ registry.registerPath({
   },
 });
 
-// ── approve / reject ──────────────────────────────────────────────────────
 const decideRequestSchema = z.object({
   position: oa(z.string().trim().min(1), { description: "ตำแหน่งของผู้ตัดสิน (บันทึกใน approver)", example: "กรรมการสภาวิจัย" }),
   note: oa(z.string().trim().optional(), { description: "หมายเหตุ — approve: เว้นได้, reject: **บังคับ** (ไม่มี → 400 note_required)" }),
@@ -556,7 +539,6 @@ registry.registerPath({
   },
 });
 
-// ── draft_revision เดียว — minor-edits / revisions / submit / finalize ────
 const revisionRequestSchema = z.object({
   draft_revision: oa(z.number().int().nonnegative(), {
     description: "draft_revision ปัจจุบัน (CAS — ไม่ตรง → 409 draft_conflict)",
@@ -592,7 +574,6 @@ registerRevisionPost("/dmps/{dmpId}/revisions", "submitDmpRevision", "ส่ง 
 registerRevisionPost("/dmps/{dmpId}/submit", "submitDmp", "ส่งแผนเข้าพิจารณา (version 1 pending) — institutional เท่านั้น ต้องผ่าน checklist");
 registerRevisionPost("/dmps/{dmpId}/finalize", "finalizeDmp", "ประกาศแผนให้มีผลเอง (independent) — generate tasks จาก outputs ทันที");
 
-// ── POST /projects/{projectId}/files — multipart ──────────────────────────
 registry.registerPath({
   path: "/projects/{projectId}/files",
   method: "post",
@@ -628,7 +609,6 @@ registry.registerPath({
   },
 });
 
-// ── POST /tasks ───────────────────────────────────────────────────────────
 const createTaskRequestSchema = z.object({
   dmp_id: oa(z.string(), { description: "แผนที่งานนี้สังกัด", example: "5d2b7c1a-4e8f-4b3a-9c6d-1f0a2b3c4d5e" }),
   dataset_id: oa(z.string().optional(), { description: "output ที่งานนี้ทำหน้าที่ — ต้องอยู่ในเวอร์ชันที่มีผล", example: "ds-photos-001" }),
@@ -673,7 +653,6 @@ registry.registerPath({
   },
 });
 
-// ── POST /dmps/{dmpId}/tasks/generated ────────────────────────────────────
 const generatedRequestSchema = z.object({
   mode: oa(z.enum(["add", "replace"]), {
     description: "add = เพิ่มบนงานเดิม, replace = ลบ AI task ที่ยังไม่ถูกแตะก่อนเพิ่ม",
@@ -721,7 +700,6 @@ registry.registerPath({
   },
 });
 
-// ── POST /tasks/{taskId}/checklist ────────────────────────────────────────
 registry.registerPath({
   path: "/tasks/{taskId}/checklist",
   method: "post",
@@ -755,7 +733,6 @@ registry.registerPath({
   },
 });
 
-// ── POST /reopen-offers/{offerId}/accept ──────────────────────────────────
 registry.registerPath({
   path: "/reopen-offers/{offerId}/accept",
   method: "post",
@@ -785,9 +762,6 @@ registry.registerPath({
   },
 });
 
-// ── PUT/PATCH bodies — example ทุก endpoint ───────────────────────────────
-
-// ── PUT /dmps/{dmpId}/draft — ส่ง draft ทั้งก้อน + CAS (ADR-0020) ─────────
 registry.registerPath({
   path: "/dmps/{dmpId}/draft",
   method: "put",
@@ -882,7 +856,6 @@ registry.registerPath({
   },
 });
 
-// ── PATCH /tasks/{taskId} ─────────────────────────────────────────────────
 registry.registerPath({
   path: "/tasks/{taskId}",
   method: "patch",
@@ -919,7 +892,6 @@ registry.registerPath({
   },
 });
 
-// ── PUT /tasks/{taskId}/checklist — แทนที่ทั้ง checklist ──────────────────
 registry.registerPath({
   path: "/tasks/{taskId}/checklist",
   method: "put",
@@ -945,7 +917,6 @@ registry.registerPath({
   },
 });
 
-// ── PATCH /tasks/{taskId}/checklist/{itemId} ──────────────────────────────
 registry.registerPath({
   path: "/tasks/{taskId}/checklist/{itemId}",
   method: "patch",
@@ -973,7 +944,6 @@ registry.registerPath({
   },
 });
 
-// ── PUT /tasks/{taskId}/evidence ──────────────────────────────────────────
 registry.registerPath({
   path: "/tasks/{taskId}/evidence",
   method: "put",
@@ -1018,7 +988,6 @@ registry.registerPath({
   },
 });
 
-// ── PATCH /users/me ───────────────────────────────────────────────────────
 registry.registerPath({
   path: "/users/me",
   method: "patch",
@@ -1056,12 +1025,9 @@ registry.registerPath({
   },
 });
 
-// ── GET query parameters — ทุก endpoint ที่รับ filter ─────────────────────
-
 const limitParam = () => oa(z.coerce.number().int().min(1).max(100).optional(), { description: "จำนวนผลลัพธ์ต่อหน้า (มากสุด 100)", example: 20 });
 const cursorParam = () => oa(z.string().optional(), { description: "cursor หน้าถัดไป จาก has_more/next_cursor ของผลลัพธ์ก่อนหน้า" });
 
-// ── GET /tasks — ต้องส่ง project_id หรือ dmp_id อย่างน้อยหนึ่ง ─────────────
 registry.registerPath({
   path: "/tasks",
   method: "get",
@@ -1092,7 +1058,6 @@ registry.registerPath({
   },
 });
 
-// ── GET /files — project_id บังคับ ────────────────────────────────────────
 registry.registerPath({
   path: "/files",
   method: "get",
@@ -1120,7 +1085,6 @@ registry.registerPath({
   },
 });
 
-// ── GET /dmps — committee ต้องส่ง project_id ──────────────────────────────
 registry.registerPath({
   path: "/dmps",
   method: "get",
@@ -1159,7 +1123,6 @@ registry.registerPath({
   },
 });
 
-// ── GET /dmps/{dmpId} — include ───────────────────────────────────────────
 registry.registerPath({
   path: "/dmps/{dmpId}",
   method: "get",
@@ -1181,7 +1144,6 @@ registry.registerPath({
   },
 });
 
-// ── GET /reviews — committee/chief เท่านั้น ───────────────────────────────
 registry.registerPath({
   path: "/reviews",
   method: "get",
@@ -1225,7 +1187,6 @@ registry.registerPath({
   },
 });
 
-// ── GET /notifications ────────────────────────────────────────────────────
 registry.registerPath({
   path: "/notifications",
   method: "get",
@@ -1245,7 +1206,6 @@ registry.registerPath({
   },
 });
 
-// ── GET /projects ─────────────────────────────────────────────────────────
 registry.registerPath({
   path: "/projects",
   method: "get",
@@ -1265,11 +1225,6 @@ registry.registerPath({
   },
 });
 
-// ── AI — quota + SSE streaming (ADR-0018/0023) + thread ───────────────────
-// หมายเหตุการเทส SSE: Swagger UI "Try it out" รอ stream จบแล้วโชว์ raw frames ทีเดียว
-// (ไม่ไหล real-time) — เทสแบบไหลจริงใช้ `curl -N` ดู docs/api/ai.md; ตั้ง ai.mock = true
-// ใน config.toml เพื่อไม่ยิง OpenRouter จริงตอน dev
-
 const idemHeader = () =>
   z.object({
     "Idempotency-Key": oa(z.string(), {
@@ -1278,7 +1233,6 @@ const idemHeader = () =>
     }),
   });
 
-// raw SSE frames ตามที่ sseSink เขียนจริง (event: <type> / data: <json> / blank line)
 const sseExample = [
   'event: status',
   'data: {"event":"status","message":"โควตา AI คงเหลือ 12000 tokens"}',
@@ -1319,7 +1273,6 @@ const conflict409 = {
   },
 };
 
-// ── GET /ai/quota ─────────────────────────────────────────────────────────
 registry.registerPath({
   path: "/ai/quota",
   method: "get",
@@ -1338,7 +1291,6 @@ registry.registerPath({
   },
 });
 
-// ── POST /ai/analyze-proposal ─────────────────────────────────────────────
 registry.registerPath({
   path: "/ai/analyze-proposal",
   method: "post",
@@ -1382,7 +1334,6 @@ registry.registerPath({
   },
 });
 
-// ── POST /dmps/{scope}/ai/{action} — SSE ──────────────────────────────────
 registry.registerPath({
   path: "/dmps/{scope}/ai/{action}",
   method: "post",
@@ -1399,7 +1350,6 @@ registry.registerPath({
       required: true,
       content: {
         "application/json": {
-          // union ตาม validator จริง — chat → chatInputSchema, action อื่น → genericActionInputSchema (passthrough)
           schema: z.union([
             z.object({
               message: oa(z.string().min(1), { description: "ข้อความของผู้ใช้ — บังคับเมื่อ action = chat", example: "สรุปช่องว่างของแผนช่วง data collection" }),
@@ -1427,7 +1377,6 @@ registry.registerPath({
   },
 });
 
-// ── GET /dmps/{scope}/ai-thread ───────────────────────────────────────────
 registry.registerPath({
   path: "/dmps/{scope}/ai-thread",
   method: "get",
@@ -1472,7 +1421,6 @@ registry.registerPath({
   },
 });
 
-// ── PUT /dmps/{scope}/ai-thread/{entryId} ─────────────────────────────────
 registry.registerPath({
   path: "/dmps/{scope}/ai-thread/{entryId}",
   method: "put",
@@ -1528,7 +1476,6 @@ registry.registerPath({
   },
 });
 
-// ── POST /dmps/{scope}/ai-thread/clear ────────────────────────────────────
 registry.registerPath({
   path: "/dmps/{scope}/ai-thread/clear",
   method: "post",
@@ -1552,7 +1499,6 @@ registry.registerPath({
   },
 });
 
-// ── POST /ai-thread/adopt ─────────────────────────────────────────────────
 registry.registerPath({
   path: "/ai-thread/adopt",
   method: "post",

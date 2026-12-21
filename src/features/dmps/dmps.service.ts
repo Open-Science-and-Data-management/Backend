@@ -1,4 +1,3 @@
-// dmps service — use-case layer; กฎ who-sees-what ตาม docs/frontend-api/dmps.md
 import { Inject, Injectable } from "@nestjs/common";
 import { z } from "zod";
 import { validateDraft } from "@/shared/domain-engine/validate-draft.js";
@@ -20,7 +19,6 @@ const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 100;
 const SORTS = ["updated", "title", "status"] as const;
 
-/** ค่า default ของ draft field — ใช้เทียบ locked เมื่อ draft เก็บยังไม่มีค่านั้น */
 const MADMP_DEFAULTS: Record<string, unknown> = { schema_version: MADMP_SCHEMA_VERSION };
 
 export interface DmpVersionResponse {
@@ -77,7 +75,6 @@ export class DmpsService {
     const projectId = parsed.data.project_id;
     let planMode: "institutional" | "independent" | null = null;
     if (projectId !== undefined) {
-      // ต้องเป็นโครงการของผู้เรียก — ไม่ใช่สมาชิก → 404 (ซ่อนการมีอยู่)
       await this.projects.assertVisible(claims, projectId);
       planMode = (await repo.projectPlanMode(this.db, projectId)).at(0)?.mode ?? null;
     }
@@ -117,7 +114,6 @@ export class DmpsService {
     const sort = SORTS.includes((query.sort ?? "") as never) ? (query.sort as "updated" | "title" | "status") : "updated";
     const limit = parseLimit(query.limit);
     const options: repo.ListOptions = {
-      // committee เห็น institutional เท่านั้น — project_id ระบุกรอบ (โครงการ citizen มาทีหลัง)
       authorId: claims.role === "researcher" ? claims.sub : undefined,
       projectId: query.project_id,
       archived: query.archived === "true" && claims.role === "researcher",
@@ -147,12 +143,11 @@ export class DmpsService {
     include: string[],
   ): Promise<DmpResponse> {
     const row = await this.findVisible(claims, dmpId);
-    // include=draft เฉพาะ author — committee ขอก็ไม่ได้ (doc §Retrieve a plan)
+
     const isAuthor = claims.role === "researcher" && row.dmp.createdBy === claims.sub;
     return this.toResponse(row.dmp, row.author, { include, includeDraft: isAuthor, snapshot: true });
   }
 
-  /** 404 เมื่อไม่มีแผน หรือ researcher ไม่ใช่ผู้เขียน (ซ่อนการมีอยู่) — ตาม doc §Who works on a plan */
   private async findVisible(claims: AccessClaims, dmpId: string): Promise<repo.DmpWithAuthor> {
     const row = (await repo.findById(this.db, dmpId)).at(0);
     if (row === undefined) throw new ApiError(404, "dmp_not_found", "No plan with that id");
@@ -161,13 +156,12 @@ export class DmpsService {
       if (row.dmp.createdBy !== claims.sub) throw new ApiError(404, "dmp_not_found", "No plan with that id");
       return row;
     }
-    // committee/chief — เฉพาะ institutional
+
     const mode = row.dmp.planMode ?? (await repo.projectPlanMode(this.db, row.dmp.projectId)).at(0)?.mode;
     if (mode !== "institutional") throw new ApiError(403, "plan_not_reviewable", "The plan is independent; the committee has no part in it");
     return row;
   }
 
-  /** PUT draft ทั้งก้อน (ADR-0020) — ตรวจ type/format เท่านั้น, locked ปฏิเสธ, CAS บน revision */
   async saveDraft(claims: AccessClaims, dmpId: string, body: unknown) {
     if (claims.role !== "researcher") throw new ApiError(403, "not_a_researcher", "Only researchers edit drafts");
     const row = (await repo.findById(this.db, dmpId)).at(0);
@@ -182,8 +176,6 @@ export class DmpsService {
     if (!parsedBody.success) throw fieldInvalid(parsedBody.error);
     const { draft_revision: revision, draft: draftInput } = parsedBody.data;
 
-    // locked fields — เทียบกับค่าเดิมใน draft; begin/end แก้ได้จนกว่าแผนมีผล (doc §Update a draft)
-    // เช็ค key จาก input ดิบ — zod เติม default (เช่น schema_version) ให้ output เสมอ
     let rawDraft: Record<string, unknown> = {};
     if (body !== null && typeof body === "object" && "draft" in body) {
       const d = body.draft;
@@ -200,10 +192,9 @@ export class DmpsService {
 
     const updated = (await repo.updateDraft(this.db, dmpId, { draft: draftInput, expectedRevision: revision })).at(0);
     if (updated === undefined) {
-      // CAS ไม่ผ่าน — คืน draft ปัจจุบันให้ rebase (ADR-0020)
       const latest = (await repo.findById(this.db, dmpId)).at(0);
       if (latest === undefined) throw new ApiError(404, "dmp_not_found", "No plan with that id");
-      // Archived since the read above: say so, not "changed".
+
       assertLive(latest.dmp);
       throw new ApiError(409, "draft_conflict", "The draft changed since your last read", undefined, {
         draft: latest.dmp.draft,
@@ -218,7 +209,6 @@ export class DmpsService {
     };
   }
 
-  /** discard — กลับไปยังสิ่งที่ส่ง/มีผลแล้ว; แผนที่ไม่เคยส่ง → 409 never_submitted (archive แทน) */
   async discardDraft(claims: AccessClaims, dmpId: string): Promise<DmpResponse> {
     if (claims.role !== "researcher") throw new ApiError(403, "not_a_researcher", "Only researchers edit drafts");
     const row = (await repo.findById(this.db, dmpId)).at(0);
@@ -239,8 +229,6 @@ export class DmpsService {
     return this.toResponse(updated, row.author, { include: [], includeDraft: true, snapshot: true });
   }
 
-  /** restore — โหลด snapshot ของเวอร์ชันเข้า working draft; pending restore ไม่ได้;
-   * restore in force = ทิ้ง edit ไม่จด; เวอร์ชันอื่น = แก้ธรดา + จด restored_from (flow #10) */
   async restore(claims: AccessClaims, dmpId: string, body: unknown): Promise<DmpResponse> {
     const row = await this.findOwnedDraft(claims, dmpId);
     assertLive(row.dmp);
@@ -267,25 +255,22 @@ export class DmpsService {
     return this.toResponse(updated, row.author, { include: [], includeDraft: true, snapshot: true });
   }
 
-  /** archive — เก็บแผนไว้ข้างนอก; มีผลอยู่ปฏิเสธ (tasks/evidence เป็นหลักฐานงาน — preservation) */
   async archive(claims: AccessClaims, dmpId: string): Promise<DmpResponse> {
     const row = await this.findOwnedDraft(claims, dmpId);
     const archivable = (dmp: DmpRow) => {
       if (dmp.activeVersion !== null) throw new ApiError(409, "plan_in_force", "A plan in force can't be archived");
-      // Archiving is the author's tidying up; it mustn't strand the
-      // committee's decision. Withdrawing a submission would be its own action.
+
       if (dmp.status === "pending") {
         throw new ApiError(409, "plan_pending_review", "The plan is waiting on the committee's decision and can't be archived");
       }
     };
-    // Already archived: nothing changes, archived_at included.
+
     if (row.dmp.archivedAt !== null) {
       return this.toResponse(row.dmp, row.author, { include: [], includeDraft: true, snapshot: true });
     }
     archivable(row.dmp);
     const updated = (await repo.setArchived(this.db, dmpId, true)).at(0);
     if (updated === undefined) {
-      // Something committed between the check above and the write: say what.
       const latest = (await repo.findById(this.db, dmpId)).at(0);
       if (latest === undefined) throw new ApiError(404, "dmp_not_found", "No plan with that id");
       if (latest.dmp.archivedAt !== null) {
@@ -297,7 +282,6 @@ export class DmpsService {
     return this.toResponse(updated, row.author, { include: [], includeDraft: true, snapshot: true });
   }
 
-  /** unarchive — นำกลับมาไม่เปลี่ยนแปลง */
   async unarchive(claims: AccessClaims, dmpId: string): Promise<DmpResponse> {
     const row = await this.findOwnedDraft(claims, dmpId);
     const updated = (await repo.setArchived(this.db, dmpId, false)).at(0);
@@ -305,7 +289,6 @@ export class DmpsService {
     return this.toResponse(updated, row.author, { include: [], includeDraft: true, snapshot: true });
   }
 
-  /** submit (institutional) — ผ่าน dmpSchema ครบ + draft_revision ตรง → version 1 pending (flow #5) */
   async submit(claims: AccessClaims, dmpId: string, body: unknown): Promise<DmpResponse> {
     const row = await this.findOwnedDraft(claims, dmpId);
     assertLive(row.dmp);
@@ -367,14 +350,12 @@ export class DmpsService {
       return await this.toResponse(dmp, row.author, { include: ["versions"], includeDraft: true, snapshot: true });
     } catch (error) {
       if (isUniqueViolation(error)) {
-        // QS-1 — submit ขนาน: Postgres ปฏิเสธตัวที่สองเอง
         throw new ApiError(409, "already_submitted", "The plan already has a submission");
       }
       throw error;
     }
   }
 
-  /** finalize (independent) — version ออกผล + tasks ชุดแรกใน tx เดียว (flow #7) */
   async finalize(claims: AccessClaims, dmpId: string, body: unknown): Promise<DmpResponse> {
     const row = await this.findOwnedDraft(claims, dmpId);
     assertLive(row.dmp);
@@ -441,7 +422,6 @@ export class DmpsService {
     }
   }
 
-  /** minor edits — ทุก change ต้อง minor; fold ลง version in force ทันที (flow #8) */
   async saveMinorEdits(claims: AccessClaims, dmpId: string, body: unknown): Promise<DmpVersionResponse> {
     const row = await this.findOwnedDraft(claims, dmpId);
     assertLive(row.dmp);
@@ -471,7 +451,6 @@ export class DmpsService {
     }
   }
 
-  /** submit revision — major/minor ก็ได้ แต่ต้องมีการแก้จริง; หนึ่ง pending ต่อแผน (flow #8) */
   async submitRevision(claims: AccessClaims, dmpId: string, body: unknown): Promise<DmpVersionResponse> {
     const row = await this.findOwnedDraft(claims, dmpId);
     assertLive(row.dmp);
@@ -529,7 +508,6 @@ export class DmpsService {
     }
   }
 
-  /** approve/reject — committee/chief เท่านั้น; approve → carry/drop + tasks + notifications (flow #6, #8–#9) */
   async decide(
     claims: AccessClaims,
     dmpId: string,
@@ -545,7 +523,7 @@ export class DmpsService {
     if (mode !== "institutional") {
       throw new ApiError(403, "plan_not_reviewable", "The plan is independent; the committee has no part in it");
     }
-    // The researcher set it aside while it waited: no decision until it's back.
+
     assertLive(row.dmp);
     const parsed = z
       .object({ position: z.string().trim().min(1), note: z.string().trim().optional() })
@@ -574,7 +552,7 @@ export class DmpsService {
           dropped_minor_edits: version.droppedEdits ?? null,
         };
       }
-      // note ไม่เป็น null แล้ว — guard ด้านบนคืน 400 ก่อนถึงบรรทัดนี้ (reject เท่านั้น)
+
       if (note === null) throw new ApiError(400, "note_required", "A note is required");
       const { dmp, version } = await repo.rejectTx(this.db, { dmpId, number, decidedBy: claims.sub, note, approver });
       return { ...toVersionResponse(version), approver, plan_status: dmp.status };
@@ -586,8 +564,6 @@ export class DmpsService {
     }
   }
 
-  /** author-only gate ของ use-case submit/finalize — แผนต้องเป็นของผู้เรียก */
-  /** A guarded write changed no row: archived meanwhile, gone, or a real failure. */
   private async whyNotWritten(dmpId: string, failure: string): Promise<ApiError> {
     const latest = (await repo.findById(this.db, dmpId)).at(0);
     if (latest === undefined) return new ApiError(404, "dmp_not_found", "No plan with that id");
@@ -604,7 +580,6 @@ export class DmpsService {
     return row;
   }
 
-  /** ร่าง plan response — content top-level อ่านจาก draft, review_snapshot = pending → in force → draft */
   private async toResponse(
     dmp: DmpRow,
     author: Pick<AuthorRow, "userId" | "name" | "surname">,
@@ -668,7 +643,7 @@ export function toVersionResponse(v: VersionRow): DmpVersionResponse {
     approver: null,
     note: v.decisionNote,
     minor_edits: (v.minorEdits ?? []) as unknown[],
-    // QS-2 — จดคู่ carried/dropped ให้ read model อ่านย้อนหลังได้ (ไม่หายเงียบ)
+
     carried_minor_edits: (v.carriedEdits ?? []),
     dropped_minor_edits: (v.droppedEdits ?? []),
   };
@@ -680,7 +655,6 @@ function asArray(raw?: string | string[]): string[] {
   return arr.flatMap((v) => v.split(",")).map((v) => v.trim()).filter((v) => v.length > 0);
 }
 
-/** เทียบค่า locked field — วันที่ parse แล้วเป็น Date ส่วน JSONB เก็บเป็น ISO string (มี/ไม่มีเวลา) */
 function valuesEqual(incoming: unknown, stored: unknown): boolean {
   if (incoming instanceof Date && typeof stored === "string" && stored.length >= 10) {
     return incoming.toISOString().slice(0, 10) === stored.slice(0, 10);
@@ -688,14 +662,12 @@ function valuesEqual(incoming: unknown, stored: unknown): boolean {
   return JSON.stringify(incoming ?? null) === JSON.stringify(stored ?? null);
 }
 
-/** draft_revision จาก body — ขาด/ผิดรูป → 400 field_invalid */
 function parseRevision(body: unknown): number {
   const result = z.object({ draft_revision: z.number().int().nonnegative() }).safeParse(body);
   if (!result.success) throw fieldInvalid(result.error);
   return result.data.draft_revision;
 }
 
-/** Postgres unique violation (QS-1 — สถานะขัดกันให้ DB ตัดสิน) */
 function isUniqueViolation(error: unknown): boolean {
   const cause = error instanceof Error ? (error as { cause?: { code?: string } }).cause : undefined;
   return cause?.code === "23505";

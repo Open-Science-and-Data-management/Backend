@@ -2,7 +2,6 @@ import { z } from "zod";
 import { webUrlSchema } from "./web-url.js";
 import { DataAccess } from "./enums.js";
 
-// DCAT Distribution schema
 export const distributionSchema = z.object({
   distribution_id: z.string().optional(),
   file_id: z.string().optional(),

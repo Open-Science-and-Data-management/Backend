@@ -1,4 +1,3 @@
-// auth controller — บาง; cookie + body เท่านั้น
 import { Body, Controller, Delete, Inject, Post, Req, Res } from "@nestjs/common";
 import type { Request, Response } from "express";
 import { AuthService } from "./auth.service.js";

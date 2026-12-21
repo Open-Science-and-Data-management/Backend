@@ -50,7 +50,7 @@ GPU embedding: `TransformersEmbedding` ใช้ CUDA/fp16 ก่อน แล�
 - **DI**: Nest constructor injection; DB provided via `@Inject(DB)` symbol token from the `@Global` `DatabaseModule`; repositories are DI-free plain functions taking `Db`.
 - **Async**: plain async/await; no RxJS streams except SSE (discriminated union in `src/shared/contracts/envelope.ts`).
 - **Domain logic**: keep deterministic logic in `shared/domain-engine/` as pure functions; services orchestrate, repositories query.
-- Comments and docs are mostly Thai; architecture comments reference ADR numbers and arc42 sections (e.g. `ADR-0020`, arc42 §5.3).
+- **ไม่มีคอมเมนต์ในโค้ด**: ห้ามเขียนคอมเมนต์ (บรรทัดเดียว, block, JSDoc) ในไฟล์ `.ts` ทุกประเภท เพราะโค้ดอัปเดตแล้วคอมเมนต์ไม่ตาม เกิดคอมเมนต์ล้าสมัยหลอกใจ ถ้าโค้ดอ่านเข้าใจยาก ให้แก้ชื่อตัวแปร/ฟังก์ชัน หรือย้ายตรรกะไปฟังก์ชันที่ตั้งชื่อชัด ส่วนเหตุผลเชิงสถาปัตยกรรม (ADR, arc42) ให้เขียนใน `docs/decisions/` และ `docs/architecture/` แทน
 
 ## Important Files
 

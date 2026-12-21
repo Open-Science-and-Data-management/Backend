@@ -31,4 +31,10 @@ export default tseslint.config(
       "@typescript-eslint/no-restricted-imports": ["error", { patterns: boundaryForbidden }],
     },
   },
+  {
+    files: ["src/shared/adapters/mock-ai/mock-ai-client.ts"],
+    rules: {
+      "@typescript-eslint/require-await": "off",
+    },
+  },
 );

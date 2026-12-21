@@ -1,4 +1,3 @@
-// dmps repository — Drizzle เดียวต่อ flow; snake_case response ตาม FE contract
 import { and, asc, desc, eq, ilike, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { carryEdits, rebaseWorkingCopy } from "@/shared/domain-engine/carry.js";
@@ -19,10 +18,6 @@ export type AuthorRow = typeof users.$inferSelect;
 export type DmpWithAuthor = { dmp: DmpRow; author: AuthorRow };
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
-/**
- * outbox ไป GakuNin RDM (ADR-0032) — เรียกใน tx เดียวกับที่ทำให้ version in force เปลี่ยน
- * แถวเดียวต่อแผน: enqueue ซ้ำ = ส่งเวอร์ชันล่าสุดครั้งเดียว, ล้าง claim_token กันผลรอบเก่าทับ
- */
 export async function enqueueRdmSync(tx: Tx | Db, dmpId: string, versionNumber: number): Promise<void> {
   const now = new Date();
   await tx
@@ -47,7 +42,6 @@ export function create(
   db: Db,
   input: { projectId: string | null; createdBy: string; planMode: "institutional" | "independent" | null },
 ): Promise<DmpRow[]> {
-  // แผนใหม่ = draft ว่าง — plan_mode ตามโครงการจนกว่า submit แรก (freeze ตอนนั้น)
   return db
     .insert(dmps)
     .values({ projectId: input.projectId, createdBy: input.createdBy, planMode: input.planMode, draft: {}, title: "" })
@@ -65,8 +59,6 @@ export function listVersions(db: Db, dmpId: string): Promise<VersionRow[]> {
 export function countVersions(db: Db, dmpId: string) {
   return db.select({ n: sql<number>`count(*)::int` }).from(dmpVersions).where(eq(dmpVersions.dmpId, dmpId));
 }
-
-// ── list filters ───────────────────────────────────────────────────────────
 
 export interface ListOptions {
   authorId?: string;
@@ -98,7 +90,7 @@ export function list(db: Db, options: ListOptions): Promise<DmpWithAuthor[]> {
       : options.sort === "status"
         ? asc(dmps.status)
         : desc(dmps.updatedAt);
-  // limit+1 เพื่อรู้ has_more แบบ Stripe (ADR-0015)
+
   return db
     .select({ dmp: dmps, author: users })
     .from(dmps)
@@ -112,7 +104,6 @@ export function count(db: Db, options: ListOptions) {
   return db.select({ n: sql<number>`count(*)::int` }).from(dmps).where(buildListWhere(options));
 }
 
-/** PUT draft — CAS บน draft_revision (ADR-0020); 0 rows = มีใครแก้ก่อน → conflict */
 export function updateDraft(
   db: Db,
   dmpId: string,
@@ -125,14 +116,11 @@ export function updateDraft(
       draftRevision: input.expectedRevision + 1,
       updatedAt: new Date(),
     })
-    // An archived plan takes no writes: 0 rows, as for a stale revision; the
-    // caller tells the two apart.
+
     .where(and(eq(dmps.dmpId, dmpId), eq(dmps.draftRevision, input.expectedRevision), isNull(dmps.archivedAt)))
     .returning();
 }
 
-/** discard/restore — กลับไป snapshot; revision ก้าวต่อเพื่อกัน race;
- * restoredFrom จดเมื่อ restore เวอร์ชันอื่น (ไม่ใช่ in force) — edit ถัดไปจดลง minor_edits แล้วเคลียร์ */
 export async function resetDraftToSnapshot(
   db: Db,
   dmpId: string,
@@ -151,17 +139,11 @@ export async function resetDraftToSnapshot(
     .returning();
 }
 
-/** archive/unarchive — ไม่มีทางลบแผน (preservation); archived_at เท่านั้น */
 export function setArchived(db: Db, dmpId: string, archived: boolean): Promise<DmpRow[]> {
   return db
     .update(dmps)
     .set({ archivedAt: archived ? new Date() : null, updatedAt: new Date() })
-    // Archived only from a quiet state, checked on the row the UPDATE writes
-    // (Postgres re-checks these columns on the latest row after waiting for a
-    // lock, so a submit/approve/finalize that commits first is seen): not in
-    // force, not waiting on the committee (status "pending" exactly when a
-    // version is pending), not archived already. 0 rows otherwise; the
-    // caller says which.
+
     .where(
       archived
         ? and(
@@ -175,8 +157,6 @@ export function setArchived(db: Db, dmpId: string, archived: boolean): Promise<D
     .returning();
 }
 
-/** ส่งอนุมัติ (institutional) — freeze mode + version pending ใน tx เดียว;
- *  partial unique (dmp_versions_one_pending_uq / dmp_versions_dmp_number_uq) บังคับขนานเอง (QS-1) */
 export async function submitTx(
   db: Db,
   input: { dmpId: string; snapshot: unknown; title: string; planMode: "institutional"; submittedBy: string },
@@ -227,7 +207,6 @@ export interface TaskInsert {
   sourceVersionId: string;
 }
 
-/** finalize (independent) — version ออกผลทันที + task generator + notification ใน tx เดียว (หมวด 4.4) */
 export async function finalizeTx(
   db: Db,
   input: {
@@ -260,7 +239,7 @@ export async function finalizeTx(
         editType: "major",
         submittedBy: input.finalizedBy,
         submittedAt: new Date(),
-        decidedBy: input.finalizedBy, // author เป็น approver ของตัวเอง (independent)
+        decidedBy: input.finalizedBy,
         decidedAt: new Date(),
       })
       .returning();
@@ -308,7 +287,6 @@ export async function finalizeTx(
   });
 }
 
-/** committee/chief ทุกคน — ผู้รับ review_requested */
 export function reviewers(db: Db) {
   return db
     .select({ userId: users.userId })
@@ -331,7 +309,6 @@ export async function addNotifications(
   await db.insert(notifications).values(rows);
 }
 
-/** ตัดสิน approve — activate + carry/drop (QS-2) + task generator + notifications ใน tx เดียว (หมวด 4.4) */
 export async function approveTx(
   db: Db,
   input: {
@@ -344,7 +321,7 @@ export async function approveTx(
 ): Promise<{ dmp: DmpRow; version: VersionRow }> {
   return db.transaction(async (tx) => {
     await lockLivePlan(tx, input.dmpId);
-    // CAS บน status pending — ตัดสินซ้ำ → 0 rows
+
     const decided = await tx
       .update(dmpVersions)
       .set({
@@ -372,8 +349,6 @@ export async function approveTx(
     let carried: unknown = null;
     let dropped: unknown = null;
     if (!isFirst && inForce !== undefined) {
-      // QS-2 — minor fixes ที่ fold บน version in force ระหว่างรอ: carry หรือจด dropped
-      // jsonb ที่เก็บไว้คือ DmpDraftInput ที่ผ่าน validateDraft ตอน submit — คืน type ให้ engine
       const base = (version.basedOnSnapshot ?? inForce.snapshot) as DmpDraftInput;
       const inForceSnapshot = inForce.snapshot as DmpDraftInput;
       const carry = carryEdits(base, inForceSnapshot, newSnapshot);
@@ -383,9 +358,9 @@ export async function approveTx(
         .update(dmpVersions)
         .set({ carriedEdits: carry.carried, droppedEdits: carry.dropped })
         .where(eq(dmpVersions.versionId, version.versionId));
-      // rebase working copy ของผู้เขียน (แต่งจาก base เดิม) ต่อท้าย snapshot ใหม่
+
       const rebased = rebaseWorkingCopy(current.draft as DmpDraftInput, newSnapshot, base);
-      // tasks ของ output ที่ revision ลบออก → cancelled (จด reason — preservation)
+
       const oldIds = datasetIds(inForceSnapshot);
       const newIds = datasetIds(newSnapshot);
       const removed = [...oldIds].filter((id) => !newIds.has(id) && id !== "");
@@ -409,7 +384,6 @@ export async function approveTx(
         .where(eq(dmps.dmpId, input.dmpId));
     }
 
-    // task generator — deterministic จาก outputs ใน snapshot ใหม่ (ชุดแรกเมื่อไม่มี tasks_generated)
     let generated: { title: string; details: string; lifecycleStage: "collect" | "process" | "analyse" | "preserve" | "share"; priority: "low" | "medium" | "high"; datasetId: string }[] = [];
     if (!current.tasksGenerated) {
       const outputs = Array.isArray(newSnapshot.dataset) ? newSnapshot.dataset as Record<string, unknown>[] : [];
@@ -480,7 +454,6 @@ export async function approveTx(
   });
 }
 
-/** ตัดสิน reject — first submission กลับ draft; revision: version in force คงเดิม (ADR-0021) */
 export async function rejectTx(
   db: Db,
   input: { dmpId: string; number: number; decidedBy: string; note: string; approver: { user_id: string; name: string; position: string; mbox: string | null } },
@@ -503,7 +476,7 @@ export async function rejectTx(
 
     const current = (await tx.select().from(dmps).where(eq(dmps.dmpId, input.dmpId)).limit(1)).at(0);
     if (current === undefined) throw new Error("dmp disappeared during reject");
-    // revision ถูกส่งกลับ → แผนยัง approved; first submission → กลับ draft
+
     const backToDraft = current.activeVersion === null;
     const updated = (
       await tx
@@ -525,7 +498,6 @@ export async function rejectTx(
   });
 }
 
-/** submit revision — version ถัดไปแบบ pending; จด changes + based_on_snapshot (in force ตอน submit) */
 export async function revisionTx(
   db: Db,
   input: {
@@ -584,7 +556,7 @@ export async function revisionTx(
     const dmp = (
       await tx
         .update(dmps)
-        .set({ status: "pending", updatedAt: new Date(), restoredFrom: null }) // revision จด changes เองครบ
+        .set({ status: "pending", updatedAt: new Date(), restoredFrom: null })
         .where(eq(dmps.dmpId, input.dmpId)).returning()
     ).at(0);
     if (dmp === undefined) throw new Error("dmp update failed during revision");
@@ -612,8 +584,6 @@ export async function revisionTx(
   });
 }
 
-/** ไม่มีอะไรแก้ตั้งแต่ version in force */
-/** minor edits — fold ลง snapshot ของ version in force + จด minor_edits; pending ไม่ถูกแตะ (flow #8) */
 export async function minorEditsTx(
   db: Db,
   input: { dmpId: string; draft: DmpDraftInput; activeVersion: number; hasPending: boolean },
@@ -633,11 +603,10 @@ export async function minorEditsTx(
     const inForceSnapshot = inForce.snapshot as DmpDraftInput;
     const changes = diffDraft(input.draft, inForceSnapshot);
     if (changes.length === 0) throw new NoNewEditsError();
-    // ระหว่าง revision รอ — major อยู่กับ pending แล้ว, fold เฉพาะ minor ได้;
-    // ไม่มี pending → major ต้องยิง revision แทน
+
     if (!input.hasPending && classify(changes) === "major") throw new EditsIncludeMajorError();
     const folded = foldMinor(inForceSnapshot, input.draft, changes);
-    // restore เวอร์ชันอื่นไว้ → จด restored_from ทุก entry ที่ fold ครั้งนี้ แล้วเคลียร์
+
     const restoredFrom = current.restoredFrom;
     const newEdits = restoredFrom === null ? folded.minorEdits : folded.minorEdits.map((e) => ({ ...e, restored_from: restoredFrom }));
     const minorEdits = [...((inForce.minorEdits ?? []) as FieldChange[]), ...newEdits];
@@ -649,21 +618,18 @@ export async function minorEditsTx(
       .returning();
     const version = updated.at(0);
     if (version === undefined) throw new Error("minor edits update failed");
-    // snapshot ของ version in force เปลี่ยน → ส่งให้ RDM ใหม่
+
     await enqueueRdmSync(tx, input.dmpId, input.activeVersion);
     return version;
   });
 }
 
-/** ไม่มีอะไรแก้ตั้งแต่ version in force */
 export class NoNewEditsError extends Error {}
 
-/** มี major ปน — ต้องยิง revision/finalize แทน */
 export class EditsIncludeMajorError extends Error {}
 
 export class NotPendingError extends Error {}
 
-/** dataset ids ใน snapshot — ตัดสิน output ที่ถูกลบตอน approve revision */
 function datasetIds(snapshot: DmpDraftInput): Set<string> {
   const list = Array.isArray((snapshot as Record<string, unknown>).dataset)
     ? ((snapshot as Record<string, unknown>).dataset as unknown[])
@@ -671,7 +637,6 @@ function datasetIds(snapshot: DmpDraftInput): Set<string> {
   return new Set(list.map((d) => (d !== null && typeof d === "object" && typeof (d as Record<string, unknown>).dataset_id === "string" ? (d as Record<string, unknown>).dataset_id as string : "")));
 }
 
-/** plan_mode ยังไม่ freeze → ตามโครงการ (ใช้ตรวจ committee visibility ของแผน draft) */
 export function projectPlanMode(db: Db, projectId: string | null) {
   if (projectId === null) return Promise.resolve([]);
   return db

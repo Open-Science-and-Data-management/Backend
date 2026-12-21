@@ -1,4 +1,3 @@
-// rdm repository — outbox rdm_syncs (ADR-0032); enqueue อยู่ที่ dmps.repository (ใน tx ของ lifecycle)
 import { and, eq, sql } from "drizzle-orm";
 import { dmpVersions, dmps, notifications, rdmSyncs } from "@/database/schema/index.js";
 import type { Db } from "@/features/dmps/dmps.repository.js";
@@ -17,10 +16,6 @@ export async function findSync(db: Db, dmpId: string): Promise<RdmSyncRow | unde
   return (await db.select().from(rdmSyncs).where(eq(rdmSyncs.dmpId, dmpId)).limit(1)).at(0);
 }
 
-/**
- * claim แถวที่ถึงเวลา (queued) หรือค้าง (sending นานเกิน staleMinutes = worker ตาย)
- * SKIP LOCKED — หลาย worker ไม่ได้แถวซ้ำ; attempts นับครั้งที่เริ่มส่ง
- */
 export async function claimDue(db: Db, input: { batchSize: number; staleMinutes: number; token: string }): Promise<ClaimedSync[]> {
   const result = await db.execute<{
     dmp_id: string;
@@ -49,7 +44,6 @@ export async function claimDue(db: Db, input: { batchSize: number; staleMinutes:
   }));
 }
 
-/** snapshot ของเวอร์ชันที่ต้องส่ง + ข้อมูลแผน */
 export async function loadVersion(db: Db, dmpId: string, versionNumber: number) {
   return (
     await db
@@ -66,10 +60,6 @@ export async function loadVersion(db: Db, dmpId: string, versionNumber: number) 
   ).at(0);
 }
 
-/**
- * ส่งสำเร็จ — node/url จดเสมอ (project ถูกสร้างไปแล้วจริง ห้ามหาย)
- * แต่สถานะ synced จดเฉพาะเมื่อ claim ยังเป็นของเรา (ไม่มี enqueue ใหม่แทรก)
- */
 export async function markSynced(
   db: Db,
   input: { dmpId: string; token: string; versionNumber: number; nodeId: string; url: string },
@@ -103,7 +93,6 @@ export async function markRetry(
     .where(and(eq(rdmSyncs.dmpId, input.dmpId), eq(rdmSyncs.claimToken, input.token)));
 }
 
-/** เลิก retry — คืน true เมื่อแถวยังเป็นของเรา (ใช้ตัดสินว่าต้องแจ้งเตือนไหม) */
 export async function markFailed(db: Db, input: { dmpId: string; token: string; error: string }): Promise<boolean> {
   const rows = await db
     .update(rdmSyncs)

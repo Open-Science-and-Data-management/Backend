@@ -1,4 +1,3 @@
-// tasks service — use-case layer; preservation rules ตาม docs/frontend-api/tasks.md
 import { Inject, Injectable } from "@nestjs/common";
 import { eq, inArray } from "drizzle-orm";
 import { z } from "zod";
@@ -45,7 +44,6 @@ const acceptSchema = z.object({ task_ids: z.array(z.string()).min(1) });
 
 type EvidenceRequirement = repo.EvidenceRequirement;
 
-/** Task object ตาม docs/frontend-api/tasks.md — ค่าว่างเป็น null ตาม contract */
 export interface TaskResponse {
   object: "task";
   task_id: string;
@@ -84,9 +82,6 @@ export class TasksService {
     @Inject(ProjectsService) private readonly projects: ProjectsService,
   ) {}
 
-  // ── visibility ───────────────────────────────────────────────────────────
-
-  /** admin 403; committee/chief ผ่านสมาชิกโครงการ; researcher = ผู้เขียนแผนเท่านั้น (ไม่ใช่ → 404 ซ่อน) */
   private async assertCanRead(claims: AccessClaims, dmp: DmpRow): Promise<void> {
     if (claims.role === "admin") throw new ApiError(403, "permission_denied", "Admin has no task access");
     if (claims.role === "researcher") {
@@ -107,8 +102,6 @@ export class TasksService {
     if (version === undefined) throw new ApiError(409, "plan_not_in_force", "The plan has no version in force");
     return version;
   }
-
-  // ── mapping ──────────────────────────────────────────────────────────────
 
   private async titleMap(dmp: DmpRow): Promise<Map<string, string>> {
     const version = await repo.activeVersion(this.db, dmp);
@@ -169,8 +162,6 @@ export class TasksService {
     );
   }
 
-  // ── list ─────────────────────────────────────────────────────────────────
-
   async list(
     claims: AccessClaims,
     query: { project_id?: string; dmp_id?: string; status?: string; limit?: string; starting_after?: string },
@@ -208,7 +199,6 @@ export class TasksService {
     };
     const rows = await repo.listTasks(this.db, options);
     if (dmpFilter === undefined) {
-      // project path — โหลดแผนที่หน้านี้ชี้มา เพื่อ map dataset_title
       const dmpIds = [...new Set(rows.map((r) => r.dmpId))];
       const projDmps = dmpIds.length > 0 ? await this.db.select().from(dmps).where(inArray(dmps.dmpId, dmpIds)) : [];
       loadedDmps.push(...projDmps);
@@ -221,8 +211,6 @@ export class TasksService {
     const data = await this.toResponses(page, loadedDmps);
     return listOf(data, start + limit < rows.length, rows.length);
   }
-
-  // ── create ───────────────────────────────────────────────────────────────
 
   async create(claims: AccessClaims, body: unknown): Promise<TaskResponse> {
     if (claims.role !== "researcher") throw new ApiError(403, "not_a_researcher", "Only researchers can create tasks");
@@ -243,7 +231,7 @@ export class TasksService {
         endDate: input.end_date ?? null,
         lifecycleStage: input.lifecycle_stage,
         priority: input.priority,
-        generatedBy: "user", // บังคับ user เสมอ — ไม่ว่า body จะส่งอะไรมา
+        generatedBy: "user",
         sourceVersionId: version.versionId,
       },
     ]);
@@ -252,7 +240,6 @@ export class TasksService {
     return this.toResponse(row, await this.titleMap(dmp));
   }
 
-  /** POST /dmps/:dmp_id/tasks/generated — mode add|replace */
   async createGenerated(claims: AccessClaims, dmpId: string, body: unknown): Promise<Record<string, unknown>> {
     const parsed = generatedBodySchema.safeParse(body);
     if (!parsed.success) throw fieldInvalid(parsed.error);
@@ -267,7 +254,6 @@ export class TasksService {
     }
     let removed = 0;
     if (parsed.data.mode === "replace") {
-      // เฉพาะ AI task ที่ยังไม่ถูกแตะ (ai, todo, 0%, ไม่มี evidence) — อย่างอื่นเก็บ
       removed = await repo.deleteUntouchedAiTasks(this.db, dmpId);
     }
     const kept = await repo.listTasks(this.db, { dmpId });
@@ -300,8 +286,6 @@ export class TasksService {
     };
   }
 
-  // ── update ───────────────────────────────────────────────────────────────
-
   async update(claims: AccessClaims, taskId: string, body: unknown): Promise<TaskResponse> {
     const parsed = updateTaskSchema.safeParse(body);
     if (!parsed.success) throw fieldInvalid(parsed.error);
@@ -329,8 +313,6 @@ export class TasksService {
     return this.toResponse(row, await this.titleMap(dmp));
   }
 
-  // ── complete ─────────────────────────────────────────────────────────────
-
   async complete(claims: AccessClaims, taskId: string): Promise<TaskResponse> {
     const found = await this.ownedTask(claims, taskId);
     const { dmp, task } = found;
@@ -351,7 +333,7 @@ export class TasksService {
       completedAt: new Date(),
       completedBy: claims.sub,
     });
-    // ผลัก output ไปหน้าตาม stage — planned → collected → … (never backwards)
+
     if (task.datasetId !== null) {
       await repo.advanceDatasetStatus(this.db, dmp, version, task.datasetId, repo.STAGE_TARGET[task.lifecycleStage] ?? "collected");
     }
@@ -360,24 +342,21 @@ export class TasksService {
     return this.toResponse(row, await this.titleMap(dmp));
   }
 
-  /** ความต้องการ evidence ตาม stage/output — ADR-0026 */
   private evidenceRequirement(task: TaskRow, dmp: DmpRow): EvidenceRequirement {
     if (task.datasetId === null) return "declared";
     if (task.lifecycleStage === "collect" || task.lifecycleStage === "process" || task.lifecycleStage === "analyse") {
       return "evidence_linked";
     }
-    // preserve/share: ต้องเป็นของ repository — ยกเว้นแผน independent (รับ file|url ชั่วคราว)
+
     if (dmp.planMode === "independent") return "evidence_linked";
     return "system_verified";
   }
-
-  // ── reopen / cancel / delete ─────────────────────────────────────────────
 
   async reopen(claims: AccessClaims, taskId: string): Promise<TaskResponse> {
     const found = await this.ownedTask(claims, taskId);
     const { task, dmp } = found;
     if (task.status !== "done") throw new ApiError(409, "task_not_done", "Only a finished task can be reopened");
-    const checklist = (task.checklist as TaskChecklistItem[]); // evidence + ticks คงอยู่
+    const checklist = (task.checklist as TaskChecklistItem[]);
     const rows = await repo.updateTask(this.db, taskId, {
       status: checklist.some((i) => i.done) ? "in_progress" : "todo",
       completedAt: null,
@@ -420,8 +399,6 @@ export class TasksService {
     return { object: "task", task_id: taskId, deleted: true };
   }
 
-  // ── checklist ────────────────────────────────────────────────────────────
-
   async addChecklistItem(claims: AccessClaims, taskId: string, body: unknown): Promise<TaskResponse> {
     const parsed = checklistAddSchema.safeParse(body);
     if (!parsed.success) throw fieldInvalid(parsed.error);
@@ -455,7 +432,6 @@ export class TasksService {
     return this.saveChecklist(found, checklist.filter((i) => i.item_id !== itemId));
   }
 
-  /** แทนที่เฉพาะ step ที่ยังไม่ถูก tick — step ที่ tick แล้วรอด (preservation) */
   async replaceChecklist(claims: AccessClaims, taskId: string, body: unknown): Promise<TaskResponse> {
     const parsed = checklistReplaceSchema.safeParse(body);
     if (!parsed.success) throw fieldInvalid(parsed.error);
@@ -474,8 +450,6 @@ export class TasksService {
     return this.toResponse(row, await this.titleMap(found.dmp));
   }
 
-  // ── evidence ─────────────────────────────────────────────────────────────
-
   async setEvidence(claims: AccessClaims, taskId: string, body: unknown): Promise<TaskResponse> {
     const parsed = taskEvidenceSchema.safeParse(body);
     if (!parsed.success) throw fieldInvalid(parsed.error);
@@ -486,7 +460,7 @@ export class TasksService {
     }
     const { type: initialType, ref, label } = parsed.data;
     let type = initialType;
-    // DOI ที่วางมาเอง → rdm_deposit เสมอ (classifyPastedEvidence)
+
     if (typeof ref === "string" && DOI_RE.test(ref.trim())) type = "rdm_deposit";
     if (type === "file" && !(await repo.fileOnProject(this.db, ref ?? "", dmp.projectId))) {
       throw new ApiError(404, "file_not_found", "No file with that id on the plan's project", "/ref");
@@ -521,8 +495,6 @@ export class TasksService {
     if (row === undefined) throw new ApiError(500, "internal_error", "Task row disappeared during evidence clear");
     return this.toResponse(row, await this.titleMap(dmp));
   }
-
-  // ── reopen offers ────────────────────────────────────────────────────────
 
   async listReopenOffers(claims: AccessClaims, dmpId: string): Promise<ListEnvelope<Record<string, unknown>>> {
     const dmp = await this.loadDmp(dmpId);
@@ -562,7 +534,7 @@ export class TasksService {
     const dmp = await this.loadDmp(group.dmp_id);
     const version = await this.inForce(dmp);
     const outputs = repo.outputsOf(version.snapshot);
-    // เชื่อมกลับ output ที่กลับมา — ด้วย id ก่อน แล้วค่อยชื่อเดิม (กลับมาใหม่คนละ id)
+
     const match =
       (group.dataset_id !== null ? outputs.find((o) => o.dataset_id === group.dataset_id) : undefined) ??
       outputs.find((o) => o.title === group.dataset_title);
@@ -572,7 +544,7 @@ export class TasksService {
       if (task === undefined) continue;
       await repo.updateTask(this.db, id, {
         datasetId: match?.dataset_id ?? task.datasetId,
-        status: task.cancelledFrom ?? "todo", // กลับไปสถานะเดิมก่อนถูก cancel
+        status: task.cancelledFrom ?? "todo",
         cancelledFrom: null,
         cancelReason: null,
         cancelledAt: null,
@@ -602,8 +574,6 @@ export class TasksService {
     }
     return group;
   }
-
-  // ── helpers ──────────────────────────────────────────────────────────────
 
   private async loadDmp(dmpId: string): Promise<DmpRow> {
     const row = (await this.db.select().from(dmps).where(eq(dmps.dmpId, dmpId)).limit(1)).at(0);

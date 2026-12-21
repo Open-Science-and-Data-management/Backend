@@ -7,6 +7,6 @@ import { DmpsService } from "./dmps.service.js";
   imports: [ProjectsModule],
   controllers: [DmpsController],
   providers: [DmpsService],
-  exports: [DmpsService], // cross-feature: submit/tasks ใน slice ถัดไป, ai (M4)
+  exports: [DmpsService],
 })
 export class DmpsModule {}

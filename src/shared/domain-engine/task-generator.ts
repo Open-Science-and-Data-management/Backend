@@ -1,6 +1,3 @@
-// generateTasks — pure (CON-2): STAGE_PLAN semantics (ADR-0026, port จาก
-// FE aiApi.ts แบบ read-only — ตัด direction/granular ของ AI ออก เพราะชุดแรก
-// ที่ approve/finalize สร้างต้อง deterministic จาก outputsInForce)
 export interface OutputInForce {
   dataset_id: string;
   title: string;
@@ -31,7 +28,7 @@ const STAGE_PLAN: {
 export function generateTasks(outputsInForce: OutputInForce[]): GeneratedTask[] {
   return outputsInForce.flatMap((output) =>
     STAGE_PLAN
-      // A closed output is never published, so no share task is proposed.
+
       .filter((s) => !(s.stage === "share" && output.access === "closed"))
       .map((s) => ({
         title: `${s.verb}: ${output.title}`,

@@ -1,5 +1,3 @@
-// MockRdmClient — dev/CI ไม่ยิง network (rdm.mock = true) — ADR-0032
-// จำไฟล์ล่าสุดต่อ node ไว้ใน memory ให้ test อ่านย้อนได้
 import { randomUUID } from "node:crypto";
 import type { RdmClient, RdmDepositInput, RdmDepositResult } from "@/shared/ports/rdm-client.js";
 

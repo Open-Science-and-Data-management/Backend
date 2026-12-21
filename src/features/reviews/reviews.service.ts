@@ -1,4 +1,3 @@
-// reviews service — read model /reviews (flow #6 มุมกรรมการ); รูปร่างตาม docs/frontend-api/reviews.md
 import { Inject, Injectable } from "@nestjs/common";
 import { ApiError } from "@/shared/http/error-envelope.js";
 import { listOf, type ListEnvelope } from "@/shared/contracts/envelope.js";
@@ -32,12 +31,10 @@ export interface ReviewResponse {
   note: string | null;
 }
 
-/** UTC วันที่ 0 นาฬิกา — days_waiting นับปฏิทิน ไม่นับชั่วโมง */
 function utcMidnight(d: Date): number {
   return Math.floor(d.getTime() / DAY_MS) * DAY_MS;
 }
 
-/** timeline — เทียบวันนี้กับ begin/end ของ version in force (ไม่มี → draft): "Week N of M" / "Starts …" / "Timeline ended" / "No timeline set" */
 export function timelineOf(snapshot: unknown): string {
   const s = (snapshot ?? {}) as Record<string, unknown>;
   const begin = s.begin_date;
@@ -60,7 +57,6 @@ export function timelineOf(snapshot: unknown): string {
   return `Week ${String(week)} of ${String(weeks)}`;
 }
 
-/** นับ major/minor จาก FieldChange[] ที่จดไว้บนเวอร์ชัน */
 function changesSummary(changes: unknown): { major: number; minor: number } {
   const list = Array.isArray(changes) ? changes : [];
   let major = 0;

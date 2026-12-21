@@ -1,4 +1,3 @@
-// Postgres pool + Drizzle เดียวสำหรับทั้งแอป — inject ผ่าน DB token
 import { Global, Module } from "@nestjs/common";
 import { createDb } from "./client.js";
 

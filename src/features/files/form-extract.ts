@@ -1,32 +1,27 @@
-// form-extract — pure functions: raw OOXML blocks → FF2569 fields ต่อ template schema (CON-2: ไม่แตะ DB/HTTP)
-// matching เป็นแบบ tolerant: ไม่ใช้เลขข้อในเอกสาร (ซ้ำ/หาย/เพี้ยน — รายงาน §1.1) แต่ใช้ similarity ของข้อความคำถาม
-// + claimed-set ตามลำดับ template ทำให้ deterministic และกันการแย่งย่อหน้ากันเอง
 import type { RawFormDocument } from "./docx-form.js";
 import { ff2569Template, type Ff2569Template, type TemplateField } from "./templates/ff2569.js";
 
 export type FieldType = TemplateField["type"];
 
 export interface ExtractedField {
-  fieldId: string; // child ของ repeated field ใช้ "subactivity[1].concept"
+  fieldId: string;
   sectionId: string;
   type: FieldType;
   question: string;
-  value: string | null; // คำตอบข้อความ (text/long_text/list) — enum ไม่ใส่ข้อความตัวเลือกที่ไม่ติ๊ก
-  enumValue: string | null; // canonical value ของ enum จาก w14:checked (negation-aware)
-  table: string[][] | null; // แถวข้อมูล (ไม่รวม header)
-  imageRid: string | null; // r:embed ของรูปใน field แบบ image
-  /** caption จาก VLM — service เติมหลัง extract (SPEC ff2569 Task 7); extractor เป็น pure function ไม่ตั้งค่านี้ */
+  value: string | null;
+  enumValue: string | null;
+  table: string[][] | null;
+  imageRid: string | null;
+
   caption?: string;
-  matched: boolean; // false = หาคำถามในเอกสารไม่เจอ (miss)
+  matched: boolean;
 }
 
 export interface ExtractResult {
   fields: ExtractedField[];
-  misses: string[]; // fieldId ที่ match คำถามไม่ได้
+  misses: string[];
 }
 
-// ── normalization & similarity ───────────────────────────────────────────────
-// ตัดตัวเลข/วรรณยุกต์ประจาก/สัญลักษณ์ — เลขข้อหายไปจากการเทียบโดยธรรมชาติ (ห้ามแมตช์เลขข้อ — SPEC Boundaries)
 function norm(s: string): string {
   return s.normalize("NFKC").toLowerCase().replace(/[0-9\s\p{P}\p{S}]/gu, "");
 }
@@ -37,7 +32,6 @@ function bigrams(s: string): Set<string> {
   return out;
 }
 
-/** Dice coefficient ของ character bigrams — เหมาะกับไทยที่ไม่มีช่องว่างระหว่างคำ */
 function dice(a: string, b: string): number {
   if (a.length < 2 || b.length < 2) return a === b ? 1 : 0;
   const A = bigrams(a);
@@ -47,9 +41,6 @@ function dice(a: string, b: string): number {
   return (2 * inter) / (A.size + B.size);
 }
 
-/** containment ถือว่าแมตช์เกือบสมบูรณ์ (หัวข้อในเอกสารมี prefix เลขข้อ/เครื่องหมาย);
- *  ย่อหน้ายาว (คำตอบ/คำอธิบาย) เทียบด้วย sliding window ยาว ~1.3×คำถาม กัน dilution ของ bigram;
- *  เนื้อในวงเล็บของคำถาม (เช่น "(ภาษาอังกฤษ)") เป็นตัวแยกคู่คำถามพี่น้อง — เจอในบรรทัด +bonus */
 function similarity(question: string, text: string): number {
   const q = norm(question);
   const t = norm(text);
@@ -66,13 +57,12 @@ function similarity(question: string, text: string): number {
     }
   }
   for (const m of question.matchAll(/\([^)]+\)/g)) {
-    const p = norm(m[0].slice(1, -1)); // m[0] = "(…)" — ตัดวงเล็บออก
-    if (p.length >= 4 && t.includes(p)) score += 0.2; // discriminator เช่น "(ภาษาอังกฤษ)"
+    const p = norm(m[0].slice(1, -1));
+    if (p.length >= 4 && t.includes(p)) score += 0.2;
   }
   return score;
 }
 
-// ── anchors ──────────────────────────────────────────────────────────────────
 interface Anchor {
   fieldId: string;
   sectionId: string;
@@ -84,7 +74,6 @@ interface Anchor {
   isRepeatHeading?: boolean;
 }
 
-/** แผน template → anchors ตามลำดับเอกสาร; repeated field (subactivity ×3) ขยายเป็น heading + children ต่อรอบ */
 function buildAnchors(tpl: Ff2569Template): Anchor[] {
   const out: Anchor[] = [];
   for (const f of tpl.fields) {
@@ -118,9 +107,8 @@ function buildAnchors(tpl: Ff2569Template): Anchor[] {
   return out;
 }
 
-// ── enum resolution (negation-aware) ────────────────────────────────────────
 const NEG = /^(?:ไม่ใช่|ไม่)/;
-/** segments หลัก (≥4 chars หลัง norm) ของคำถามแบบตัดวงเล็บ — ใช้เช็คบรรทัดคำถามที่ถูกแทรกคำ */
+
 function qCoreSegments(question: string): string[] {
   return norm(question.replace(/\([^)]*\)/g, " "))
     .split(/\s+/)
@@ -129,14 +117,13 @@ function qCoreSegments(question: string): string[] {
 
 interface OptionMatch {
   value: string;
-  polarity: boolean; // true = ติ๊กตรง label, false = ติ๊กแบบปฏิเสธ ("ไม่...")
+  polarity: boolean;
 }
 
 function matchOption(cbLabel: string, options: NonNullable<Anchor["options"]>): OptionMatch | null {
   const raw = norm(cbLabel);
   const negated = NEG.test(cbLabel.trim());
   if (negated) {
-    // checkbox ขึ้นต้น "ไม่(ใช่)" — แมตช์แบบปฏิเสธก่อน (กัน substring "เป็น..." ⊆ "ไม่เป็น...")
     const stripped = norm(cbLabel.trim().replace(NEG, ""));
     let negBest: { value: string; len: number } | null = null;
     for (const o of options) {
@@ -147,7 +134,7 @@ function matchOption(cbLabel: string, options: NonNullable<Anchor["options"]>): 
     }
     if (negBest) return { value: negBest.value, polarity: false };
   }
-  // positive: label ของ option อยู่ใน label ของ checkbox (เลือก label ยาวสุดกัน "ได้ยื่นขอ" ⊆ "ไม่ได้ยื่นขอ")
+
   let best: { value: string; len: number } | null = null;
   for (const o of options) {
     for (const l of o.labels) {
@@ -172,21 +159,19 @@ function resolveEnum(
   }
   const positive = hits.find((h) => h.polarity);
   if (positive) return positive.value;
-  // มีแต่การปฏิเสธ และ enum นี้มี 2 ตัวเลือก → คืออีกตัว (เช่น "ไม่ได้ยื่นขอ..." → not_submitted)
+
   const negated = hits.find((h) => !h.polarity);
   if (negated && options.length === 2) return options.find((o) => o.value !== negated.value)?.value ?? null;
   return null;
 }
 
-// ── main ─────────────────────────────────────────────────────────────────────
-const STRONG = 0.5; // แมตช์คำถามชัดเจน
-const WEAK = 0.24; // tolerant: หัวข้อเพี้ยน/ย่อ — ยอมรับแต่คำตอบอาจว่าง
-const WINDOW = 24; // คำถามถัดไปอยู่ไม่ไกล — ค้นภายใน ~24 block (กัน weak match กระโดดข้ามส่วน)
+const STRONG = 0.5;
+const WEAK = 0.24;
+const WINDOW = 24;
 
 const BOILERPLATE_ANSWER =
-  /^\s*(?:[☒☐£]\s*|ส่วนที่\s*\d+|แสดงรายละเอียด|ใส่|กรอก|หมายเหตุ)/; // ตัวเลือก/หัวข้อส่วน/คำสั่งฟอร์ม — ไม่ใช่คำตอบ
+  /^\s*(?:[☒☐£]\s*|ส่วนที่\s*\d+|แสดงรายละเอียด|ใส่|กรอก|หมายเหตุ)/;
 
-/** ตัด boilerplate: บรรทัด placeholder "………", marker ภาษาหน้าคำตอบ, หัวข้อส่วน, คำสั่งของฟอร์ม */
 function cleanAnswer(text: string): string {
   const dots = (text.match(/\./g) ?? []).length;
   if (dots > text.length * 0.15) return "";
@@ -199,23 +184,22 @@ function cleanAnswer(text: string): string {
 
 export function extractFields(doc: RawFormDocument, tpl: Ff2569Template = ff2569Template): ExtractResult {
   const anchors = buildAnchors(tpl);
-  // จับคู่ text+block ครั้งเดียว — เข้าถึงแบบ object ไม่ต้อง assert
+
   const paras = doc.paragraphs.map((text, i) => ({ text, block: doc.paragraphBlocks[i] ?? -1 }));
   const tables = doc.tables.map((t, i) => ({ rows: t.rows, block: doc.tableBlocks[i] ?? -1 }));
   const images = doc.images.map((rid, i) => ({ rid, block: doc.imageBlocks[i] ?? -1 }));
-  // sequential cursor: field ใน template เรียงตามเอกสาร → หาคำถามถัดจาก cursor เสมอ (กันแย่งย่อหน้าย้อนหลัง)
+
   interface Matched {
     anchor: Anchor;
-    block: number; // block ordinal ของย่อหน้าคำถาม
-    selfAnswer: boolean; // match ไปโดนย่อหน้าคำตอบตรง ๆ (คำถามไม่อยู่ในย่อหน้า)
-    markerAnswer?: string; // คำตอบจาก answerMarker — ใช้เป็นค่าตรง ๆ แทน window
+    block: number;
+    selfAnswer: boolean;
+    markerAnswer?: string;
   }
   const matches: Matched[] = [];
   const misses: string[] = [];
   let cursor = -1;
 
   for (const a of anchors) {
-    // 1) answerMarker: หาบรรทัดคำตอบก่อน แล้ว claim บรรทัดคำถามที่อยู่หน้า marker (กัน window ก่อนหน้าล้ำเข้ามา)
     if (a.answerMarker) {
       const markerText = a.answerMarker;
       const marker = paras.find((p) => p.block > cursor && p.block <= cursor + WINDOW && p.text.trimStart().startsWith(markerText));
@@ -237,7 +221,7 @@ export function extractFields(doc: RawFormDocument, tpl: Ff2569Template = ff2569
       matches.push({ anchor: a, block: qBlock ? qBlock.block : marker.block, selfAnswer: false, markerAnswer });
       continue;
     }
-    // 2) similarity match ปกติ
+
     let best: { text: string; block: number } | null = null;
     let bestScore = 0;
     for (const p of paras) {
@@ -251,18 +235,17 @@ export function extractFields(doc: RawFormDocument, tpl: Ff2569Template = ff2569
     if (!best || bestScore < WEAK) {
       if (process.env.FF_EXTRACT_DEBUG) console.error(`[miss] ${a.fieldId} best=${bestScore.toFixed(2)} cursor=${String(cursor)}`);
       misses.push(a.fieldId);
-      continue; // ไม่ advance cursor — field ถัดไปยังค้นจากเดิม
+      continue;
     }
     cursor = best.block;
     const text = best.text;
     if (process.env.FF_EXTRACT_DEBUG) console.error(`[match] ${a.fieldId} block=${String(cursor)} :: ${text.slice(0, 70)}`);
-    // บรรทัดคำถาม: มีคำถามทั้งก้อน / core (ตัดวงเล็บ) อยู่ในบรรทัด / ขึ้นต้นด้วย prefix คำถามแล้ว similarity รวมสูง;
-    // หัวข้อสั้นที่ dice รวมสูงก็นับ (เช่น "ทฤษฎีที่เกี่ยวข้อง:" กับคำถาม "แนวคิด ทฤษฎีที่เกี่ยวข้อง")
+
     const qn = norm(a.question);
     const qCore = norm(a.question.replace(/\([^)]*\)/g, " "));
     const tn = norm(text);
     const full = dice(qn, tn);
-    // ทุก segment หลักของ core (≥4 chars) อยู่ในบรรทัด → บรรทัดคำถาม (คำถามถูกตัดแทรกคำ เช่น "คำสำคัญ … keywords … กำหนดไม่เกิน คำ")
+
     const segments = qCore.split(/\s+/).filter((s) => s.length >= 4);
     const isQuestionLine =
       tn.includes(qn) ||
@@ -273,7 +256,6 @@ export function extractFields(doc: RawFormDocument, tpl: Ff2569Template = ff2569
     matches.push({ anchor: a, block: cursor, selfAnswer: !isQuestionLine });
   }
 
-  // เรียงตามตำแหน่ง — คำตอบของ anchor คือย่อหน้าระหว่างคำถามของมันกับคำถาม anchor ถัดไป
   const byBlock = [...matches].sort((x, y) => x.block - y.block);
   const windowEnd = new Map<Matched, number>();
   byBlock.forEach((m, i) => {
@@ -298,7 +280,6 @@ export function extractFields(doc: RawFormDocument, tpl: Ff2569Template = ff2569
     if ((a.type === "enum" || a.type === "bool") && a.options) {
       enumValue = resolveEnum(doc.checkboxes, m.block, end, a.options);
     } else if (a.type === "table" && a.tableColumns) {
-      // หาตารางใน window — เทียบ header ของตารางกับ tableColumns ของ template (เฉลี่ย per-column dice)
       let bestTable: { rows: string[][]; block: number } | null = null;
       let bestScore = 0;
       for (const [ti, t] of tables.entries()) {
@@ -326,9 +307,7 @@ export function extractFields(doc: RawFormDocument, tpl: Ff2569Template = ff2569
       const img = images.find((im) => im.block > m.block && im.block < end);
       if (img) imageRid = img.rid;
     } else if (a.isRepeatHeading) {
-      // heading ของ repeated field เป็นแค่ anchor จัดลำดับ — ไม่ผลิตค่า (คำตอบอยู่ที่ children)
     } else {
-      // text / long_text / list — คำตอบคือ window; marker → ใช้บรรทัดที่จับได้; ถ้า match ไปโดนบรรทัดคำตอบเอง (self) ใช้บรรทัดนั้น
       const selfText = paras.find((p) => p.block === m.block)?.text;
       const texts =
         m.markerAnswer !== undefined ? [m.markerAnswer] : m.selfAnswer && selfText !== undefined ? [selfText] : windowTexts(m);
@@ -349,9 +328,6 @@ export function extractFields(doc: RawFormDocument, tpl: Ff2569Template = ff2569
     });
   }
 
-  // ── post-pass (Rev 2, D8): รูปในช่วง section ของ field แบบ image ที่จับไม่ได้ใน window ของตัวเอง ──
-  // รูปบางใบวางก่อน/หลังย่อหน้าคำอธิบาย (นอก window คำถาม→คำถามถัดไป) → ผูกเป็น imageRid ของ field แบบ image ตัวแรกที่ match;
-  // ช่วง = block คำถามของ field → สิ้นสุด section (block คำถามแรกของ section ถัดไป); รูปที่ผูก field อื่นไปแล้วไม่ถูกแย่ง
   const matchByAnchor = new Map(matches.map((m) => [m.anchor, m]));
   const imageAnchors = anchors.filter((a) => a.type === "image" && matchByAnchor.has(a));
   const boundRids = new Set(fields.map((f) => f.imageRid).filter((r) => r !== null));

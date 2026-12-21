@@ -1,33 +1,30 @@
-// docx-form — OOXML parse ตรง (jszip) สำหรับเอกสารฟอร์ม: paragraphs / tables / checkbox state / images
-// ไม่พึ่ง heading style (FF2569 ไม่มีเลย) และไม่เดาจาก glyph ☒/☐ — state มาจาก w14:checked เท่านั้น (SPEC §Objective)
 import JSZip from "jszip";
 
 export interface FormTable {
   rows: string[][];
 }
-// block = ordinal ของ block ในเอกสาร (นับทั้ง <w:p> และ <w:tbl> ตามลำดับ) — ใช้จับตำแหน่ง checkbox/รูปเทียบย่อหน้า
+
 export interface FormCheckbox {
   label: string;
   checked: boolean;
   block: number;
 }
 export interface RawFormDocument {
-  paragraphs: string[]; // ข้อความ body ตามลำดับ — ไม่รวมข้อความในตาราง
-  paragraphBlocks: number[]; // block ordinal ของแต่ละย่อหน้า (ขนาดเท่า paragraphs)
-  tables: FormTable[]; // ตามลำดับในเอกสาร
-  tableBlocks: number[]; // block ordinal ของแต่ละตาราง
-  checkboxes: FormCheckbox[]; // ทุกจุดในเอกสาร (body + ในตาราง) ตามลำดับ
-  images: string[]; // r:embed rIds ตามลำดับ
-  imageBlocks: number[]; // block ordinal ของแต่ละรูป
-  rels: Record<string, string>; // rId → target (เช่น "media/image1.png")
+  paragraphs: string[];
+  paragraphBlocks: number[];
+  tables: FormTable[];
+  tableBlocks: number[];
+  checkboxes: FormCheckbox[];
+  images: string[];
+  imageBlocks: number[];
+  rels: Record<string, string>;
 }
 
-// ── text helpers ─────────────────────────────────────────────────────────────
 const ENTITIES: Record<string, string> = { "&lt;": "<", "&gt;": ">", "&quot;": '"', "&apos;": "'", "&amp;": "&" };
 
 function decodeXml(s: string): string {
   let out = s;
-  // double-encoded (&amp;amp;) พบจริงในเอกสาร — decode ซ้ำจนนิ่ง (กันวนไม่จบด้วย cap)
+
   for (let i = 0; i < 5 && /&(lt|gt|quot|apos|amp|#\d+|#[xX][0-9a-fA-F]+);/.test(out); i++) {
     out = out.replace(/&(lt|gt|quot|apos|amp|#\d+|#[xX][0-9a-fA-F]+);/g, (m, code: string) => {
       if (code.startsWith("#")) {
@@ -40,26 +37,22 @@ function decodeXml(s: string): string {
   return out;
 }
 
-/** ข้อความของ block XML = ต่อเฉพาะเนื้อหา <w:t>…</w:t> (เว้น <w:t/> ที่ปิดเอง — ไม่งั้น capture กิน markup ข้าม block) */
 function textOf(xml: string): string {
   const parts = [...xml.matchAll(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>/g)].map((m) => m[1]);
   return decodeXml(parts.join("")).replace(/\s+/g, " ").trim();
 }
 
-/** จับ checkbox ทั้งหมดใน block — state จาก w14:checked, label = ข้อความ block ตัด glyph ทิ้ง */
 function checkboxesIn(xml: string, label: string): Omit<FormCheckbox, "block">[] {
   const out: Omit<FormCheckbox, "block">[] = [];
-  // label ตัด glyph ☒/☐ ที่ฝังมากับ w:sym ออก — state จริงอยู่ที่ w14:checked เท่านั้น
+
   const clean = label.replace(/[☒☐☑□£]/g, " ").replace(/\s+/g, " ").trim();
   for (const m of xml.matchAll(/<w14:checkbox>[\s\S]*?<w14:checked w14:val="(\d)"/g)) out.push({ label: clean, checked: m[1] === "1" });
   return out;
 }
 
-// ── block scanner ────────────────────────────────────────────────────────────
 const P_OPEN = /<w:p[\s/>]/g;
 const TBL_OPEN = /<w:tbl[\s/>]/g;
 
-/** หา index ปิดของ tag ที่รองรับซ้อน (นับ <tag กับ </tag>) */
 function closeOf(xml: string, start: number, tag: string): number {
   const open = new RegExp(`<${tag}[\\s/>]`, "g");
   const close = `</${tag}>`;
@@ -97,8 +90,6 @@ function parseTable(tblXml: string, checkboxes: FormCheckbox[], block: number, t
   return { rows };
 }
 
-// ── images ───────────────────────────────────────────────────────────────────
-/** mime ที่ VLM บน OpenRouter รับจริง — emf/wmf (vector metafile ของ Word) ไม่รองรับ → null (ข้าม caption) */
 function imageMime(ext: string): string | null {
   switch (ext) {
     case "png":
@@ -115,8 +106,6 @@ function imageMime(ext: string): string | null {
   }
 }
 
-/** อ่านรูปจาก docx (target จาก rels เช่น "media/image1.png" เทียบ word/) → data URI สำหรับ image_url;
- *  ฟอร์แมตที่ VLM ไม่รองรับ หรือ entry หาย → null (caller ข้าม caption ตาม SPEC §Edge) */
 export async function readDocxImage(data: Buffer, target: string): Promise<string | null> {
   const mime = imageMime(target.split(".").pop()?.toLowerCase() ?? "");
   if (mime === null) return null;
@@ -127,7 +116,6 @@ export async function readDocxImage(data: Buffer, target: string): Promise<strin
   return `data:${mime};base64,${await entry.async("base64")}`;
 }
 
-/** parse .docx → RawFormDocument — throw เมื่อไฟล์ไม่ใช่ docx/ไม่มี document.xml (caller จัด 422 เอง) */
 export async function parseDocxForm(data: Buffer): Promise<RawFormDocument> {
   const zip = await JSZip.loadAsync(data);
   const docFile = zip.file("word/document.xml");

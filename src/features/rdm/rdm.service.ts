@@ -1,4 +1,3 @@
-// rdm service — สถานะ/ส่งใหม่ + worker ส่ง outbox ไป GakuNin RDM (ADR-0032, SPEC-rdm-sync)
 import { randomUUID } from "node:crypto";
 import { Inject, Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
 import type { AccessClaims } from "@/features/auth/jwt.js";
@@ -40,7 +39,7 @@ export class RdmService implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit(): void {
     const cfg = config().rdm;
-    // test สั่ง runOnce() เองให้ผลแน่นอน — ไม่ให้ worker เบื้องหลังแย่งแถวของ suite อื่น
+
     if (!cfg.enabled || process.env.VITEST !== undefined) return;
     this.timer = setInterval(() => void this.tick(), cfg.pollSeconds * 1000);
     this.timer.unref();
@@ -51,13 +50,11 @@ export class RdmService implements OnModuleInit, OnModuleDestroy {
     if (this.timer !== undefined) clearInterval(this.timer);
   }
 
-  /** GET /dmps/{id}/rdm — เห็นได้เท่าที่เห็นแผน */
   async status(claims: AccessClaims, dmpId: string): Promise<RdmSyncResponse> {
     await this.dmps.get(claims, dmpId, []);
     return toResponse(dmpId, await repo.findSync(this.db, dmpId));
   }
 
-  /** POST /dmps/{id}/rdm/sync — ส่งเวอร์ชันที่มีผลใหม่ทันที (เริ่มนับ attempts ใหม่) */
   async resync(claims: AccessClaims, dmpId: string): Promise<RdmSyncResponse> {
     const plan = await this.dmps.get(claims, dmpId, []);
     if (plan.active_version === null) {
@@ -68,7 +65,6 @@ export class RdmService implements OnModuleInit, OnModuleDestroy {
     return toResponse(dmpId, await repo.findSync(this.db, dmpId));
   }
 
-  /** ส่งหนึ่งรอบ — คืนจำนวนแถวที่ลองส่ง; ซ้อนกันไม่ได้ */
   async runOnce(): Promise<number> {
     if (this.running) return 0;
     this.running = true;

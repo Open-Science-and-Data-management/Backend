@@ -1,4 +1,3 @@
-// files repository — Drizzle เดียวต่อ flow; snake_case response ตาม FE contract
 import { and, desc, eq, sql } from "drizzle-orm";
 import { fileChunks, fileRecords, projects, tasks } from "@/database/schema/index.js";
 import type { Db } from "@/features/projects/projects.repository.js";
@@ -37,7 +36,7 @@ export function listForProject(db: Db, projectId: string, purpose?: string) {
         purpose ? eq(fileRecords.purpose, purpose as FileRow["purpose"]) : undefined,
       ),
     )
-    // current files ก่อน แล้ว proposal ที่ถูกแทน
+
     .orderBy(sql`superseded_at is null desc`, desc(fileRecords.uploadedAt));
 }
 
@@ -53,7 +52,6 @@ export function setArchived(db: Db, fileId: string, when: Date) {
   return db.update(fileRecords).set({ archivedAt: when }).where(eq(fileRecords.fileId, fileId)).returning();
 }
 
-/** `409 file_in_use` — task อ้างไฟล์นี้เป็น evidence (ADR-0022: evidence_ref เก็บ file_id) */
 export function usedAsEvidence(db: Db, fileId: string) {
   return db
     .select({ taskId: tasks.taskId })
@@ -64,12 +62,10 @@ export function usedAsEvidence(db: Db, fileId: string) {
 
 export async function remove(db: Db, file: FileRow): Promise<void> {
   await db.delete(fileRecords).where(eq(fileRecords.fileId, file.fileId));
-  // projects.proposal_file_id FK onDelete: set null — ลบ proposal แล้วชี้ที่ว่างเอง
 }
 
 export type ChunkInsert = typeof fileChunks.$inferInsert;
 
-/** upload pipeline ทั้ง g้อนใน transaction เดียว — file + chunks + supersede (ลบ chunks ของ proposal เก่า) */
 export async function insertWithChunks(
   db: Db,
   row: typeof fileRecords.$inferInsert,
@@ -91,7 +87,7 @@ export async function insertWithChunks(
           ),
         )
         .returning({ fileId: fileRecords.fileId });
-      // แทน proposal → chunks เก่าระเบิด (CASCADE ตามไฟล์เดิม — spec SC-4)
+
       for (const s of superseded) {
         await tx.delete(fileChunks).where(eq(fileChunks.fileId, s.fileId));
       }

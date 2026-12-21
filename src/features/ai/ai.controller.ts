@@ -1,4 +1,3 @@
-// ai.controller — thin HTTP boundary (CON-1): SSE write + headers เท่านั้น; logic ทั้งหมดใน AiService
 import { Controller, Get, Inject, Param, Post, Body, Headers, Query, Res, Put } from "@nestjs/common";
 import type { Response } from "express";
 import type { AccessClaims } from "@/features/auth/jwt.js";
@@ -6,7 +5,6 @@ import { CurrentUser } from "@/features/auth/session.js";
 import { AiService } from "./ai.service.js";
 import type { AiSseEvent } from "@/shared/contracts/envelope.js";
 
-/** เขียน event เดี่ยวเป็น SSE frame — lazy: error ก่อน event แรกยังได้ envelope ผ่าน global filter */
 function sseSink(res: Response) {
   let started = false;
   return (event: AiSseEvent): void => {
@@ -42,14 +40,12 @@ export class AiController {
     res.end();
     return result;
   }
-
 }
 
 @Controller("ai-thread")
 export class AiThreadController {
   constructor(@Inject(AiService) private readonly ai: AiService) {}
 
-  /** POST /ai-thread/adopt — ย้าย chat unscoped เข้าแผน (FE ai.md) */
   @Post("adopt")
   adopt(@CurrentUser() user: AccessClaims, @Body() body: unknown) {
     return this.ai.adopt(user, body);
@@ -60,7 +56,6 @@ export class AiThreadController {
 export class AiDmpController {
   constructor(@Inject(AiService) private readonly ai: AiService) {}
 
-  /** POST /dmps/{scope}/ai/{action} — scope = dmp_id | "unscoped" (เฉพาะ chat) */
   @Post(":scope/ai/:action")
   async stream(
     @CurrentUser() user: AccessClaims,

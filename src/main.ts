@@ -1,4 +1,3 @@
-// Bootstrap — NestJS app; config โหลดก่อน mount เพื่อ fail fast
 import "reflect-metadata";
 import { NestFactory } from "@nestjs/core";
 import { SwaggerModule } from "@nestjs/swagger";
@@ -16,8 +15,6 @@ if (!process.env.JWT_SECRET) {
 const app = await NestFactory.create(AppModule);
 app.useGlobalFilters(new ErrorEnvelopeFilter());
 
-// spec: paths สแกนจาก Nest router + zod registry merge (ADR-0010) — logic อยู่ shared/http/openapi-document.ts
-// JSON ที่ /openapi-json เสิร์ฟโดย OpenApiService (ใน AppModule — ใช้ได้ทั้ง dev และ e2e); ที่นี่เหลือแต่ Swagger UI
 const document = buildOpenApiDocument(app);
 
 SwaggerModule.setup("api-docs", app, document);

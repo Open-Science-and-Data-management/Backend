@@ -1,10 +1,7 @@
-// ai.repository — plain Drizzle functions taking Db (CON-1): thread + idempotency + quota (ADR-0023)
 import { and, desc, eq, isNull, lt, sql } from "drizzle-orm";
 import { aiThreadEntries, idempotencyKeys, users } from "@/database/schema/index.js";
 import type { Db } from "@/features/projects/projects.repository.js";
 import type { AiThreadEntry } from "@/shared/contracts/ai.js";
-
-// ── thread ─────────────────────────────────────────────────────────────────
 
 export type EntryRow = typeof aiThreadEntries.$inferSelect;
 
@@ -32,7 +29,6 @@ export async function insertEntry(
   return row;
 }
 
-/** หน้าใหม่สุดเป็นค่าเริ่มต้น (เรียงเก่า→ใหม่), หน้าก่อนหน้าใช้ before; ซ่อนแถวที่ hidden เสมอ */
 export async function listEntries(
   db: Db,
   ownerId: string,
@@ -62,7 +58,6 @@ export async function listEntries(
   return { data: rows.slice(0, limit).reverse().map(toEntry), has_more: hasMore };
 }
 
-/** จด decision บน proposal — เฉพาะ entry assistant ของเจ้าของเอง; ตัดสินไปแล้ว → null (caller ยิง 409) */
 export async function setDecision(
   db: Db,
   ownerId: string,
@@ -83,14 +78,13 @@ export async function setDecision(
   return row ?? null;
 }
 
-/** clear — ซ่อน user + assistant ที่ไม่ได้ accepted; เก็บ event และ accepted ตลอด (FE ai.md preservation) */
 export async function clearThread(db: Db, ownerId: string, dmpId: string | null): Promise<{ hidden: number; kept: number }> {
   const scope = and(
     eq(aiThreadEntries.ownerId, ownerId),
     dmpId === null ? isNull(aiThreadEntries.dmpId) : eq(aiThreadEntries.dmpId, dmpId),
     isNull(aiThreadEntries.hiddenAt),
   );
-  const total = await db.select({ id: aiThreadEntries.entryId }).from(aiThreadEntries).where(scope); // นับก่อนซ่อน
+  const total = await db.select({ id: aiThreadEntries.entryId }).from(aiThreadEntries).where(scope);
   const hiddenRows = await db
     .update(aiThreadEntries)
     .set({ hiddenAt: new Date() })
@@ -99,7 +93,6 @@ export async function clearThread(db: Db, ownerId: string, dmpId: string | null)
   return { hidden: hiddenRows.length, kept: total.length - hiddenRows.length };
 }
 
-/** adopt — ย้าย thread unscoped (dmp_id null) ทั้งหมดของเจ้าของเข้าแผน */
 export async function adoptThread(db: Db, ownerId: string, toDmpId: string): Promise<number> {
   const rows = await db
     .update(aiThreadEntries)
@@ -112,8 +105,6 @@ export async function adoptThread(db: Db, ownerId: string, toDmpId: string): Pro
 export async function findEntry(db: Db, ownerId: string, entryId: string): Promise<EntryRow | null> {
   return (await db.select().from(aiThreadEntries).where(and(eq(aiThreadEntries.entryId, entryId), eq(aiThreadEntries.ownerId, ownerId))).limit(1)).at(0) ?? null;
 }
-
-// ── idempotency (ADR-0023 — replay 24 ชม. ไม่หักโควตาซ้ำ) ─────────────────
 
 export type IdempotencyRow = typeof idempotencyKeys.$inferSelect;
 
@@ -146,16 +137,13 @@ export async function setIdempotencySnapshot(db: Db, keyId: string, snapshot: un
     .where(eq(idempotencyKeys.keyId, keyId));
 }
 
-// ── quota (users.ai_token_* — reset รายเดือน, ต้นเดือนถัดไป UTC) ───────────
-
 export interface QuotaRow {
   userId: string;
   limit: number;
   used: number;
-  resetsAt: Date; // ต้นเดือนถัดไป UTC — getQuota ตั้งค่าให้เสมอ
+  resetsAt: Date;
 }
 
-/** reset ถ้าเลยกำหนดแล้ว (lazy) — คืนค่าหลัง reset; resetsAt = ต้นเดือนถัดไป UTC */
 export async function getQuota(db: Db, userId: string): Promise<QuotaRow> {
   const row = (await db.select().from(users).where(eq(users.userId, userId)).limit(1)).at(0);
   if (row === undefined) throw new Error("quota user missing");
@@ -171,7 +159,6 @@ export async function getQuota(db: Db, userId: string): Promise<QuotaRow> {
   return { userId, limit: row.aiTokenLimit, used: row.aiTokenUsed, resetsAt };
 }
 
-/** reconcile ตอนจบ — output + uncached input + cached×10% (เพดานปัด); นับทุก call รวม fail/abort */
 export async function chargeQuota(db: Db, userId: string, report: { input_tokens: number; output_tokens: number; cached_input_tokens: number } | null): Promise<number> {
   if (report === null) return 0;
   const uncached = Math.max(report.input_tokens - report.cached_input_tokens, 0);

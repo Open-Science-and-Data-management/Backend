@@ -1,7 +1,3 @@
-// GrdmClient — GakuNin RDM (OSF API v2 + WaterButler) — ADR-0032
-// endpoint ตาม GRDM มาตรฐาน; instance ของปันสารต่างไป → แก้ไฟล์นี้ไฟล์เดียว
-//   project:  {apiUrl}/nodes/                                  (JSON:API)
-//   ไฟล์:     {filesUrl}/resources/{node}/providers/osfstorage/ (WaterButler)
 import type { RdmClient, RdmDepositInput, RdmDepositResult } from "@/shared/ports/rdm-client.js";
 import { RdmError } from "@/shared/ports/rdm-client.js";
 
@@ -39,7 +35,6 @@ export class GrdmClient implements RdmClient {
     return node;
   }
 
-  /** project เดิม — ถูกลบใน RDM แล้ว (404/410) คืน null ให้สร้างใหม่ */
   private async findNode(nodeId: string): Promise<RdmDepositResult | null> {
     const res = await this.call(`${this.apiUrl}/nodes/${encodeURIComponent(nodeId)}/`, { method: "GET" });
     if (res.status === 404 || res.status === 410) return null;
@@ -62,7 +57,6 @@ export class GrdmClient implements RdmClient {
     return toNode(doc, id);
   }
 
-  /** อัปโหลดไฟล์ใหม่; มีชื่อซ้ำแล้ว (409) → เขียนทับไฟล์เดิม */
   private async putFile(nodeId: string, fileName: string, content: Buffer): Promise<void> {
     const base = `${this.filesUrl}/resources/${encodeURIComponent(nodeId)}/providers/osfstorage`;
     const created = await this.call(`${base}/?kind=file&name=${encodeURIComponent(fileName)}`, { method: "PUT", body: content });
@@ -93,7 +87,6 @@ export class GrdmClient implements RdmClient {
         signal: AbortSignal.timeout(this.opts.timeoutMs),
       });
     } catch (error) {
-      // network ล่ม / timeout — ลองใหม่ได้
       const reason = error instanceof Error ? error.message : String(error);
       throw new RdmError(`GRDM unreachable: ${reason}`, true);
     }

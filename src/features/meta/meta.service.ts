@@ -1,5 +1,3 @@
-// meta service — GET /domain-profiles + /field-policy
-// เสิร์ฟ registry เดียวกับที่ engine ใช้ (domain-profiles.ts / field-policy.ts)
 import { Injectable } from "@nestjs/common";
 import { listOf } from "@/shared/contracts/envelope.js";
 import { domainProfiles, type DomainProfile } from "@/shared/domain-profiles/domain-profiles.js";
@@ -35,6 +33,5 @@ export class MetaService {
       lists: map(planListPolicy),
     };
   }
-
 }
 

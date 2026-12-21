@@ -1,27 +1,20 @@
-// ff2569 template — schema ฟอร์ม Full Proposal FF2569 (ตายตัว) — single source of truth ของการ map เอกสารเข้า field
-// เลขข้อในเอกสารซ้ำ/เพี้ยน (10. ซ้ำ, ข้อ 4/6 หาย) จึงห้ามใช้เป็น ID — parser/extractor อิง fieldId จากไฟล์นี้เท่านั้น
-// ลำดับ field = ลำดับในเอกสาร (extractor เดิน sequential ตาม cursor)
-// (Q1/Q11/Q12 — docs/specs/SPEC-ff2569-form-rag.md, docs/research/ff2569-form-rag-structure.md §1.1)
 import { z } from "zod";
 
 export const FF2569_TEMPLATE_VERSION = "FF2569";
 
-// ── field/child schemas ──────────────────────────────────────────────────────
-// labels = ข้อความตัวเลือกในเอกสารที่ใช้จับ w14:checkbox state (match แบบ tolerant ใน form-extract)
 export const templateOptionSchema = z.object({
   value: z.string().regex(/^[a-z][a-z0-9_]*$/),
   labels: z.array(z.string().min(1)).min(1),
 });
 export type TemplateOption = z.infer<typeof templateOptionSchema>;
 
-// child ของ field แบบโครงซ้ำ (subactivity) — ไม่มี sectionId เอง (สืบทอดจาก parent), ซ้อนได้ชั้นเดียว
 export const templateChildSchema = z.object({
   fieldId: z.string().regex(/^[a-z][a-z0-9_]*$/),
   question: z.string().min(1),
   type: z.enum(["text", "long_text", "list", "enum", "bool", "table", "image"]),
   options: z.array(templateOptionSchema).optional(),
   tableColumns: z.array(z.string().min(1)).optional(),
-  // marker บรรทัดคำตอบ — สำหรับคำถามพี่น้องที่ตัวคำถามแยกกันไม่ได้ (title_th/en, keywords_th/en) แต่บรรทัดคำตอบขึ้นต้นด้วย marker ชัด ๆ
+
   answerMarker: z.string().min(1).optional(),
 });
 export type TemplateChild = z.infer<typeof templateChildSchema>;
@@ -39,17 +32,16 @@ export const templateFieldSchema = z.object({
 });
 export type TemplateField = z.infer<typeof templateFieldSchema>;
 
-// กลุ่ม chunk (Rev 2, D4) — field ในกลุ่มเดียวกัน render เป็น chunk เดียวตอน chunking (fieldsToChunks)
 export const templateChunkGroupSchema = z.object({
   id: z.string().regex(/^[a-z][a-z0-9_]*$/),
-  label: z.string().min(1), // ใช้ต่อ heading_path ("… > รูปภาพ")
+  label: z.string().min(1),
   fieldIds: z.array(z.string().regex(/^[a-z][a-z0-9_]*$/)).min(1),
 });
 export type TemplateChunkGroup = z.infer<typeof templateChunkGroupSchema>;
 
 export const templateSectionSchema = z.object({
   id: z.string().regex(/^[a-z][a-z0-9_]*$/),
-  title: z.string().min(1), // ชื่อส่วนตามเอกสาร — ใช้ต่อ heading_path ("ส่วนที่ 1 > …")
+  title: z.string().min(1),
 });
 export type TemplateSection = z.infer<typeof templateSectionSchema>;
 
@@ -61,9 +53,8 @@ export const ff2569TemplateSchema = z
     chunkGroups: z.array(templateChunkGroupSchema).min(1).optional(),
   })
   .superRefine((tpl, ctx) => {
-    // กติกาข้ามกลุ่ม (Rev 2 R1): fieldIds ต้องมีจริง + 1 field อยู่ได้ 1 กลุ่มเดียว (ห้ามซ้ำข้าม group)
     const known = new Set(tpl.fields.map((f) => f.fieldId));
-    const claimed = new Map<string, string>(); // fieldId -> groupId
+    const claimed = new Map<string, string>();
     for (const g of tpl.chunkGroups ?? []) {
       for (const fid of g.fieldIds) {
         if (!known.has(fid)) {
@@ -80,7 +71,6 @@ export const ff2569TemplateSchema = z
   });
 export type Ff2569Template = z.infer<typeof ff2569TemplateSchema>;
 
-// ── sections (ตาม logical structure ในรายงาน §2) ────────────────────────────
 const sections: TemplateSection[] = [
   { id: "s0_header", title: "หัวฟอร์ม (หน่วยงาน/ปีงบประมาณ/ประเภททุน)" },
   { id: "s1_general", title: "ส่วนที่ 1 ข้อมูลทั่วไป" },
@@ -89,14 +79,12 @@ const sections: TemplateSection[] = [
   { id: "s4_outputs", title: "ส่วนที่ 4 ผลผลิต/ผลลัพธ์/ผลกระทบ" },
 ];
 
-// ── fields (ลำดับตามเอกสาร) ──────────────────────────────────────────────────
 const fields: TemplateField[] = [
-  // s0 หัวฟอร์ม
+
   { fieldId: "fund_type", sectionId: "s0_header", question: "แบบฟอร์มข้อเสนอโครงการ (ประเภททุน)", type: "text" },
   { fieldId: "fiscal_year", sectionId: "s0_header", question: "ปีงบประมาณ", type: "text", answerMarker: "ปีงบประมาณ" },
   { fieldId: "institution", sectionId: "s0_header", question: "ชื่อหน่วยงาน", type: "text", answerMarker: "ชื่อหน่วยงาน" },
 
-  // s1 ข้อมูลทั่วไป
   {
     fieldId: "plan_type",
     sectionId: "s1_general",
@@ -210,7 +198,6 @@ const fields: TemplateField[] = [
     tableColumns: ["ชื่อ-สกุล", "หน่วยงาน", "ตำแหน่งในโครงการ", "สัดส่วนการดำเนินโครงการวิจัย (%)", "สถานะ"],
   },
 
-  // s2 ข้อมูลโครงการ
   { fieldId: "executive_summary", sectionId: "s2_project", question: "บทสรุปข้อเสนอโครงการ", type: "long_text" },
   {
     fieldId: "rationale",
@@ -244,7 +231,6 @@ const fields: TemplateField[] = [
   { fieldId: "final_outputs", sectionId: "s2_project", question: "ผลผลิตสุดท้ายเมื่อสิ้นสุดการดำเนินงานของโครงการ", type: "list" },
   { fieldId: "annual_targets", sectionId: "s2_project", question: "เป้าหมายรายปี", type: "text" },
 
-  // s3 แผนงาน
   {
     fieldId: "work_plan",
     sectionId: "s3_plan",
@@ -317,7 +303,6 @@ const fields: TemplateField[] = [
     type: "long_text",
   },
 
-  // s4 ผลผลิต/ผลลัพธ์/ผลกระทบ
   {
     fieldId: "expected_outputs",
     sectionId: "s4_outputs",
@@ -341,7 +326,6 @@ const fields: TemplateField[] = [
   },
 ];
 
-// ── chunk groups (Rev 2, D4) — field ในกลุ่ม → chunk เดียวตอน chunking; field นอกกลุ่ม (oecd_field, research_team) ใช้พฤติกรรมเดิม ──
 const chunkGroups: TemplateChunkGroup[] = [
   { id: "s0_header", label: "ข้อมูลหัวฟอร์ม", fieldIds: ["fund_type", "fiscal_year", "institution"] },
   { id: "s1_general", label: "ข้อมูลทั่วไป", fieldIds: fields.filter((f) => f.sectionId === "s1_general" && f.fieldId !== "oecd_field" && f.fieldId !== "research_team").map((f) => f.fieldId) },

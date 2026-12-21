@@ -1,5 +1,3 @@
-// ai.service — use cases: scope resolve, quota pre-flight + reconcile, idempotency replay, thread persist
-// SSE ผ่าน sink callback จาก controller — service ไม่แตะ HTTP (ADR-0018, ADR-0023)
 import { Inject, Injectable } from "@nestjs/common";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -29,7 +27,6 @@ import * as filesRepo from "@/features/files/files.repository.js";
 import { AI_ACTIONS, type AiAction } from "./actions.js";
 import { prompts } from "./prompts/prompts.js";
 
-/** action ที่ต้องการแผนผ่านการอนุมัติแล้ว (committee approve / independent finalize) — SPEC-ai */
 const NEEDS_APPROVED_PLAN: Record<AiAction, boolean> = {
   chat: false,
   suggest: false,
@@ -58,7 +55,6 @@ function toEntryResponse(row: aiRepo.EntryRow): AiThreadEntry {
   };
 }
 
-/** entry content {text} → ข้อความสำหรับ history; รูปแรงอื่น stringify */
 function entryText(content: unknown): string {
   if (content !== null && typeof content === "object" && "text" in content) {
     const text = content.text;
@@ -67,7 +63,6 @@ function entryText(content: unknown): string {
   return JSON.stringify(content);
 }
 
-/** body ที่ parseBody validate แล้ว — chat มี message/section, action อื่นมี direction */
 interface ActionBody {
   message?: string;
   section?: string;
@@ -76,17 +71,17 @@ interface ActionBody {
 
 export interface StreamParams {
   claims: AccessClaims;
-  scope: string; // dmp_id | "unscoped"
+  scope: string;
   action: string;
   body: unknown;
   idempotencyKey: string;
   signal?: AbortSignal;
-  /** เขียน event ออก SSE ทันที (controller เป็นคน set headers) */
+
   sink: (event: AiSseEvent) => void | Promise<void>;
 }
 
 export interface StreamResult {
-  events: AiSseEvent[]; // ทั้ง run ตามลำดับ — idempotency snapshot ของ replay
+  events: AiSseEvent[];
   usage: AiUsageReport | null;
   dmpId: string | null;
 }
@@ -99,8 +94,6 @@ export class AiService {
     @Inject(ProjectsService) private readonly projectsService: ProjectsService,
   ) {}
 
-  // ── quota ────────────────────────────────────────────────────────────────
-
   async quota(claims: AccessClaims): Promise<AiQuota> {
     const q = await aiRepo.getQuota(this.db, claims.sub);
     return {
@@ -112,8 +105,6 @@ export class AiService {
     };
   }
 
-  // ── SSE action run (POST /dmps/{scope}/ai/{action}) ──────────────────────
-
   async stream(params: StreamParams): Promise<StreamResult> {
     const { claims } = params;
     const idempotencyKey = requireIdempotencyKey(params.idempotencyKey);
@@ -122,7 +113,7 @@ export class AiService {
     if (!scoped && action !== "chat") throw new ApiError(400, "field_invalid", `action "${action}" ต้องอยู่ใต้ dmp_id เท่านั้น`, "/scope");
     const dmp = scoped ? await this.findOwnedDmp(claims, params.scope, { live: true }) : null;
     const dmpId = dmp?.dmpId ?? null;
-    // เงื่อนไข per-action (SPEC-ai) — generate-tasks/checklist ต้องการแผนที่ committee อนุมัติแล้ว
+
     if (dmp !== null && NEEDS_APPROVED_PLAN[action] && dmp.status !== "approved") {
       throw new ApiError(409, "plan_not_approved", "generate-tasks and checklist need a committee-approved plan");
     }
@@ -137,7 +128,6 @@ export class AiService {
     const q = await this.quotaGate(claims);
     const hint = quotaHint(q.limit, q.used);
 
-    // สถานะต่อ run — เข้าถึงจาก wrapper เท่านั้น (service เป็น singleton ห้าม field ต่อ request)
     let lastText: string | null = null;
     let lastProposal: unknown = null;
     let lastUsage: AiUsageReport | null = null;
@@ -187,8 +177,6 @@ export class AiService {
     return { events, usage: lastUsage, dmpId };
   }
 
-  // ── analyze-proposal (POST /ai/analyze-proposal — สร้างแผนใหม่เมื่อสำเร็จ) ─
-
   async analyze(params: Omit<StreamParams, "action" | "scope">): Promise<StreamResult> {
     const { claims } = params;
     const idempotencyKey = requireIdempotencyKey(params.idempotencyKey);
@@ -212,7 +200,6 @@ export class AiService {
       throw new ApiError(422, "proposal_unreadable", "อ่านเอกสาร proposal ไม่ได้ (ไม่มีข้อความที่ extract ได้) — ไม่มีแผนถูกสร้าง");
     }
 
-    // redraft ในสถานที่ หรือสร้างแผนบางก่อนรัน — run fail → ลบแผนที่สร้างเอง (proposal อ่านไม่รู้เรื่องต้องไม่สร้างแผน)
     let dmpId = input.dmp_id ?? null;
     let createdHere = false;
     if (dmpId !== null) {
@@ -228,15 +215,13 @@ export class AiService {
     const hint = quotaHint(q.limit, q.used);
 
     const events: AiSseEvent[] = [];
-    let analyzedDraft: unknown = null; // loop ส่ง proposal event ก่อน terminal เสมอ — เก็บไว้เขียน draft ตอน terminal
+    let analyzedDraft: unknown = null;
     const emit = async (event: AiSseEvent): Promise<void> => {
       if (hint !== null && events.length === 0) {
         events.push(hint);
         await params.sink(hint);
       }
       if (event.event === "done" || event.event === "error") {
-        // terminal — ทุกอย่างต้องลง DB ก่อน event สุดท้ายหลุดออก stream
-        // (เคยพัง: done หลุดก่อน persist → persist throw → filter พยายามส่ง envelope ทับ SSE ได้ ERR_HTTP_HEADERS_SENT)
         let terminal: AiSseEvent = event;
         if (terminal.event === "done") {
           const targetId = dmpId;
@@ -244,16 +229,14 @@ export class AiService {
             const title =
               typeof analyzedDraft.title === "string" && analyzedDraft.title.trim() !== "" && analyzedDraft.title.length <= 500
                 ? analyzedDraft.title
-                : null; // ไม่มี title ใช้ได้ → คง title เดิมของแผน (เคย fallback "" แล้วลบชื่อแผนทิ้ง)
+                : null;
             const written = await this.db.update(dmps).set({
               draft: analyzedDraft,
-              // Forward, never back to 1: the editor tells a newer draft
-              // from an older one by revision (audit F20/B5).
+
               draftRevision: sql`${dmps.draftRevision} + 1`,
               updatedAt: new Date(),
               ...(title !== null ? { title } : {}),
-              // Archived while the run was out: the draft isn't written.
-            }).where(and(eq(dmps.dmpId, targetId), isNull(dmps.archivedAt))).returning({ dmpId: dmps.dmpId });
+}).where(and(eq(dmps.dmpId, targetId), isNull(dmps.archivedAt))).returning({ dmpId: dmps.dmpId });
             terminal =
               written.length > 0
                 ? { ...terminal, dmp_id: targetId }
@@ -264,7 +247,6 @@ export class AiService {
                     ...(terminal.usage !== undefined ? { usage: terminal.usage } : {}),
                   };
           } else {
-            // โมเดลคืนรูปที่เขียน draft ไม่ได้ (เช่น patch list ไม่ใช่ maDMP) → ถือว่า run ล้มเหลว ไม่ผลักขึ้น DB เอง
             if (createdHere && targetId !== null) {
               await this.db.delete(dmps).where(eq(dmps.dmpId, targetId));
               dmpId = null;
@@ -277,7 +259,6 @@ export class AiService {
             };
           }
         } else if (createdHere && dmpId !== null) {
-          // run fail → แผนที่สร้างเองใน call นี้ ลบทิ้ง (ไม่มีแผนค้าง)
           await this.db.delete(dmps).where(eq(dmps.dmpId, dmpId));
           dmpId = null;
         }
@@ -289,7 +270,7 @@ export class AiService {
           kind: "event",
           content: { action: "analyze-proposal", dmp_id: dmpId, usage },
         });
-        // snapshot รวม terminal — บันทึกก่อน event หลุดออก stream เสมอ replay จึงได้ stream ครบ
+
         if (idem !== null) await aiRepo.setIdempotencySnapshot(this.db, idem.keyId, [...events, terminal]);
         events.push(terminal);
         await params.sink(terminal);
@@ -311,8 +292,6 @@ export class AiService {
 
     return { events, usage: result.usage, dmpId };
   }
-
-  // ── thread ───────────────────────────────────────────────────────────────
 
   async thread(claims: AccessClaims, scope: string, query: { before?: string; limit?: string }) {
     const dmpId = scope === "unscoped" ? null : (await this.findOwnedDmp(claims, scope)).dmpId;
@@ -350,14 +329,6 @@ export class AiService {
     return { object: "ai_thread" as const, scope: target.dmpId, moved };
   }
 
-  // ── internals ────────────────────────────────────────────────────────────
-
-  /** researcher + เจ้าของเท่านั้น — ไม่ใช่ → 404 ซ่อนการมีอยู่ (FE ai.md: author-only) */
-  /**
-   * `live`: the call puts something into the plan (an AI run, a redraft, an
-   * adopted thread), so an archived plan is refused. Reading or clearing a
-   * plan's thread isn't, and works on archived plans too.
-   */
   private async findOwnedDmp(
     claims: AccessClaims,
     dmpId: string,
@@ -379,21 +350,19 @@ export class AiService {
     const schema = action === "chat" ? chatInputSchema : genericActionInputSchema;
     const parsed = schema.safeParse(body);
     if (!parsed.success) throw fieldInvalid(parsed.error);
-    return parsed.data; // zod ตรวจแล้ว — chat: message/section, action อื่น: direction (passthrough)
+    return parsed.data;
   }
 
-  /** replay (มี snapshot) → คืน snapshot; run แรก → insert key คืนแถว; ซ้ำระหว่างบิน → 409 */
   private async idempotencyGate(claims: AccessClaims, key: string, action: string): Promise<{ idem: aiRepo.IdempotencyRow | null; snapshot: AiSseEvent[] | null }> {
     const existing = await aiRepo.findIdempotencyKey(this.db, claims.sub, key, action);
     if (existing === null) {
       return { idem: await aiRepo.insertIdempotencyKey(this.db, { key, userId: claims.sub, action }), snapshot: null };
     }
     if (existing.responseSnapshot !== null) return { idem: existing, snapshot: existing.responseSnapshot as AiSseEvent[] };
-    // snapshot ว่าง = run ค้าง/crash แล้วไม่จบ — รับ run ใหม่ด้วย key เดิม (อัปเดตแถวเดิมตอนจบ)
+
     return { idem: existing, snapshot: null };
   }
 
-  /** reset-if-passed + ปฏิเสธเมื่อใช้เกินลิมิตอยู่แล้ว (run เดียวที่จะล้นไม่ปฏิเสธ — hint แทน) */
   private async quotaGate(claims: AccessClaims): Promise<aiRepo.QuotaRow> {
     const q = await aiRepo.getQuota(this.db, claims.sub);
     if (q.limit > 0 && q.used >= q.limit) {
@@ -402,7 +371,6 @@ export class AiService {
     return q;
   }
 
-  /** ประวัติล่าสุดของ scope เป็น messages — user/assistant เท่านั้น (event/hidden ไม่ยัด) */
   private async history(ownerId: string, dmpId: string | null) {
     const page = await aiRepo.listEntries(this.db, ownerId, dmpId, { limit: 10 });
     return page.data
@@ -420,8 +388,6 @@ function requireIdempotencyKey(header: string): string {
   return header;
 }
 
-/** draft ที่เขียนลง dmps.draft ได้ — กรอบเดียวกับ constraint D1 (dmps_draft_object_keys, ADR-0031):
- * object และ top-level keys ⊆ DRAFT_KEYS ความครบถ้วนเป็นกฎตอน submit (validateDraft) ไม่ใช่ตอน persist */
 function draftWritable(draft: unknown): draft is Record<string, unknown> {
   return (
     draft !== null &&
@@ -436,7 +402,6 @@ function doneDmpId(events: AiSseEvent[]): string | null {
   return done !== undefined && "dmp_id" in done && typeof done.dmp_id === "string" ? done.dmp_id : null;
 }
 
-/** hint ก่อน run เมื่อโควตาเหลือ ≤ 20% — pre-flight เป็น hint ไม่ปฏิเสธ (ADR-0023) */
 function quotaHint(limit: number, used: number): AiSseEvent | null {
   if (limit === 0) return null;
   const remaining = limit - used;

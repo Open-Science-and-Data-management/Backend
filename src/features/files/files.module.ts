@@ -18,8 +18,7 @@ import { FilesService } from "./files.service.js";
     FilesService,
     { provide: FILE_STORAGE, useClass: DiskStorage },
     { provide: EMBEDDING, useClass: TransformersEmbedding },
-    // VLM caption (SPEC ff2569 Task 7) — factory เดียวกับ ai.module (import กลับไม่ได้: AiModule → FilesModule);
-    // ai.mock = true → MockAiClient (ไม่ยิง network), false → OpenRouter จริง
+
     { provide: AI_CLIENT, useFactory: () => (config().ai.mock ? new MockAiClient() : new OpenRouterClient()) },
   ],
   exports: [FilesService],

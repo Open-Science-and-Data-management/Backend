@@ -1,4 +1,3 @@
-// reviews repository — read model (flow #6 มุมกรรมการ); query ล่าสุดต่อแผน institutional เท่านั้น
 import { sql, type SQL } from "drizzle-orm";
 import { DB } from "@/database/database.module.js";
 import type { Db } from "@/features/dmps/dmps.repository.js";
@@ -36,7 +35,6 @@ export interface ReviewRow extends Record<string, unknown> {
   project_name: string | null;
 }
 
-/** เวอร์ชันล่าสุดต่อแผน (review = newest version ของแผน institutional) — sort + cursor + limit+1 (has_more) */
 export async function listReviews(db: Db, f: ReviewFilters): Promise<ReviewRow[]> {
   const conds: SQL[] = [
     sql`v.number = (select max(x.number) from dmp_versions x where x.dmp_id = v.dmp_id)`,
@@ -86,7 +84,6 @@ export async function listReviews(db: Db, f: ReviewFilters): Promise<ReviewRow[]
   return rows.rows;
 }
 
-/** total_count ของ filter เดียวกัน (ไม่คิด cursor/limit) — ตัวเลข stat card ของ dashboard */
 export async function countReviews(db: Db, f: Omit<ReviewFilters, "limit" | "cursor" | "sort">): Promise<number> {
   const conds: SQL[] = [
     sql`v.number = (select max(x.number) from dmp_versions x where x.dmp_id = v.dmp_id)`,
@@ -107,7 +104,6 @@ export async function countReviews(db: Db, f: Omit<ReviewFilters, "limit" | "cur
   return rows.rows.at(0)?.n ?? 0;
 }
 
-/** cursor จาก review id `dmpId:number` — เอา submitted_at/decided_at ของเวอร์ชันนั้น */
 export async function findCursor(db: Db, dmpId: string, number: number) {
   const rows = await db.execute<{ submitted_at: Date; decided_at: Date | null; dmp_id: string }>(sql`
     select submitted_at, decided_at, dmp_id from dmp_versions

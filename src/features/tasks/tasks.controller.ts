@@ -1,4 +1,3 @@
-// tasks controller — บาง; HTTP boundary เท่านั้น
 import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Put, Query } from "@nestjs/common";
 import type { AccessClaims } from "@/features/auth/jwt.js";
 import { CurrentUser } from "@/features/auth/session.js";

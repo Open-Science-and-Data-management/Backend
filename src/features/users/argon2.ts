@@ -1,4 +1,3 @@
-// argon2id (ADR-0029) — params จาก config.toml
 import argon2 from "argon2";
 import { config } from "@/shared/config/index.js";
 

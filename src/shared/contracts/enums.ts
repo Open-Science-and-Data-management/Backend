@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-//  Controlled vocabularies (enums)
 export const YesNoUnknown = z.enum(["yes", "no", "unknown"]);
 export const DataAccess = z.enum(["open", "shared", "closed"]);
 export const DatasetType = z.enum(["raw", "software", "publication", "other"]);
@@ -23,11 +22,7 @@ export const Priority = z.enum(["low", "medium", "high"]);
 export const GeneratedBy = z.enum(["ai", "user"]);
 
 export const DmpStatus = z.enum(["draft", "pending", "approved"]);
-/**
- * Who signs a plan off. Institutional plans go to a committee; independent
- * researchers finalize their own. Both reach the same active state — see
- * config/plan-mode.
- */
+
 export const PlanMode = z.enum(["institutional", "independent"]);
 export const VersionStatus = z.enum([
   "draft",
@@ -45,20 +40,15 @@ export const NotificationType = z.enum([
   "tasks_generated",
   "tasks_cancelled",
   "proposal_superseded",
-  // Sent to the committee when a plan or revision lands in their queue.
+
   "review_requested",
-  // Sent to the researcher when the committee hands a version back.
+
   "dmp_returned",
 ]);
 
 export const UserRole = z.enum(["admin", "chief", "committee", "researcher"]);
 export const ProjectRole = z.enum(["researcher", "committee", "chief"]);
-/**
- * How a researcher signed up. Institutional researchers belong to an
- * organisation (มีสังกัด) whose committee approves their plans; citizen
- * researchers have no affiliation (ไม่มีสังกัด) and finalize their own —
- * the same split as PlanMode, which is the default each one's projects get.
- */
+
 export const AccountType = z.enum(["institutional", "citizen"]);
 export const ProjectStatus = z.enum(["draft", "active", "done"]);
 
@@ -71,11 +61,6 @@ export const IdentifierType = z.enum([
   "other",
 ]);
 
-/**
- * Research domains a dataset can belong to — a different axis from `type`.
- * Port จาก FE domain-profiles.ts (ADR-0026); profile registry เองอยู่ที่
- * shared/domain-profiles (Task 5)
- */
 export const DomainKeyEnum = z.enum([
   "generic",
   "life_sciences",
@@ -90,7 +75,6 @@ export type DomainKey = z.infer<typeof DomainKeyEnum>;
 export const FilePurpose = z.enum(["proposal", "task_deliverable", "evidence"]);
 export const FileType = z.enum(["docx", "pdf", "other"]);
 
-// ISO 4217
 export const CurrencyCode = z.string().length(3).default("THB");
 export const CURRENCY_CODES = [
   "ADP",
@@ -401,7 +385,7 @@ export const CURRENCY_CODES = [
   "ZWN",
   "ZWR",
 ] as const;
-// ISO 639-1/3
+
 export const LanguageCode = z.string().min(2).max(3).default("en");
 export const LANGUAGE_CODES = [
   "aa",

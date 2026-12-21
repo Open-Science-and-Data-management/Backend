@@ -1,4 +1,3 @@
-// users repository — Drizzle เดียวต่อ flow
 import { eq, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { credentials, users } from "@/database/schema/index.js";
@@ -8,7 +7,6 @@ import type { Registration } from "@/shared/contracts/registration.js";
 export type Db = NodePgDatabase<typeof schema>;
 export type UserRow = typeof users.$inferSelect;
 
-/** FE user object — snake_case, ไม่มี password ออกทางนี้เด็ดขาด */
 export function toUserResponse(row: UserRow) {
   return {
     object: "user" as const,
@@ -29,7 +27,6 @@ export function toUserResponse(row: UserRow) {
   };
 }
 
-/** lower + trim — unique บังคับที่ DB ด้วย (users_email_normalized_uq) */
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
@@ -65,7 +62,7 @@ export async function register(db: Db, input: Registration, passwordHash: string
         title: input.title ?? null,
         name: input.name,
         surname: input.surname,
-        role: "researcher", // OC-1 — สมัครเองได้เฉพาะ researcher
+        role: "researcher",
         accountType: input.account_type,
         phone: input.phone ?? null,
         orcid: input.orcid ?? null,

@@ -11,13 +11,13 @@ import { AiService } from "./ai.service.js";
 import { AiController, AiDmpController, AiThreadController } from "./ai.controller.js";
 
 @Module({
-  imports: [FilesModule, ProjectsModule], // FilesService — RAG; ProjectsService — assertVisible
+  imports: [FilesModule, ProjectsModule],
   controllers: [AiController, AiThreadController, AiDmpController],
   providers: [
     AiTools,
     ReactLoop,
     AiService,
-    // ai.mock = true → MockAiClient (ไม่ยิง network / ไม่ใช้ OPENROUTER_KEY); false → OpenRouter จริง (TC-6)
+
     { provide: AI_CLIENT, useFactory: () => (config().ai.mock ? new MockAiClient() : new OpenRouterClient()) },
   ],
   exports: [ReactLoop, AiService],

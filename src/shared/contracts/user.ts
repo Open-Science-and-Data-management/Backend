@@ -8,15 +8,15 @@ export const userSchema = z.object({
   surname: z.string().min(1),
   email: z.string().email(),
   role: UserRole,
-  // Set by the server per account; the UI reads it through the quota endpoint.
+
   ai_token_limit: z.number().int().nonnegative(),
   ai_token_used: z.number().int().default(0),
-  // Set at sign-up. Optional so seeded and older accounts stay valid.
+
   username: z.string().optional(),
   account_type: AccountType.optional(),
   phone: z.string().optional(),
   orcid: z.string().optional(),
-  /** Who the researcher works for (สังกัด); absent for citizen researchers. */
+
   affiliation: z
     .object({
       organization: z.string(),
@@ -24,12 +24,11 @@ export const userSchema = z.object({
       position: z.string().optional(),
     })
     .optional(),
-  /** A citizen researcher's own address, if they gave one. */
+
   address: z.string().optional(),
 });
 export type User = z.infer<typeof userSchema>;
 
-/** The fields a person may change about themselves; role and quota are not. */
 export const userProfileSchema = userSchema
   .pick({ title: true, name: true, surname: true, email: true })
   .extend({

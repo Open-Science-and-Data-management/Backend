@@ -1,4 +1,3 @@
-// auth guard — Bearer JWT → req.user; 401 not_signed_in / token_expired (flow #15 seam)
 import { type ExecutionContext, HttpException, Inject, Injectable, SetMetadata, createParamDecorator, type CanActivate } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import type { Request, Response } from "express";
@@ -22,7 +21,6 @@ export class AuthGuard implements CanActivate {
   constructor(@Inject(Reflector) private readonly reflector: Reflector) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    // ครอบทุก endpoint — เส้นทาง public (sign-up/sign-in/refresh) ประกาศ @Public ชัดเจน
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC, [context.getHandler(), context.getClass()]);
     if (isPublic) return true;
     const req = context.switchToHttp().getRequest<AuthedRequest>();
@@ -36,7 +34,6 @@ export class AuthGuard implements CanActivate {
   }
 }
 
-/** ผู้กระทำจาก JWT subject — ทุก mutation ใช้อันนี้ (§8.2) */
 export const CurrentUser = createParamDecorator((_data: unknown, context: ExecutionContext): AccessClaims => {
   const req = context.switchToHttp().getRequest<AuthedRequest>();
   if (req.auth === undefined) throw new HttpError(401, "not_signed_in", "Sign in to continue");

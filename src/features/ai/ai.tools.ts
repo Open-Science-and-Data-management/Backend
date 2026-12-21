@@ -1,6 +1,3 @@
-// AI tools — 4 ตัว read-only เท่านั้น (SPEC-ai: ไม่มี web search, ไม่มี tool เขียน draft)
-// ทุก tool คืน string สำหรับ tool message — ไม่ throw ทั้ง run เว้นแต่ abort;
-// กรณีข้อมูลไม่พร้อม → บอก agent ทางเลือก (เช่น RAG ไม่พร้อม → ใช้ read_proposal) ไม่ใช่ error
 import { Inject, Injectable } from "@nestjs/common";
 import type { AiToolCall, AiToolDef } from "@/shared/ports/ai-client.js";
 import type { AccessClaims } from "@/features/auth/jwt.js";
@@ -14,7 +11,6 @@ import * as projectsRepo from "@/features/projects/projects.repository.js";
 import { DB } from "@/database/database.module.js";
 import type { Db } from "@/features/projects/projects.repository.js";
 
-/** บริบทต่อ run — controller/service ผูกจาก path ก่อนเริ่ม loop */
 export interface AiToolContext {
   claims: AccessClaims;
   projectId: string | null;
@@ -49,8 +45,7 @@ export class AiTools {
         if (proposalFileId === undefined || proposalFileId === null || proposalFileId === "") return NO_PROPOSAL;
         const chunks = await filesRepo.chunksOfFile(this.db, proposalFileId);
         if (chunks.length === 0) return NO_PROPOSAL;
-        // pack ต่อ heading_path (SPEC ff2569 Task 8, research §Q14) ให้โมเดลเห็น section เต็ม
-        // — expandToSections จัดกลุ่มจาก heading_path ล้วน (meta ไม่มีกลไก parent แล้ว)
+
         return expandToSections(
           chunks.map((c) => ({ chunk_index: c.chunkIndex, content: c.content, heading_path: c.headingPath, meta: c.meta })),
         )
@@ -83,7 +78,6 @@ export class AiTools {
             .map((h) => `${h.heading_path !== null ? `[${h.heading_path}] ` : ""}${h.content} (score=${h.score.toFixed(3)})`)
             .join("\n\n");
         } catch (e) {
-          // RAG ยังไม่พร้อม (กำลัง embed/re-embed/ไฟล์หาย) — บอก agent ทางเลือก ไม่ error ทั้ง run
           if (e instanceof ApiError) return `search_proposal ใช้ไม่ได้ตอนนี้ (${e.message}) — ให้ใช้ read_proposal อ่านทั้งเอกสารแทน`;
           throw e;
         }
@@ -121,7 +115,6 @@ export class AiTools {
     },
   ];
 
-  /** รัน tool call เดียวตามชื่อ — ชื่อไม่รู้จัก → คืนข้อความ error ให้โมเดลแก้เอง (ไม่ทิ้ง run) */
   async dispatch(ctx: AiToolContext, call: AiToolCall): Promise<string> {
     const tool = this.all.find((t) => t.def.name === call.name);
     if (tool === undefined) return `tool "${call.name}" ไม่มีในระบบ — ใช้ได้เฉพาะ: ${this.all.map((t) => t.def.name).join(", ")}`;

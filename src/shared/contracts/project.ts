@@ -7,7 +7,7 @@ export const projectSchema = z.object({
   description: z.string().optional(),
   proposal_file_id: z.string().optional(),
   status: ProjectStatus.default("draft"),
-  /** Decides how this project's plans become active. */
+
   plan_mode: PlanMode.default("institutional"),
   created_at: z.coerce.date().optional(),
   updated_at: z.coerce.date().optional(),
@@ -17,7 +17,7 @@ export const createProjectSchema = projectSchema.omit({
   project_id: true,
   created_at: true,
   updated_at: true,
-  // proposal_file_id ผูกโดย upload purpose=proposal / analyze-proposal เท่านั้น (ADR-0024)
+
   proposal_file_id: true,
 });
 

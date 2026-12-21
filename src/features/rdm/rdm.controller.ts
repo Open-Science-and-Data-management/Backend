@@ -1,4 +1,3 @@
-// rdm controller — บาง; สถานะ/ส่งใหม่ของแผนไป GakuNin RDM (SPEC-rdm-sync)
 import { Controller, Get, HttpCode, Inject, Param, Post } from "@nestjs/common";
 import type { AccessClaims } from "@/features/auth/jwt.js";
 import { CurrentUser } from "@/features/auth/session.js";

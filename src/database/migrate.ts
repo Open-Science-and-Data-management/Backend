@@ -1,5 +1,3 @@
-// Migration runner — dev CLI: `pnpm db:migrate` (up) / `pnpm db:seed`
-// Migrations เป็น SQL files จาก drizzle-kit generate (src/database/migrations/)
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { createDb } from "./client.js";
 

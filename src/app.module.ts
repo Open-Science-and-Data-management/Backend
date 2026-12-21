@@ -19,7 +19,7 @@ import { AuthGuard } from "./features/auth/session.js";
   imports: [DatabaseModule, UsersModule, AuthModule, ProjectsModule, FilesModule, DmpsModule, ReviewsModule, TasksModule, NotificationsModule, MetaModule, AiModule, RdmModule],
   providers: [
     { provide: APP_FILTER, useClass: ErrorEnvelopeFilter },
-    { provide: APP_GUARD, useClass: AuthGuard }, // ครอบทุก endpoint — @Public ยกเว้นเฉพาะที่ประกาศ
+    { provide: APP_GUARD, useClass: AuthGuard },
   ],
 })
 export class AppModule {}

@@ -1,4 +1,3 @@
-// docx parse — mammoth in-process; ได้ plain text + blocks (heading/paragraph) สำหรับ chunking
 import { extractRawText, convertToHtml } from "mammoth";
 import type { DocxBlock } from "./chunking.js";
 
@@ -6,7 +5,6 @@ export function parseDocx(data: Buffer): Promise<string> {
   return extractRawText({ buffer: data }).then((r) => r.value);
 }
 
-/** html จาก mammoth → blocks ตามลำดับ; heading ระดับ 1–3 เท่านั้น ที่เหลือเป็น paragraph */
 export async function parseDocxBlocks(data: Buffer): Promise<DocxBlock[]> {
   const { value: html } = await convertToHtml({ buffer: data });
   const blocks: DocxBlock[] = [];

@@ -1,4 +1,3 @@
-// users service — use-case layer; validation → unique check → transaction insert
 import { Inject, Injectable } from "@nestjs/common";
 import { ZodError } from "zod";
 import { registrationSchema } from "@/shared/contracts/registration.js";
@@ -14,7 +13,6 @@ export class UsersService {
   constructor(@Inject(DB) private readonly db: Db) {}
 
   async register(body: unknown) {
-    // body ที่แนบ role → ปฏิเสธชัดเจน (บทบาทอื่นสถาบันสร้างให้ — OC-1)
     if (body !== null && typeof body === "object" && "role" in body) {
       throw new ApiError(400, "role_not_allowed", "Only researchers can register; the role is assigned by the institution");
     }
@@ -30,7 +28,7 @@ export class UsersService {
     if (emailInUse.length > 0) throw new ApiError(409, "email_taken", "Another account already uses this email");
 
     const passwordHash = await hashPassword(input.password);
-    return repo.register(this.db, input, passwordHash); // controller แปลงเป็น session (สมัครแล้ว sign-in ทันที)
+    return repo.register(this.db, input, passwordHash);
   }
 
   async isUsernameAvailable(username: string | undefined) {

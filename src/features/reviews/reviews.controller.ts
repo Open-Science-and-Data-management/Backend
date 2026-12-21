@@ -1,4 +1,3 @@
-// reviews controller — บาง; HTTP boundary เท่านั้น
 import { Controller, Get, Inject, Query } from "@nestjs/common";
 import type { AccessClaims } from "@/features/auth/jwt.js";
 import { CurrentUser } from "@/features/auth/session.js";

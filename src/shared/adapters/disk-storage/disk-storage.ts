@@ -1,4 +1,3 @@
-// DiskStorage adapter — เก็บบน volume (dev/compose); path จาก config.toml
 import { Injectable } from "@nestjs/common";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
@@ -14,7 +13,7 @@ export class DiskStorage implements FileStorage {
 
   async put(data: Buffer): Promise<string> {
     await mkdir(this.root, { recursive: true });
-    const key = `${randomUUID()}.bin`; // ชื่อไฟล์จริงไม่ใช้ — ป้องกัน path traversal
+    const key = `${randomUUID()}.bin`;
     await writeFile(join(this.root, key), data);
     return key;
   }
@@ -23,7 +22,7 @@ export class DiskStorage implements FileStorage {
     try {
       return await readFile(join(this.root, storagePath));
     } catch {
-      return null; // ENOENT — record มีแต่ไฟล์หาย
+      return null;
     }
   }
 

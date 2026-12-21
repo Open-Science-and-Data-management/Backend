@@ -1,12 +1,9 @@
-// validateDraft — pure (CON-2): กฎหมาย 3.3 (arc42 §8.4) คืน error พร้อม
-// JSON pointer ลงใน draft + code ตาม catalog; รูปร่าง/type ตรวจด้วย dmpSchema
 import type { z } from "zod";
 import { dmpSchema } from "@shared/contracts/dmp.js";
 import { domainProfiles } from "@shared/domain-profiles/domain-profiles.js";
 import type { DomainKey, DomainProfile } from "@shared/domain-profiles/domain-profiles.js";
 
 export interface DraftError {
-  /** JSON pointer ลงใน draft เช่น "/dataset/0/distribution/1/license" */
   path: string;
   code: string;
   message: string;
@@ -42,7 +39,6 @@ function schemaIssuesToErrors(input: unknown): { data?: Parsed; errors: DraftErr
   return { errors };
 }
 
-/** ตรวจ domain_metadata ตาม profile ที่ inject — คืน pointer ใต้ dataset นั้น */
 function domainMetadataErrors(data: Parsed, profiles: DomainProfileRegistry): DraftError[] {
   const errors: DraftError[] = [];
   data.dataset.forEach((set, i) => {

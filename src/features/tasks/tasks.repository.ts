@@ -1,4 +1,3 @@
-// tasks repository — Drizzle เดียวต่อ flow; checklist เป็น jsonb array เต็มบน task (ADR-0022)
 import { and, asc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
@@ -14,14 +13,12 @@ export type OfferRow = typeof reopenOffers.$inferSelect;
 
 export const STAGE_ORDER = ["collect", "process", "analyse", "preserve", "share"] as const;
 
-/** evidence ตอบความต้องการของ stage หรือไม่ — declared ผ่านเสมอ */
 export function evidenceSatisfies(type: TaskRow["evidenceType"], requirement: EvidenceRequirement): boolean {
   if (requirement === "declared") return true;
   if (requirement === "evidence_linked") return type === "file" || type === "url" || type === "rdm_deposit";
-  return type === "rdm_deposit"; // system_verified — ต้องเป็นของ repository เท่านั้น
+  return type === "rdm_deposit";
 }
 
-/** ลำดับสถานะ output — complete เดินหน้าได้อย่างเดียว (planned → collected → …) */
 export const DATASET_STATUS_RANK: Record<string, number> = {
   planned: 0,
   collected: 1,
@@ -36,7 +33,6 @@ export type PriorityT = TaskRow["priority"];
 export type EvidenceTypeT = TaskRow["evidenceType"];
 export type EvidenceRequirement = "declared" | "evidence_linked" | "system_verified";
 
-/** stage ของ task ผลัก output ไปถึงสถานะใด */
 export const STAGE_TARGET: Record<string, string> = {
   collect: "collected",
   process: "processed",
@@ -65,7 +61,6 @@ export async function activeVersion(db: Db, dmp: DmpRow): Promise<VersionRow | u
   return rows.at(0);
 }
 
-/** outputs ของ version in force — {dataset_id, title, status} */
 export function outputsOf(snapshot: unknown): { dataset_id: string; title: string; status: string }[] {
   const list = Array.isArray((snapshot as Record<string, unknown> | undefined)?.dataset)
     ? ((snapshot as Record<string, unknown>).dataset as unknown[])
@@ -82,7 +77,7 @@ export function outputsOf(snapshot: unknown): { dataset_id: string; title: strin
 export interface ListOptions {
   dmpId?: string;
   projectId?: string;
-  authorId?: string; // researcher เห็นเฉพาะแผนตัวเอง
+  authorId?: string;
   status?: TaskRow["status"];
 }
 
@@ -95,7 +90,6 @@ export function buildListWhere(options: ListOptions): SQL | undefined {
   return parts.length > 0 ? and(...parts) : undefined;
 }
 
-/** เรียงตาม stage แล้ว title — ตาม contract */
 export async function listTasks(db: Db, options: ListOptions): Promise<TaskRow[]> {
   const rows: { task: TaskRow }[] = await db
     .select({ task: tasks })
@@ -123,7 +117,6 @@ export async function deleteTask(db: Db, taskId: string): Promise<void> {
   await db.delete(tasks).where(eq(tasks.taskId, taskId));
 }
 
-/** ลบ AI task ที่ยังไม่ถูกแตะ — โหมด replace (generated_by ai, todo, 0%, ไม่มี evidence) */
 export async function deleteUntouchedAiTasks(db: Db, dmpId: string): Promise<number> {
   const removed = await db
     .delete(tasks)
@@ -140,7 +133,6 @@ export async function deleteUntouchedAiTasks(db: Db, dmpId: string): Promise<num
   return removed.length;
 }
 
-/** เขียน checklist ใหม่ทั้งก้อน (item_id ใหม่ให้ step ใหม่) */
 export function withChecklist(rows: TaskChecklistItem[]): TaskChecklistItem[] {
   return rows;
 }
@@ -155,7 +147,6 @@ export function progressOf(checklist: TaskChecklistItem[]): number {
   return Math.round((done / checklist.length) * 100);
 }
 
-/** file ต้องอยู่บนโครงการของแผน — ไม่งั้น 404 file_not_found */
 export async function fileOnProject(db: Db, fileId: string, projectId: string | null): Promise<boolean> {
   if (projectId === null) return false;
   const rows = await db
@@ -166,7 +157,6 @@ export async function fileOnProject(db: Db, fileId: string, projectId: string | 
   return rows.length > 0;
 }
 
-/** ผลักสถานะ output ไปหน้า — ทั้ง working draft และ snapshot ของ version in force (never backwards) */
 export async function advanceDatasetStatus(
   db: Db,
   dmp: DmpRow,
@@ -191,14 +181,12 @@ export async function advanceDatasetStatus(
     .update(dmpVersions)
     .set({ snapshot: advance(version.snapshot) })
     .where(eq(dmpVersions.versionId, version.versionId));
-  // working draft เดินตามด้วย เมื่อยังมี output ตัวเดิมอยู่
+
   await db
     .update(dmps)
     .set({ draft: advance(dmp.draft), updatedAt: now })
     .where(eq(dmps.dmpId, dmp.dmpId));
 }
-
-// ── reopen offers (ADR-0022) ───────────────────────────────────────────────
 
 export interface OfferGroup {
   offer_id: string;
@@ -209,7 +197,6 @@ export interface OfferGroup {
   rows: OfferRow[];
 }
 
-/** กลุ่ม offer ที่ยังไม่ถูกตอบ ของแผนหนึ่ง — จับกลุ่มด้วย output (id/title) แล้วใช้ id แรกเป็นตัวแทน */
 export async function listOpenOfferGroups(db: Db, dmpId: string): Promise<OfferGroup[]> {
   const rows = await db
     .select()
@@ -236,7 +223,7 @@ export async function offerGroup(db: Db, offerId: string): Promise<OfferGroup | 
   const group = await listOpenOfferGroups(db, head.dmpId);
   const open = group.find((g) => g.rows.some((r) => r.offerId === offerId));
   if (open !== undefined) return open;
-  // ตอบแล้ว — คืนกลุ่มเดิมเพื่อให้ 409 offer_closed พร้อมรู้ว่ามีอยู่จริง
+
   const all = await db.select().from(reopenOffers).where(eq(reopenOffers.dmpId, head.dmpId)).orderBy(asc(reopenOffers.createdAt), asc(reopenOffers.offerId));
   const same = all.filter((r) => `${r.datasetId ?? ""}|${r.datasetTitle}` === `${head.datasetId ?? ""}|${head.datasetTitle}`);
   return { offer_id: head.offerId, dmp_id: head.dmpId, dataset_id: head.datasetId, dataset_title: head.datasetTitle, created_at: head.createdAt, rows: same };

@@ -1,4 +1,3 @@
-// notifications controller — บาง; HTTP boundary เท่านั้น
 import { Controller, Delete, Get, Inject, Param, Post, Query } from "@nestjs/common";
 import type { AccessClaims } from "@/features/auth/jwt.js";
 import { CurrentUser } from "@/features/auth/session.js";

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { AccountType } from "./enums.js";
-// The same ORCID format a plan contributor is held to.
+
 import { ORCID } from "./contributor.js";
 
 const USERNAME = /^[a-z0-9._-]+$/;
@@ -12,11 +12,6 @@ const optionalText = z
   .transform((v) => v || undefined)
   .optional();
 
-/**
- * What a new researcher fills in to sign up. Institutional researchers must
- * name their organisation (สังกัด) — that's what makes their plans the
- * committee's to approve. Citizen researchers have no affiliation to give.
- */
 export const registrationSchema = z
   .object({
     account_type: AccountType,

@@ -1,4 +1,3 @@
-// projects repository — Drizzle เดียวต่อ flow; snake_case response ตาม FE contract
 import { and, asc, eq, sql, type SQL } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { dmps, projectMembers, projects, users } from "@/database/schema/index.js";
@@ -34,8 +33,6 @@ export function toProjectResponse(
   };
 }
 
-/** counts ต่อ card (ADR-0024) — scalar subqueries ใน query เดียว; อ้าง projects.project_id แบบ qualified เอง
- *  (Drizzle จะย่อเป็น "project_id" ซึ่ง Postgres bind เข้าตารางใน subquery ก่อน — นับเกิน) */
 const countSelect = {
   fileCount: sql<number>`(select count(*)::int from file_records f where f.project_id = projects.project_id)`,
   memberCount: sql<number>`(select count(*)::int from project_members m where m.project_id = projects.project_id)`,
@@ -118,7 +115,7 @@ export async function create(
         createdBy: input.createdBy,
       })
       .returning();
-    // ผู้สร้างเป็นสมาชิก researcher เสมอ (FE contract — Create a project)
+
     await tx.insert(projectMembers).values({ projectId: row.projectId, userId: input.createdBy, projectRole: "researcher" });
     return row;
   });
@@ -134,10 +131,9 @@ export function listMembers(db: Db, projectId: string) {
 }
 
 export function hasPlans(db: Db, projectId: string) {
-  // นับรวมแผนที่ archive แล้ว — ลบได้เมื่อไม่มีแผนเหลือเลย (หมวด 4.2)
   return db.select({ n: sql<number>`count(*)::int` }).from(dmps).where(eq(dmps.projectId, projectId));
 }
 
 export async function remove(db: Db, projectId: string): Promise<void> {
-  await db.delete(projects).where(eq(projects.projectId, projectId)); // members cascade ตาม FK
+  await db.delete(projects).where(eq(projects.projectId, projectId));
 }

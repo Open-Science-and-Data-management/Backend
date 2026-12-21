@@ -1,5 +1,3 @@
-// โหลด system prompts จาก prompts.yaml — แยก prompt ออกจาก code, อ่านครั้งเดียวตอน import
-// fail-fast: ไฟล์หาย/schema เพี้ยน → throw ตอน start ไม่ปล่อย run ด้วย prompt ว่าง
 import { readFileSync } from "node:fs";
 import { parse } from "yaml";
 import { AI_ACTIONS } from "../actions.js";
@@ -12,7 +10,7 @@ const shape = raw as {
 };
 
 const systems = shape.systems ?? {};
-// analyze-proposal มี system เฉพาะตัว (maDMP draft ทั้งก้อน) — ไม่ได้ใช้ร่วมกับ suggest (patch list คนละ contract)
+
 const PROMPT_KEYS = [...AI_ACTIONS, "analyze_proposal"] as const;
 type PromptKey = (typeof PROMPT_KEYS)[number];
 for (const key of PROMPT_KEYS) {

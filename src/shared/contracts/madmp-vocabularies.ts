@@ -1,17 +1,8 @@
-/**
- * Controlled vocabularies from the GCWG-RDA maDMP standard, v3.0.
- * Source: https://github.com/FAIRERdata/maDMP-Standard (JSON/GCWG-RDA-maDMP-schema.json).
- *
- * The form and the exporter both take their terms from here, so what a
- * researcher picks is already what the standard accepts.
- */
-
 export const MADMP_SCHEMA_VERSION = "v3.0" as const;
 export const MADMP_SCHEMA_NAME = "GCWG-RDA maDMP" as const;
 export const MADMP_SCHEMA_URI =
   "https://github.com/FAIRERdata/maDMP-Standard/blob/Master/examples/JSON/PublishedSchemas/GCWG-RDA-maDMP-schema_v3.0.json";
 
-/** As spelled in `general_info`. Distributions use lower-case "protected A". */
 export const PROTECTION_LEVELS = [
   "unknown",
   "not protected",
@@ -72,13 +63,6 @@ export const CONTACT_ROLES = [
 ] as const;
 export type ContactRole = (typeof CONTACT_ROLES)[number];
 
-/**
- * v3.0 expresses languages in ISO 639-3 and lists individual languages only —
- * no macrolanguage codes such as zho or ara — so each ISO 639-1 code the form
- * offers maps to its principal individual language (zh → cmn, ar → arb).
- * Constructed languages v3.0 omits (ia, ie, io, vo) map to `mis`, "uncoded".
- * Every value here is checked against the vendored schema in mapper.test.ts.
- */
 export const ISO_639_1_TO_3: Record<string, string> = {
   aa: "aar",
   ab: "abk",
@@ -266,7 +250,6 @@ export const ISO_639_1_TO_3: Record<string, string> = {
   zu: "zul",
 };
 
-/** Accepts either form the app stores; anything unrecognised is `und`. */
 export const toIso6393 = (code?: string): string => {
   const value = code?.trim().toLowerCase();
   if (!value) return "und";
@@ -279,16 +262,11 @@ const match = <T extends string>(options: readonly T[], value: string) =>
 
 export interface ClassificationOut<T extends string> {
   level: T;
-  /** Required by the standard whenever `level` is "other". */
+
   nomenclature?: string;
   otherLevel?: string;
 }
 
-/**
- * Plans written before v3.0 hold free-form values ("Standard", "Internal").
- * Rather than guess which v3.0 level they meant, they export as "other" with
- * the original text kept as the level — lossless, and visibly so.
- */
 const LEGACY_SCHEME = "DMP-Researcher (pre-v3.0 value)";
 
 export const toProtectionLevel = (
@@ -322,7 +300,6 @@ export const toSecurityClassificationLevel = (
   };
 };
 
-/** Most restrictive first, for rolling dataset levels up to the plan. */
 export const PROTECTION_ORDER: ProtectionLevel[] = [
   "Protected C",
   "Protected B",

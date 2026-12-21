@@ -1,5 +1,3 @@
-// notifications repository — read model ของตาราง notifications (ADR-0013 poll);
-// เขียนเกิดใน tx ของ dmps flows แล้ว (addNotifications ใน dmps.repository)
 import { and, desc, eq, isNull, lt, sql, type SQL } from "drizzle-orm";
 import type { Db } from "@/features/dmps/dmps.repository.js";
 import { notifications } from "@/database/schema/index.js";
@@ -9,11 +7,10 @@ export type NotificationRow = typeof notifications.$inferSelect;
 export interface ListFilters {
   unreadOnly: boolean;
   limit: number;
-  /** starting_after — notification_id ของหน้าก่อน */
+
   cursor?: string;
 }
 
-/** ใหม่สุดก่อน (created_at desc, id desc tiebreak); limit+1 เพื่อ has_more */
 export async function list(db: Db, userId: string, f: ListFilters): Promise<NotificationRow[]> {
   const conditions: SQL[] = [eq(notifications.userId, userId)];
   if (f.unreadOnly) conditions.push(isNull(notifications.readAt));
@@ -51,7 +48,6 @@ export async function countUnread(db: Db, userId: string): Promise<number> {
   return rows.at(0)?.n ?? 0;
 }
 
-/** เฉพาะของผู้ใช้เอง — ของคนอื่นตอบ not found ฝั่ง service */
 export function findById(db: Db, userId: string, notificationId: string) {
   return db
     .select()
@@ -60,7 +56,6 @@ export function findById(db: Db, userId: string, notificationId: string) {
     .limit(1);
 }
 
-/** idempotent — อ่านแล้วคง read_at เดิม (updated_at ไม่มีใน schema) */
 export function markRead(db: Db, userId: string, notificationId: string) {
   return db
     .update(notifications)

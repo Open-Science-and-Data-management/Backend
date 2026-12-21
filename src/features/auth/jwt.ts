@@ -1,9 +1,8 @@
-// JWT access token (HS256, jose) — TTL จาก config.toml; subject = user_id
 import { SignJWT, jwtVerify } from "jose";
 import { config } from "@/shared/config/index.js";
 
 export interface AccessClaims {
-  sub: string; // user_id
+  sub: string;
   username: string;
   role: string;
 }

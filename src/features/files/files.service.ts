@@ -1,4 +1,3 @@
-// files service — use-case layer; limits (25 MB, MIME .docx), evidence protection, archive lifecycle
 import { Inject, Injectable } from "@nestjs/common";
 import { ApiError } from "@/shared/http/error-envelope.js";
 import { listOf, type ListEnvelope } from "@/shared/contracts/envelope.js";
@@ -32,12 +31,6 @@ function cosine(a: number[], b: number[]): number {
   return dot / Math.sqrt(na * nb);
 }
 
-/**
- * The uploader closed the connection (audit F9). Checked between the costly
- * steps — VLM captions, embeddings, the write — so a cancelled upload stops
- * spending quota and is never stored. A step already running finishes; once
- * the row is written the upload stands.
- */
 const stopIfCancelled = (signal: AbortSignal | undefined) => {
   if (signal?.aborted) throw new ApiError(499, "upload_cancelled", "The upload was cancelled");
 };
@@ -55,7 +48,6 @@ export class FilesService {
     @Inject(ProjectsService) private readonly projectsService: ProjectsService,
   ) {}
 
-  /** upload response เพิ่ม `form_parsed` — response-only (SPEC ff2569 Q13) ไม่เก็น DB */
   async upload(
     claims: AccessClaims,
     projectId: string,
@@ -78,7 +70,7 @@ export class FilesService {
       throw new ApiError(400, "file_type_not_allowed", "A proposal must be a .docx file");
     }
     const fileType = file.mimetype === DOCX_MIME ? "docx" : file.mimetype === "application/pdf" ? "pdf" : "other";
-    // parse → chunk → embed ก่อนเขียนทุกอย่าง — พังตรงไหน → 422 ไม่ทิ้งข้อมูลครึ่ง ๆ
+
     stopIfCancelled(signal);
     let extractedText: string | null = null;
     let formParsed = false;
@@ -92,8 +84,7 @@ export class FilesService {
           overlapPercent: rag.chunkOverlapPercent,
           tableMaxTokens: rag.chunkTableMaxTokens,
         };
-        // fast path FF2569 (SPEC ff2569) — parse OOXML ตรง + extract ต่อ template schema;
-        // match ไม่ครบพอ (ไม่ใช่ฟอร์ม/โครงเพี้ยน) หรือ parse พัง → fallback generic เดิม (ไม่ error)
+
         if (rag.formFastPath) {
           try {
             const raw = await parseDocxForm(file.buffer);
@@ -118,7 +109,6 @@ export class FilesService {
               console.warn(`files: FF2569 schema match failed (${String(result.misses.length)} misses) — fallback generic`);
             }
           } catch (error) {
-            // ยกเลิกไม่ใช่ parse พัง — ห้ามตกไป generic path แล้ว embed ต่อ
             if (error instanceof ApiError && error.code === "upload_cancelled") throw error;
             console.warn("files: form fast path parse failed — fallback generic");
           }
@@ -162,11 +152,6 @@ export class FilesService {
     return { ...repo.toFileResponse(row), form_parsed: formParsed };
   }
 
-  /**
-   * VLM caption best-effort (SPEC ff2569 Task 7, Q10): รูปของ field แบบ image → caption เติมลง field
-   * แล้ว fieldsToChunks ใช้ทำ chunk — ปิดด้วย `vlmModel` ว่าง; quota หมด/ยิงพลาด → ข้าม + warn, upload ไม่ fail;
-   * usage ทุก call นับโควตาผู้อัปโหลดผ่าน reconcile เดิม (ADR-0023)
-   */
   private async captionImages(
     claims: AccessClaims,
     buffer: Buffer,
@@ -177,7 +162,6 @@ export class FilesService {
     const model = config().files.rag.vlmModel;
     if (model === "") return;
     for (const f of fields) {
-      // ทุกรูปคือ VLM call ที่ตัดโควตา — ผู้ใช้ยกเลิกแล้วไม่ยิงต่อ
       stopIfCancelled(signal);
       if (f.type !== "image" || f.imageRid === null || !(f.imageRid in doc.rels)) continue;
       try {
@@ -237,7 +221,6 @@ export class FilesService {
     return listOf(rows.map(repo.toFileResponse), false, rows.length);
   }
 
-  /** bytes สำหรับ /content — controller ตั้ง Content-Disposition เอง */
   async content(claims: AccessClaims, fileId: string): Promise<{ row: FileRow; data: Buffer }> {
     const row = await this.visibleFile(claims, fileId);
     const data = await this.storage.get(row.storagePath);
@@ -247,14 +230,14 @@ export class FilesService {
 
   async archive(claims: AccessClaims, fileId: string): Promise<FileResponse> {
     const row = await this.visibleFile(claims, fileId);
-    if (row.archivedAt !== null) return repo.toFileResponse(row); // idempotent
+    if (row.archivedAt !== null) return repo.toFileResponse(row);
     const [updated] = await repo.setArchived(this.db, row.fileId, new Date());
     return repo.toFileResponse(updated);
   }
 
   async remove(claims: AccessClaims, fileId: string) {
     const row = await this.visibleFile(claims, fileId);
-    // preservation — evidence เป็นส่วนของบันทึกงาน ลบไม่ได้ archive เท่านั้น
+
     const inUse = await repo.usedAsEvidence(this.db, row.fileId);
     if (inUse.length > 0) {
       throw new ApiError(409, "file_in_use", "A task uses this file as evidence; archive it instead");
@@ -264,10 +247,6 @@ export class FilesService {
     return { object: "file" as const, file_id: row.fileId, deleted: true };
   }
 
-  /**
-   * retrieval สำรองสำหรับ ai module — กรอง file_id ก่อน cosine ฝั่ง app คืน top-k (ADR-0025)
-   * `embedding_model` ไม่ตรง config หรือ embedding ว่าง → re-embed ทั้งไฟล์ แล้วบันทึก (backfill lazy)
-   */
   async retrieve(claims: AccessClaims, fileId: string, query: string): Promise<{ content: string; heading_path: string | null; score: number }[]> {
     const row = await this.visibleFile(claims, fileId);
     const rag = config().files.rag;

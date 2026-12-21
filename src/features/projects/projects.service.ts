@@ -1,4 +1,3 @@
-// projects service — use-case layer; role rules + delete protection (flow #13)
 import { Inject, Injectable } from "@nestjs/common";
 import { and, eq } from "drizzle-orm";
 import { ZodError } from "zod";
@@ -36,7 +35,7 @@ export class ProjectsService {
     }
     const me = (await repo.findUser(this.db, claims.sub)).at(0);
     if (me === undefined) throw new ApiError(401, "not_signed_in", "Sign in to continue");
-    // plan_mode มาจาก account_type ของผู้สร้าง — server derive เสมอ ไม่รับจาก client
+
     const planMode = me.accountType === "citizen" ? "independent" : "institutional";
     const row = await repo.create(this.db, {
       projectName: parsed.data.project_name,
@@ -55,7 +54,6 @@ export class ProjectsService {
     const startingAfter = query.starting_after;
 
     if (claims.role === "committee" || claims.role === "chief") {
-      // committee เห็นเฉพาะ institutional; plan_mode อื่น → ไม่มีผลลัพธ์
       if (query.plan_mode !== undefined && query.plan_mode !== "institutional") return listOf([], false, 0);
       const rows = await repo.listForCommittee(this.db, limit, startingAfter);
       return this.page(rows, limit, (await repo.countForCommittee(this.db)).at(0)?.n ?? 0);
@@ -96,19 +94,16 @@ export class ProjectsService {
     await this.findVisible(claims, projectId);
     const plans = await repo.hasPlans(this.db, projectId);
     if ((plans.at(0)?.n ?? 0) > 0) {
-      // preservation — ต้องไม่มีแผนเหลือเลย (นับรวม archived) จึงลบได้ (หมวด 4.2)
       throw new ApiError(409, "project_has_plans", "Delete the project's plans first");
     }
     await repo.remove(this.db, projectId);
     return { deleted: true };
   }
 
-  /** ใช้ cross-feature (files) — throw เมื่อไม่เห็นโครงการ */
   async assertVisible(claims: AccessClaims, projectId: string): Promise<void> {
     await this.findVisible(claims, projectId);
   }
 
-  /** 404 เมื่อไม่มีโครงการ หรือ researcher ไม่ได้เป็นสมาชิก (ซ่อนการมีอยู่) */
   private async findVisible(claims: AccessClaims, projectId: string) {
     const row = (await repo.findById(this.db, projectId)).at(0);
     if (row === undefined) throw new ApiError(404, "project_not_found", "No project with that id");

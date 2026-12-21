@@ -1,11 +1,3 @@
-// OpenRouterClient — anti-corruption adapter (TC-6, ADR-0005)
-// แปล wire format OpenAI-compatible ↔ AiClient port ที่นี่ที่เดียว:
-//  - request: POST /chat/completions, stream:true, model ต่อ action จาก config.toml `ai.models`
-//  - stream: SSE — ข้าม comment line `:` (เช่น `: OPENROUTER PROCESSING`), จบที่ `data: [DONE]`
-//  - usage: chunk สุดท้ายก่อน [DONE] แนบ usage มาพร้อม choices ไม่ว่าง (OpenRouter เจตนาไม่ตรง spec OpenAI)
-//  - error ก่อน commit: JSON ปกติบน status ≠ 2xx; error กลาง stream: chunk ที่มี top-level `error`
-// Source: https://openrouter.ai/docs/api-reference/overview (request/response schemas)
-// Source: https://openrouter.ai/docs/api-reference/streaming (SSE comments, usage chunk, mid-stream errors)
 import { Injectable } from "@nestjs/common";
 import { config } from "@/shared/config/index.js";
 import {
@@ -28,7 +20,6 @@ export class OpenRouterClient implements AiClient {
   private readonly baseUrl: string;
   private readonly apiKey: string | undefined;
 
-  // baseUrl/apiKey inject ได้เพื่อ test ต่อ mock server — production ใช้ค่าจริง (key จาก env)
   constructor(baseUrl = DEFAULT_BASE_URL, apiKey = process.env.OPENROUTER_KEY) {
     this.baseUrl = baseUrl.replace(/\/$/, "");
     this.apiKey = apiKey;
@@ -47,7 +38,7 @@ export class OpenRouterClient implements AiClient {
       ...(params.tools !== undefined && params.tools.length > 0
         ? {
             tools: params.tools.map(toWireTool),
-            tool_choice: "auto" as const, // ให้โมเดลตัดสินใจเรียก tool เองตาม loop
+            tool_choice: "auto" as const,
           }
         : {}),
     };
@@ -71,14 +62,12 @@ export class OpenRouterClient implements AiClient {
     }
 
     if (!response.ok) {
-      // error ก่อน stream เริ่ม = JSON ธรรมดา ไม่ใช่ SSE
       throw wireError(response.status, await safeJson(response));
     }
     if (response.body === null) {
       throw new AiError({ code: "ai_provider_error", message: "Empty response body", retryable: true });
     }
 
-    // สะสม tool-call delta ตาม index (OpenAI streaming แตก arguments เป็นทอนๆ)
     const toolCalls = new Map<number, { id: string; name: string; args: string }>();
     let content = "";
     let finishReason: AiFinishReason | null = null;
@@ -91,10 +80,9 @@ export class OpenRouterClient implements AiClient {
       try {
         chunk = JSON.parse(data) as WireChunk;
       } catch {
-        continue; // ข้าม payload ที่ไม่ใช่ JSON (spec บอกให้ ignore ปลอดภัย)
+        continue;
       }
       if (chunk.error !== undefined) {
-        // error กลาง stream: HTTP ยัง 200 แต่ top-level error มาพร้อม chunk — stream จบหลัง event นี้เสมอ
         const errCode = typeof chunk.error.code === "string" ? Number(chunk.error.code) : chunk.error.code;
         throw new AiError({
           code: "ai_stream_error",
@@ -106,7 +94,6 @@ export class OpenRouterClient implements AiClient {
       if (choice === undefined) continue;
       const text = choice.delta?.content;
       if (typeof text === "string" && text !== "") {
-        // delta.content === "" มาจาก usage chunk (content-free) — ไม่ emit
         content += text;
         yield { type: "delta", text };
       }
@@ -121,7 +108,6 @@ export class OpenRouterClient implements AiClient {
         finishReason = normalizeFinish(choice.finish_reason);
       }
       if (chunk.usage !== undefined) {
-        // usage chunk (choices ไม่ว่างตาม OpenRouter) — ใช้เป็นค่าความจริงเรื่อง token เสมอ
         usage = toUsage(chunk.usage);
       }
       }
@@ -132,21 +118,18 @@ export class OpenRouterClient implements AiClient {
       throw e;
     }
 
-    // abort มาช่วงหว่าง read — บาง runtime ปิด stream แบบ done ไม่ throw → ตรวจเอง
     if (params.signal?.aborted === true) {
       throw new AiError({ code: "ai_aborted", message: "Stream aborted", retryable: false });
     }
 
     const calls: AiToolCall[] = [...toolCalls.entries()]
-      .sort(([a], [b]) => a - b) // index จาก wire — รักษาลำดับที่โมเดลเรียก
+      .sort(([a], [b]) => a - b)
       .map(([, c]) => ({ id: c.id, name: c.name, argumentsJson: c.args === "" ? "{}" : c.args }));
 
     yield { type: "assistant_message", content: content === "" ? null : content, toolCalls: calls };
     yield { type: "finish", finishReason: finishReason ?? "error", usage };
   }
 }
-
-// ── wire ↔ port ────────────────────────────────────────────────────────────
 
 type WireToolCall = { id: string; type: "function"; function: { name: string; arguments: string } };
 
@@ -163,7 +146,7 @@ function toWireMessage(m: AiMessage): WireMessage {
     case "system":
       return { role: m.role, content: m.content };
     case "user":
-      // multipart (VLM) — โครงสร้าง OpenAI-compatible ตรงตัว (https://openrouter.ai/docs/features/multimodal/image-inputs)
+
       return {
         role: m.role,
         content:
@@ -224,14 +207,13 @@ function toUsage(u: WireUsage | undefined): AiUsage | null {
 }
 
 function normalizeFinish(reason: string): AiFinishReason {
-  // OpenRouter normalize เป็น stop/tool_calls/length/content_filter/error — ให้ content_filter ผ่านตรงเพื่อแยก code ตอน terminal
   return reason === "stop" || reason === "tool_calls" || reason === "length" || reason === "content_filter" ? reason : "error";
 }
 
 function wireError(status: number, body: unknown): AiError {
   let message = `OpenRouter HTTP ${String(status)}`;
   if (typeof body === "object" && body !== null && "message" in body) {
-    const m = body.message; // unknown — ต้องตรวจก่อนใช้
+    const m = body.message;
     if (typeof m === "string" && m !== "") message = m;
   }
   const code: AiErrorCode =
@@ -257,9 +239,6 @@ async function safeJson(response: Response): Promise<unknown> {
   }
 }
 
-// ── SSE framing ────────────────────────────────────────────────────────────
-// hand-rolled แทน eventsource-parser: รูปแบบง่าย (single-line data) และเลี่ยง dep เพิ่ม;
-// ครอบคลุมข้อกำหนดจาก docs — ข้ามบรรทัด `:` comment, จับ multi-line data, [DONE]
 async function* sseData(body: ReadableStream<Uint8Array>): AsyncGenerator<string> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
@@ -275,9 +254,8 @@ async function* sseData(body: ReadableStream<Uint8Array>): AsyncGenerator<string
       while ((nl = buffer.indexOf("\n")) !== -1) {
         const line = buffer.slice(0, nl).replace(/\r$/, "");
         buffer = buffer.slice(nl + 1);
-        if (line.startsWith(":")) continue; // comment (เช่น `: OPENROUTER PROCESSING`) — ข้าม
+        if (line.startsWith(":")) continue;
         if (line === "") {
-          // บรรทัดว่าง = จบ event — ปล่อย data ที่สะสมไว้เป็น event เดียว (multi-line data)
           if (dataLines.length > 0) {
             yield dataLines.join("\n");
             dataLines = [];
@@ -287,10 +265,9 @@ async function* sseData(body: ReadableStream<Uint8Array>): AsyncGenerator<string
         if (line.startsWith("data:")) {
           dataLines.push(line.slice(5).trimStart());
         }
-        // event:/id:/retry: — ไม่ใช้
-      }
+}
     }
-    // stream จบทั้งที่ event สุดท้ายยังไม่โดนบรรทัดว่าง — ปล่อยส่วนที่เหลือ
+
     if (dataLines.length > 0) {
       yield dataLines.join("\n");
       dataLines = [];
@@ -298,9 +275,8 @@ async function* sseData(body: ReadableStream<Uint8Array>): AsyncGenerator<string
   } finally {
     reader.releaseLock();
     try {
-      await reader.cancel(); // abort ระหว่าง stream — ปิด connection ให้ provider หยุดคิดเงิน
+      await reader.cancel();
     } catch {
-      // stream ปิดไปแล้ว
     }
   }
 }

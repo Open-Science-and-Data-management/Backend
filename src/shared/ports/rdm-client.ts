@@ -1,8 +1,4 @@
-// RdmClient port — ส่งแผนที่มีผลไป GakuNin RDM (ADR-0032)
-// ระดับความหมายเท่านั้น: รายละเอียด HTTP ของ RDM อยู่ใน adapter
-
 export interface RdmDepositInput {
-  /** project ใน RDM ที่เคยสร้างไว้ — null = สร้างใหม่ */
   nodeId: string | null;
   title: string;
   description: string;
@@ -12,7 +8,7 @@ export interface RdmDepositInput {
 
 export interface RdmDepositResult {
   nodeId: string;
-  /** หน้า project ใน RDM ที่ผู้ใช้เปิดดูได้ */
+
   projectUrl: string;
 }
 
@@ -20,7 +16,6 @@ export interface RdmClient {
   deposit(input: RdmDepositInput): Promise<RdmDepositResult>;
 }
 
-/** retryable = ลองใหม่แล้วมีโอกาสผ่าน (network, 5xx, 429, timeout) */
 export class RdmError extends Error {
   constructor(
     message: string,

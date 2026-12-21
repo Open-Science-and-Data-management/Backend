@@ -7,7 +7,6 @@ import { config } from "@/shared/config/index.js";
 import { RdmController } from "./rdm.controller.js";
 import { RdmService } from "./rdm.service.js";
 
-/** rdm.mock = true → MockRdmClient (ไม่ยิง network); false → GRDM จริง ต้องมี RDM_TOKEN (fail-fast) */
 function rdmClient(): RdmClient {
   const cfg = config().rdm;
   if (cfg.mock) return new MockRdmClient();
@@ -17,7 +16,7 @@ function rdmClient(): RdmClient {
 }
 
 @Module({
-  imports: [DmpsModule], // DmpsService.get — กฎเห็นแผนชุดเดียวกับ /dmps/{id}
+  imports: [DmpsModule],
   controllers: [RdmController],
   providers: [RdmService, { provide: RDM_CLIENT, useFactory: rdmClient }],
   exports: [RdmService],
