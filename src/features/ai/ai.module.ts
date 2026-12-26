@@ -9,13 +9,15 @@ import { AiCompletion } from "./ai-completion.js";
 import { AiTools } from "./ai.tools.js";
 import { ReactLoop } from "./react-loop.js";
 import { AiService } from "./ai.service.js";
-import { AiController, AiDmpController, AiThreadController } from "./ai.controller.js";
+import { AiController, AiDmpController, AiProjectController, AiThreadController } from "./ai.controller.js";
+import { RagChatService } from "./rag-chat.service.js";
 
 @Module({
   imports: [FilesModule, ProjectsModule],
-  controllers: [AiController, AiThreadController, AiDmpController],
+  controllers: [AiController, AiThreadController, AiDmpController, AiProjectController],
   providers: [
     AiCompletion,
+    RagChatService,
     AiTools,
     ReactLoop,
     AiService,

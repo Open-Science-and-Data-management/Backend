@@ -272,6 +272,59 @@ export class FilesService {
     return scored.slice(0, rag.topK);
   }
 
+  async listSources(claims: AccessClaims, projectId: string) {
+    await this.projectsService.assertVisible(claims, projectId);
+    const rows = await repo.listForProject(this.db, projectId);
+    const data = [];
+    for (const row of rows) {
+      const chunks = await repo.chunksOfFile(this.db, row.fileId);
+      if (chunks.length === 0) continue;
+      data.push({
+        object: "ai_source" as const,
+        file_id: row.fileId,
+        filename: row.filename,
+        purpose: row.purpose,
+        chunk_count: chunks.length,
+        uploaded_at: row.uploadedAt.toISOString(),
+      });
+    }
+    return { object: "list" as const, data, has_more: false, total_count: data.length };
+  }
+
+  async retrieveProject(
+    claims: AccessClaims,
+    projectId: string,
+    query: string,
+    fileIds?: string[],
+  ): Promise<{ file_id: string; filename: string; content: string; heading_path: string | null; score: number }[]> {
+    await this.projectsService.assertVisible(claims, projectId);
+    const rag = config().files.rag;
+    const rows = await repo.listForProject(this.db, projectId);
+    const wanted = fileIds !== undefined && fileIds.length > 0 ? new Set(fileIds) : null;
+    const model = this.embedding.model;
+    const queryVector = await this.embedding.embedQuery(query);
+    const scored: { file_id: string; filename: string; content: string; heading_path: string | null; score: number }[] = [];
+    for (const row of rows) {
+      if (wanted !== null && !wanted.has(row.fileId)) continue;
+      let chunks = await repo.chunksOfFile(this.db, row.fileId);
+      if (chunks.length === 0) continue;
+      const stale = chunks.some((c) => c.embedding === null || c.embeddingModel !== model);
+      if (stale) {
+        const vectors = await this.embedding.embedPassages(chunks.map((c) => c.content));
+        await repo.updateChunkEmbeddings(
+          this.db,
+          chunks.map((c, i) => ({ chunkId: c.chunkId, embedding: vectors[i], embeddingModel: model })),
+        );
+        chunks = chunks.map((c, i) => ({ ...c, embedding: vectors[i], embeddingModel: model }));
+      }
+      for (const c of chunks) {
+        scored.push({ file_id: row.fileId, filename: row.filename, content: c.content, heading_path: c.headingPath, score: cosine(queryVector, c.embedding ?? []) });
+      }
+    }
+    scored.sort((a, b) => b.score - a.score);
+    return scored.slice(0, rag.topK);
+  }
+
   private async visibleFile(claims: AccessClaims, fileId: string): Promise<FileRow> {
     const row = (await repo.findById(this.db, fileId)).at(0);
     if (row === undefined || row.projectId === null) {

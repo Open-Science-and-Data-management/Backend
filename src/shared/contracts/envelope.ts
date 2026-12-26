@@ -38,7 +38,11 @@ export const aiSseEventSchema = z.discriminatedUnion("event", [
     event: z.literal("done"),
     entry_id: z.string().optional(),
     dmp_id: z.string().optional(),
+    project_id: z.string().uuid().optional(),
     usage: aiUsageReportSchema.optional(),
+    sources: z
+      .array(z.object({ file_id: z.string().uuid(), filename: z.string(), heading_path: z.string().nullable(), score: z.number() }))
+      .optional(),
   }),
   z.object({
     event: z.literal("error"),

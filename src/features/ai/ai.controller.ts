@@ -3,6 +3,8 @@ import type { Response } from "express";
 import type { AccessClaims } from "@/features/auth/jwt.js";
 import { CurrentUser } from "@/features/auth/session.js";
 import { AiService } from "./ai.service.js";
+import { RagChatService } from "./rag-chat.service.js";
+import { FilesService } from "@/features/files/files.service.js";
 import type { AiSseEvent } from "@/shared/contracts/envelope.js";
 
 function sseSink(res: Response) {
@@ -86,6 +88,51 @@ export class AiDmpController {
   @Post(":scope/ai-thread/clear")
   clear(@CurrentUser() user: AccessClaims, @Param("scope") scope: string) {
     return this.ai.clear(user, scope);
+  }
+}
+
+@Controller("projects")
+export class AiProjectController {
+  constructor(
+    @Inject(RagChatService) private readonly ragChat: RagChatService,
+    @Inject(AiService) private readonly ai: AiService,
+    @Inject(FilesService) private readonly files: FilesService,
+  ) {}
+
+  @Post(":projectId/ai/chat")
+  async chat(
+    @CurrentUser() user: AccessClaims,
+    @Param("projectId") projectId: string,
+    @Headers("idempotency-key") idempotencyKey: string | undefined,
+    @Res() res: Response,
+    @Body() body: unknown,
+  ) {
+    const abort = new AbortController();
+    res.on("close", () => {
+      if (!res.writableEnded) abort.abort();
+    });
+    await this.ragChat.chat({ claims: user, projectId, body, idempotencyKey: idempotencyKey ?? "", signal: abort.signal, sink: sseSink(res) });
+    res.end();
+  }
+
+  @Get(":projectId/ai/sources")
+  sources(@CurrentUser() user: AccessClaims, @Param("projectId") projectId: string) {
+    return this.files.listSources(user, projectId);
+  }
+
+  @Get(":projectId/ai/thread")
+  thread(@CurrentUser() user: AccessClaims, @Param("projectId") projectId: string, @Query() query: { before?: string; limit?: string }) {
+    return this.ai.projectThread(user, projectId, query);
+  }
+
+  @Put(":projectId/ai/thread/:entry_id")
+  updateEntry(@CurrentUser() user: AccessClaims, @Param("projectId") projectId: string, @Param("entry_id") entryId: string, @Body() body: unknown) {
+    return this.ai.projectUpdateEntry(user, projectId, entryId, body);
+  }
+
+  @Post(":projectId/ai/thread/clear")
+  clear(@CurrentUser() user: AccessClaims, @Param("projectId") projectId: string) {
+    return this.ai.projectClear(user, projectId);
   }
 }
 

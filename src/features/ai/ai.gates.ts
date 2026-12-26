@@ -32,3 +32,10 @@ export async function quotaGate(db: Db, claims: AccessClaims): Promise<aiRepo.Qu
   }
   return q;
 }
+
+export function quotaHint(limit: number, used: number): AiSseEvent | null {
+  if (limit === 0) return null;
+  const remaining = limit - used;
+  if (remaining > Math.ceil(limit * 0.2)) return null;
+  return { event: "status", message: `โควตา AI คงเหลือ ${String(remaining)} tokens` };
+}

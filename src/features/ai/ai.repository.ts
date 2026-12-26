@@ -10,6 +10,7 @@ function toEntry(row: EntryRow): AiThreadEntry {
     object: "ai_thread_entry",
     entry_id: row.entryId,
     dmp_id: row.dmpId,
+    project_id: row.projectId,
     kind: row.kind,
     content: row.content,
     token_count: row.tokenCount,
@@ -103,6 +104,84 @@ export async function adoptThread(db: Db, ownerId: string, toDmpId: string): Pro
 }
 
 export async function findEntry(db: Db, ownerId: string, entryId: string): Promise<EntryRow | null> {
+  return (await db.select().from(aiThreadEntries).where(and(eq(aiThreadEntries.entryId, entryId), eq(aiThreadEntries.ownerId, ownerId))).limit(1)).at(0) ?? null;
+}
+
+
+export async function insertEntryProject(
+  db: Db,
+  input: { projectId: string; ownerId: string; kind: "user" | "event" | "assistant"; content: unknown; tokenCount?: number },
+): Promise<EntryRow> {
+  const rows = await db
+    .insert(aiThreadEntries)
+    .values({ projectId: input.projectId, ownerId: input.ownerId, kind: input.kind, content: input.content, tokenCount: input.tokenCount ?? 0 })
+    .returning();
+  const row = rows.at(0);
+  if (row === undefined) throw new Error("insert ai_thread_entries returned no row");
+  return row;
+}
+
+export async function listEntriesProject(
+  db: Db,
+  ownerId: string,
+  projectId: string,
+  options: { before?: string; limit?: number },
+): Promise<{ data: AiThreadEntry[]; has_more: boolean }> {
+  const limit = Math.min(Math.max(options.limit ?? 50, 1), 100);
+  let beforeCreated: Date | undefined;
+  if (options.before !== undefined) {
+    const anchor = (await db.select().from(aiThreadEntries).where(eq(aiThreadEntries.entryId, options.before)).limit(1)).at(0);
+    if (anchor !== undefined) beforeCreated = anchor.createdAt;
+  }
+  const rows = await db
+    .select()
+    .from(aiThreadEntries)
+    .where(
+      and(
+        eq(aiThreadEntries.ownerId, ownerId),
+        eq(aiThreadEntries.projectId, projectId),
+        isNull(aiThreadEntries.hiddenAt),
+        beforeCreated === undefined ? undefined : lt(aiThreadEntries.createdAt, beforeCreated),
+      ),
+    )
+    .orderBy(desc(aiThreadEntries.createdAt))
+    .limit(limit + 1);
+  const hasMore = rows.length > limit;
+  return { data: rows.slice(0, limit).reverse().map(toEntry), has_more: hasMore };
+}
+
+export async function setDecisionProject(
+  db: Db,
+  ownerId: string,
+  entryId: string,
+  decision: "accepted" | "rejected" | "stale",
+  staleReason?: string,
+): Promise<EntryRow | null> {
+  const content =
+    staleReason === undefined
+      ? undefined
+      : sql`jsonb_set(${aiThreadEntries.content}, '{stale_reason}', to_jsonb(${staleReason}::text), true)`;
+  const rows = await db
+    .update(aiThreadEntries)
+    .set({ decision, ...(content === undefined ? {} : { content }) })
+    .where(and(eq(aiThreadEntries.entryId, entryId), eq(aiThreadEntries.ownerId, ownerId), eq(aiThreadEntries.kind, "assistant")))
+    .returning();
+  const row = rows.at(0);
+  return row ?? null;
+}
+
+export async function clearThreadProject(db: Db, ownerId: string, projectId: string): Promise<{ hidden: number; kept: number }> {
+  const scope = and(eq(aiThreadEntries.ownerId, ownerId), eq(aiThreadEntries.projectId, projectId), isNull(aiThreadEntries.hiddenAt));
+  const total = await db.select({ id: aiThreadEntries.entryId }).from(aiThreadEntries).where(scope);
+  const hiddenRows = await db
+    .update(aiThreadEntries)
+    .set({ hiddenAt: new Date() })
+    .where(and(scope, sql`${aiThreadEntries.kind} <> 'event'`, sql`(${aiThreadEntries.decision} is null or ${aiThreadEntries.decision} <> 'accepted')`))
+    .returning({ id: aiThreadEntries.entryId });
+  return { hidden: hiddenRows.length, kept: total.length - hiddenRows.length };
+}
+
+export async function findEntryProject(db: Db, ownerId: string, entryId: string): Promise<EntryRow | null> {
   return (await db.select().from(aiThreadEntries).where(and(eq(aiThreadEntries.entryId, entryId), eq(aiThreadEntries.ownerId, ownerId))).limit(1)).at(0) ?? null;
 }
 

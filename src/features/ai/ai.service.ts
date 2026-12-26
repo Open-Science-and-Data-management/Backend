@@ -24,7 +24,7 @@ import * as aiRepo from "./ai.repository.js";
 import * as dmpsRepo from "@/features/dmps/dmps.repository.js";
 import * as filesRepo from "@/features/files/files.repository.js";
 
-import { idempotencyGate, quotaGate, requireIdempotencyKey } from "./ai.gates.js";
+import { idempotencyGate, quotaGate, quotaHint, requireIdempotencyKey } from "./ai.gates.js";
 import { AI_ACTIONS, type AiAction } from "./actions.js";
 import { prompts } from "./prompts/prompts.js";
 
@@ -47,6 +47,7 @@ function toEntryResponse(row: aiRepo.EntryRow): AiThreadEntry {
     object: "ai_thread_entry",
     entry_id: row.entryId,
     dmp_id: row.dmpId,
+    project_id: row.projectId,
     kind: row.kind,
     content: row.content,
     token_count: row.tokenCount,
@@ -322,6 +323,35 @@ export class AiService {
     return { object: "ai_thread" as const, scope, hidden, kept };
   }
 
+
+  async projectThread(claims: AccessClaims, projectId: string, query: { before?: string; limit?: string }) {
+    await this.projectsService.assertVisible(claims, projectId);
+    const limit = query.limit === undefined ? undefined : Number.parseInt(query.limit, 10);
+    if (limit !== undefined && (Number.isNaN(limit) || limit < 1 || limit > 100)) {
+      throw new ApiError(400, "field_invalid", "limit ต้องเป็น 1..100", "/limit");
+    }
+    const page = await aiRepo.listEntriesProject(this.db, claims.sub, projectId, { before: query.before, limit });
+    return { object: "list" as const, data: page.data, has_more: page.has_more, total_count: page.data.length };
+  }
+
+  async projectUpdateEntry(claims: AccessClaims, projectId: string, entryId: string, body: unknown) {
+    await this.projectsService.assertVisible(claims, projectId);
+    const parsed = updateEntrySchema.safeParse(body);
+    if (!parsed.success) throw fieldInvalid(parsed.error);
+    const entry = await aiRepo.findEntryProject(this.db, claims.sub, entryId);
+    if (entry === null || entry.projectId !== projectId) throw new ApiError(404, "entry_not_found", "No such thread entry");
+    if (entry.decision !== null) throw new ApiError(409, "proposal_settled", "โปรซัลนี้ถูกตัดสินไปแล้ว");
+    const updated = await aiRepo.setDecisionProject(this.db, claims.sub, entryId, parsed.data.status, parsed.data.stale_reason);
+    if (updated === null) throw new ApiError(404, "entry_not_found", "No such thread entry");
+    return toEntryResponse(updated);
+  }
+
+  async projectClear(claims: AccessClaims, projectId: string) {
+    await this.projectsService.assertVisible(claims, projectId);
+    const { hidden, kept } = await aiRepo.clearThreadProject(this.db, claims.sub, projectId);
+    return { object: "ai_thread" as const, project_id: projectId, hidden, kept };
+  }
+
   async adopt(claims: AccessClaims, body: unknown) {
     const parsed = adoptSchema.safeParse(body);
     if (!parsed.success) throw fieldInvalid(parsed.error);
@@ -380,9 +410,3 @@ function doneDmpId(events: AiSseEvent[]): string | null {
   return done !== undefined && "dmp_id" in done && typeof done.dmp_id === "string" ? done.dmp_id : null;
 }
 
-function quotaHint(limit: number, used: number): AiSseEvent | null {
-  if (limit === 0) return null;
-  const remaining = limit - used;
-  if (remaining > Math.ceil(limit * 0.2)) return null;
-  return { event: "status", message: `โควตา AI คงเหลือ ${String(remaining)} tokens` };
-}

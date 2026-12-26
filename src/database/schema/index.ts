@@ -332,7 +332,7 @@ export const notifications = pgTable("notifications", {
 ]);
 
 export const USER_CONTENT_KEYS = [["text", "section"], ["action", "direction"]] as const;
-export const ASSISTANT_CONTENT_KEYS = ["action", "text", "proposal", "stale_reason"] as const;
+export const ASSISTANT_CONTENT_KEYS = ["action", "text", "proposal", "stale_reason", "sources"] as const;
 export const EVENT_CONTENT_KEYS = ["action", "usage", "dmp_id"] as const;
 
 const keySet = (keys: readonly string[]) => `[${keys.map((k) => `"${k}"`).join(",")}]`;
@@ -340,6 +340,7 @@ const keySet = (keys: readonly string[]) => `[${keys.map((k) => `"${k}"`).join("
 export const aiThreadEntries = pgTable("ai_thread_entries", {
   entryId: uuid("entry_id").primaryKey().defaultRandom(),
   dmpId: uuid("dmp_id").references(() => dmps.dmpId, { onDelete: "cascade" }),
+  projectId: uuid("project_id").references(() => projects.projectId, { onDelete: "cascade" }),
   ownerId: uuid("owner_id")
     .notNull()
     .references(() => users.userId, { onDelete: "cascade" }),
@@ -351,6 +352,7 @@ export const aiThreadEntries = pgTable("ai_thread_entries", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [
   index("ai_thread_scope_idx").on(t.dmpId, t.ownerId, t.createdAt),
+  index("ai_thread_project_scope_idx").on(t.projectId, t.ownerId, t.createdAt),
 
   check("ai_thread_entries_content_by_kind", sql`
     jsonb_typeof(${t.content}) = 'object' and case ${t.kind}

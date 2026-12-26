@@ -42,6 +42,7 @@ export const aiThreadEntrySchema = z.object({
   object: z.literal("ai_thread_entry"),
   entry_id: z.string().uuid(),
   dmp_id: z.string().uuid().nullable(),
+  project_id: z.string().uuid().nullable(),
   kind: aiThreadEntryKindSchema,
   content: z.unknown(),
   token_count: z.number().int().nonnegative(),
@@ -68,3 +69,17 @@ export const analyzeProposalInputSchema = z.object({
 export const genericActionInputSchema = z.object({
   direction: z.string().optional(),
 }).passthrough();
+
+export const projectChatInputSchema = z.object({
+  message: z.string().min(1),
+  file_ids: z.array(z.string().uuid()).optional(),
+});
+export type ProjectChatInput = z.infer<typeof projectChatInputSchema>;
+
+export const ragSourceSchema = z.object({
+  file_id: z.string().uuid(),
+  filename: z.string(),
+  heading_path: z.string().nullable(),
+  score: z.number(),
+});
+export type RagSource = z.infer<typeof ragSourceSchema>;

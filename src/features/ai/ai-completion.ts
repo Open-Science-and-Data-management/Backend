@@ -10,10 +10,11 @@ export interface CompletionParams {
   action: string;
 
   system: string;
-  /** ข้อความจากเอกสาร (RAG chunks หรือ proposal เต็ม) — ครอบด้วยแท็ก context ก่อนคำถาม */
   context?: string;
+  history?: AiMessage[];
   userMessage: string;
   signal?: AbortSignal;
+  onDelta?: (text: string) => void | Promise<void>;
 }
 
 export interface CompletionResult {
@@ -30,6 +31,7 @@ export class AiCompletion {
     const contextBlock = params.context !== undefined && params.context !== "" ? `<context>\n${params.context}\n</context>\n\n` : "";
     const messages: AiMessage[] = [
       { role: "system", content: params.system },
+      ...(params.history ?? []),
       { role: "user", content: `${contextBlock}${params.userMessage}` },
     ];
 
@@ -38,7 +40,10 @@ export class AiCompletion {
     let usage: AiUsage | null = null;
     try {
       for await (const chunk of this.client.complete({ action: params.action, messages, signal: params.signal })) {
-        if (chunk.type === "delta") text += chunk.text;
+        if (chunk.type === "delta") {
+          text += chunk.text;
+          await params.onDelta?.(chunk.text);
+        }
         else if (chunk.type === "finish") {
           finishReason = chunk.finishReason;
           usage = chunk.usage;

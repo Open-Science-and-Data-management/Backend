@@ -11,7 +11,7 @@ const shape = raw as {
 
 const systems = shape.systems ?? {};
 
-const PROMPT_KEYS = [...AI_ACTIONS, "analyze_proposal"] as const;
+const PROMPT_KEYS = [...AI_ACTIONS, "analyze_proposal", "rag_chat"] as const;
 type PromptKey = (typeof PROMPT_KEYS)[number];
 for (const key of PROMPT_KEYS) {
   const text = systems[key];

@@ -75,7 +75,7 @@ export async function insertWithChunks(
     const [inserted] = await tx.insert(fileRecords).values(row).returning();
     const projectId = row.projectId;
     if (row.purpose === "proposal" && typeof projectId === "string") {
-      const superseded = await tx
+      await tx
         .update(fileRecords)
         .set({ supersededAt: new Date() })
         .where(
@@ -85,12 +85,8 @@ export async function insertWithChunks(
             sql`superseded_at is null`,
             sql`file_id <> ${inserted.fileId}`,
           ),
-        )
-        .returning({ fileId: fileRecords.fileId });
+        );
 
-      for (const s of superseded) {
-        await tx.delete(fileChunks).where(eq(fileChunks.fileId, s.fileId));
-      }
       await tx.update(projects).set({ proposalFileId: inserted.fileId }).where(eq(projects.projectId, projectId));
     }
     const chunks = buildChunks(inserted.fileId);
