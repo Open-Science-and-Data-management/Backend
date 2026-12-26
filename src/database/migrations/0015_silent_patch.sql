@@ -1,0 +1,1 @@
+ALTER TABLE "file_chunks" DROP COLUMN "meta";

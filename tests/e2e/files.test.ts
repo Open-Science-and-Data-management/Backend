@@ -259,58 +259,44 @@ describe.skipIf(!dbReady)("files e2e — flow #18", () => {
     expect(disposition).toMatch(/^[\x20-\x7e]+$/); // fallback ASCII-only — ไม่งั้น HTTP parser ปฏิเสธ response
   });
 
-  it("FF2569 fast path — form_parsed true + chunks มี meta; docx ธรรมดา fallback form_parsed false (SPEC ff2569)", async () => {
-    // FF fixture → fast path: chunk ระดับ field, meta jsonb ครบทุก chunk
+  it("single markdown pipeline — ตาราง GFM + checkbox + VLM caption เข้า chunks, response ไม่มี form_parsed (SPEC chunking v2)", async () => {
     const ff = await request(app.getHttpServer())
       .post(`/projects/${projectId}/files`)
       .set("Authorization", `Bearer ${token}`)
       .field("purpose", "proposal")
       .attach("file", await fixture("ff2569-proposal.docx"), { filename: "ff2569.docx", contentType: DOCX_MIME });
     expect(ff.status).toBe(201);
-    expect(ff.body.form_parsed).toBe(true);
+    expect(ff.body.form_parsed).toBeUndefined();
 
     const ffChunks = await db.select().from(fileChunks).where(eq(fileChunks.fileId, ff.body.file_id)).orderBy(fileChunks.chunkIndex);
     expect(ffChunks.length).toBeGreaterThan(0);
-    // meta jsonb มาจาก DB เป็น unknown — กรองด้วย runtime narrowing ก่อนอ่าน field_ids
-    const fieldIdsOf = (meta: unknown): string[] => {
-      if (meta !== null && typeof meta === "object" && "field_ids" in meta && Array.isArray(meta.field_ids)) {
-        return meta.field_ids.filter((id): id is string => typeof id === "string");
-      }
-      return [];
-    };
-    for (const c of ffChunks) {
-      expect(c.meta).not.toBeNull();
-      expect(fieldIdsOf(c.meta).length).toBeGreaterThan(0);
-      expect(c.headingPath).not.toBeNull();
-    }
-
-    // VLM caption (Task 7/R7): caption และ text อธิบาย (framework_description) อยู่ chunk เดียวของ group s2
-    const imgChunk = ffChunks.find((c) => fieldIdsOf(c.meta).includes("research_framework"));
+    // checkbox rescue: state จาก XML โผล่เป็น text
+    expect(ffChunks.some((c) => c.content.includes("[x]") || c.content.includes("[ ]"))).toBe(true);
+    // ตารางถูกเก็บเป็น markdown pipe rows
+    expect(ffChunks.some((c) => c.content.includes("| "))).toBe(true);
+    // VLM caption: alt ของรูป 3 รูป (png) ไหลเข้า chunk — marker ของ MockAiClient
+    const imgChunk = ffChunks.find((c) => c.content.includes("vlm_caption"));
     expect(imgChunk).toBeDefined();
-    expect(imgChunk?.headingPath).toBe("ส่วนที่ 2 ข้อมูลโครงการ > รูปภาพ");
-    expect(imgChunk?.content).toContain("vlm_caption"); // marker ของ MockAiClient — caption ไหลผ่าน flow จริง
-    expect(imgChunk?.content).toContain("Input–Process–Output"); // text อธิบายของ framework_description ใน chunk เดียวกัน
 
-    // usage ของ caption นับโควตาผู้อัปโหลด (ADR-0023) — mock usage คงที่ ceil(50 + (100-20) + 20×0.1) = 132/รูป
+    // usage ของ caption นับโควตาผู้อัปโหลด (ADR-0023) — mock usage คงที่ 132/รูป × 3 รูป
     const quotaRows = await db.select({ used: users.aiTokenUsed }).from(users).where(eq(users.username, USER.username));
     expect(quotaRows).toHaveLength(1);
-    expect(quotaRows[0].used).toBe(132);
+    expect(quotaRows[0].used).toBe(396);
 
     // อัปโหลดแรกบน CPU อาจนานกว่าอายุ access token — sign in ใหม่ก่อน request ถัดไป
     token = await issueTestAccessToken(USER.username);
 
-    // docx ธรรมดา → fallback generic เดิม + flag false + chunks ไม่มี meta (regression)
+    // docx ธรรมดา → chunks ปกติ (regression)
     const plain = await request(app.getHttpServer())
       .post(`/projects/${projectId}/files`)
       .set("Authorization", `Bearer ${token}`)
       .field("purpose", "proposal")
       .attach("file", await fixture("proposal-sample.docx"), { filename: "plain.docx", contentType: DOCX_MIME });
     expect(plain.status).toBe(201);
-    expect(plain.body.form_parsed).toBe(false);
+    expect(plain.body.form_parsed).toBeUndefined();
 
     const plainChunks = await db.select().from(fileChunks).where(eq(fileChunks.fileId, plain.body.file_id));
     expect(plainChunks.length).toBeGreaterThan(0);
-    for (const c of plainChunks) expect(c.meta).toBeNull();
   });
 
   it("archive + delete + 409 file_in_use", async () => {

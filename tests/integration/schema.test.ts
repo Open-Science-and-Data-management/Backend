@@ -192,8 +192,8 @@ describe("file_records / tasks FK", () => {
   });
 });
 
-describe("file_chunks (FF2569 — SPEC ff2569 Task 5)", () => {
-  it("meta jsonb เก็บ/อ่านกลับได้ และ generic path (ไม่ส่ง meta) ได้ null", async () => {
+describe("file_chunks (chunking v2)", () => {
+  it("insert chunk (ไม่มี meta) — อ่านกลับได้ครบ content/heading_path/embedding", async () => {
     await seedUser("22222222-2222-7222-8222-222222222221");
     const [file] = await db
       .insert(fileRecords)
@@ -208,12 +208,13 @@ describe("file_chunks (FF2569 — SPEC ff2569 Task 5)", () => {
     const rows = await db
       .insert(fileChunks)
       .values([
-        { fileId: file.fileId, chunkIndex: 0, content: "q", meta: { template_version: "ff2569-1.0", field_id: "Q3", section_id: "s1" } },
-        { fileId: file.fileId, chunkIndex: 1, content: "generic" },
+        { fileId: file.fileId, chunkIndex: 0, content: "| ก | ข |", headingPath: "# หัวข้อ" },
+        { fileId: file.fileId, chunkIndex: 1, content: "ย่อหน้าธรรมดา", headingPath: null },
       ])
       .returning();
-    expect(rows[0].meta).toEqual({ template_version: "ff2569-1.0", field_id: "Q3", section_id: "s1" });
-    expect(rows[1].meta).toBeNull();
+    expect(rows[0].content).toBe("| ก | ข |");
+    expect(rows[0].headingPath).toBe("# หัวข้อ");
+    expect(rows[1].headingPath).toBeNull();
   });
 });
 

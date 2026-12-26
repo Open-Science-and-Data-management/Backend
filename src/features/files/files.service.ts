@@ -9,10 +9,10 @@ import { chargeQuota } from "@/features/ai/ai.repository.js";
 import type { AccessClaims } from "@/features/auth/jwt.js";
 import { ProjectsService } from "@/features/projects/projects.service.js";
 import { DB } from "@/database/database.module.js";
-import { blocksToChunks, fieldsToChunks } from "./chunking.js";
-import { parseDocx, parseDocxBlocks } from "./docx.js";
-import { parseDocxForm, readDocxImage, type RawFormDocument } from "./docx-form.js";
-import { extractFields, type ExtractedField } from "./form-extract.js";
+import { blocksToChunks } from "./chunking.js";
+import { markdownToBlocks } from "./docx-blocks.js";
+import { parseDocx, parseDocxMarkdown } from "./docx.js";
+import { checkboxTransform, readCheckboxParas } from "./checkbox.js";
 import type { Db, FileRow } from "./files.repository.js";
 import * as repo from "./files.repository.js";
 
@@ -54,7 +54,7 @@ export class FilesService {
     file: { buffer: Buffer; size: number; mimetype: string; originalname: string } | undefined,
     purpose: string | undefined,
     signal?: AbortSignal,
-  ): Promise<FileResponse & { form_parsed: boolean }> {
+  ): Promise<FileResponse> {
     await this.projectsService.assertVisible(claims, projectId);
     if (!purpose || !PURPOSES.includes(purpose as (typeof PURPOSES)[number])) {
       throw new ApiError(400, "invalid_purpose", "purpose must be proposal, task_deliverable or evidence", "/purpose");
@@ -73,7 +73,6 @@ export class FilesService {
 
     stopIfCancelled(signal);
     let extractedText: string | null = null;
-    let formParsed = false;
     let buildChunks: (fileId: string) => repo.ChunkInsert[] = () => [];
     if (fileType === "docx") {
       try {
@@ -84,50 +83,22 @@ export class FilesService {
           overlapPercent: rag.chunkOverlapPercent,
           tableMaxTokens: rag.chunkTableMaxTokens,
         };
-
-        if (rag.formFastPath) {
-          try {
-            const raw = await parseDocxForm(file.buffer);
-            const result = extractFields(raw);
-            if (result.fields.length > 0 && result.misses.length <= result.fields.length) {
-              await this.captionImages(claims, file.buffer, raw, result.fields, signal);
-              const chunks = fieldsToChunks(result.fields, chunkConfig);
-              stopIfCancelled(signal);
-              const vectors = await this.embedding.embedPassages(chunks.map((c) => c.content));
-              buildChunks = (fileId) =>
-                chunks.map((c, i) => ({
-                  fileId,
-                  chunkIndex: c.chunk_index,
-                  content: c.content,
-                  headingPath: c.heading_path,
-                  meta: c.meta,
-                  embedding: vectors[i],
-                  embeddingModel: this.embedding.model,
-                }));
-              formParsed = true;
-            } else {
-              console.warn(`files: FF2569 schema match failed (${String(result.misses.length)} misses) — fallback generic`);
-            }
-          } catch (error) {
-            if (error instanceof ApiError && error.code === "upload_cancelled") throw error;
-            console.warn("files: form fast path parse failed — fallback generic");
-          }
-        }
-        if (!formParsed) {
-          const blocks = await parseDocxBlocks(file.buffer);
-          const chunks = blocksToChunks(blocks, chunkConfig);
-          stopIfCancelled(signal);
-          const vectors = await this.embedding.embedPassages(chunks.map((c) => c.content));
-          buildChunks = (fileId) =>
-            chunks.map((c, i) => ({
-              fileId,
-              chunkIndex: c.chunk_index,
-              content: c.content,
-              headingPath: c.heading_path,
-              embedding: vectors[i],
-              embeddingModel: this.embedding.model,
-            }));
-        }
+        const markdown = await parseDocxMarkdown(file.buffer, {
+          transformDocument: checkboxTransform(await readCheckboxParas(file.buffer)),
+          captionImage: this.captionImage(claims, signal),
+        });
+        const chunks = blocksToChunks(markdownToBlocks(markdown), chunkConfig);
+        stopIfCancelled(signal);
+        const vectors = await this.embedding.embedPassages(chunks.map((c) => c.content));
+        buildChunks = (fileId) =>
+          chunks.map((c, i) => ({
+            fileId,
+            chunkIndex: c.chunk_index,
+            content: c.content,
+            headingPath: c.heading_path,
+            embedding: vectors[i],
+            embeddingModel: this.embedding.model,
+          }));
       } catch (error) {
         if (error instanceof ApiError) throw error;
         throw new ApiError(422, "file_unparseable", "The .docx file could not be read");
@@ -149,63 +120,50 @@ export class FilesService {
       },
       buildChunks,
     );
-    return { ...repo.toFileResponse(row), form_parsed: formParsed };
+    return repo.toFileResponse(row);
   }
 
-  private async captionImages(
+  private captionImage(
     claims: AccessClaims,
-    buffer: Buffer,
-    doc: RawFormDocument,
-    fields: ExtractedField[],
     signal?: AbortSignal,
-  ): Promise<void> {
+  ): ((dataUri: string) => Promise<string | null>) | undefined {
     const model = config().files.rag.vlmModel;
-    if (model === "") return;
-    for (const f of fields) {
+    if (model === "") return undefined;
+    return async (dataUri: string): Promise<string | null> => {
       stopIfCancelled(signal);
-      if (f.type !== "image" || f.imageRid === null || !(f.imageRid in doc.rels)) continue;
-      try {
-        const dataUri = await readDocxImage(buffer, doc.rels[f.imageRid]);
-        if (dataUri === null) {
-          console.warn(`files: skip caption — image ${f.imageRid} not a VLM-supported format`);
-          continue;
+      const messages: AiMessage[] = [
+        {
+          role: "user",
+          content: [
+            {
+              type: "text",
+              text:
+                `ภาพนี้เป็นส่วนหนึ่งของเอกสารข้อเสนอโครงการวิจัย (ตอนนี้จะถูกนำไปทำ index สำหรับระบบค้นคืน) — ` +
+                `ประมวลผลภาพด้วยลำดับดังนี้:\n` +
+                `1. ถ้าภาพมีข้อความ (เช่น ตาราง แผนผังที่มีป้ายชื่อ เอกสาร): ถอดข้อความออกมาให้ครบถ้วนทุกตัวอักษร ทุกช่อง รักษาโครงสร้างเดิม (ตารางใช้ markdown)\n` +
+                `2. ถ้าภาพเป็นแผนภาพ/ผังงาน: อธิบายลำดับการทำงานหรือความเชื่อมโยงระหว่างองค์ประกอบ ถ้าเป็นไปได้ให้เขียนเป็น mermaid flowchart ถ้าเขียน mermaid ไม่ได้ให้ใช้ลำดับขั้นแบบข้อความ ห้ามวาดด้วยอักขระ ASCII\n` +
+                `3. ถ้าภาพไม่มีข้อความเลย: บรรยายสิ่งที่เห็นอย่างละเอียด\n` +
+                `ตอบเป็นภาษาไทย หนึ่งคำตอบต่อเนื่อง (ไม่ต้องมีหัวข้อหรือคำนำ) เพื่อใช้ค้นคืนในระบบค้นหา`,
+            },
+            { type: "image_url", image_url: { url: dataUri } },
+          ],
+        },
+      ];
+      let caption = "";
+      let report: { input_tokens: number; output_tokens: number; cached_input_tokens: number } | null = null;
+      for await (const chunk of this.ai.complete({ action: "vlm_caption", model, messages })) {
+        if (chunk.type === "delta") caption += chunk.text;
+        else if (chunk.type === "finish" && chunk.usage !== null) {
+          report = {
+            input_tokens: chunk.usage.promptTokens,
+            output_tokens: chunk.usage.completionTokens,
+            cached_input_tokens: chunk.usage.cachedTokens,
+          };
         }
-        const messages: AiMessage[] = [
-          {
-            role: "user",
-            content: [
-              {
-                type: "text",
-                text:
-                  `ภาพนี้เป็นคำตอบของหัวข้อ "${f.question}" ในเอกสารข้อเสนอโครงการวิจัย (ตอนนี้จะถูกนำไปทำ index สำหรับระบบค้นคืน) — ` +
-                  `ประมวลผลภาพด้วยลำดับดังนี้:\n` +
-                  `1. ถ้าภาพมีข้อความ (เช่น ตาราง แผนผังที่มีป้ายชื่อ เอกสาร): ถอดข้อความออกมาให้ครบถ้วนทุกตัวอักษร ทุกช่อง รักษาโครงสร้างเดิม (ตารางใช้ markdown)\n` +
-                  `2. ถ้าภาพเป็นแผนภาพ/ผังงาน: อธิบายลำดับการทำงานหรือความเชื่อมโยงระหว่างองค์ประกอบ ถ้าเป็นไปได้ให้เขียนเป็น mermaid flowchart ถ้าเขียน mermaid ไม่ได้ให้ใช้ลำดับขั้นแบบข้อความ ห้ามวาดด้วยอักขระ ASCII\n` +
-                  `3. ถ้าภาพไม่มีข้อความเลย: บรรยายสิ่งที่เห็นอย่างละเอียด\n` +
-                  `ตอบเป็นภาษาไทย หนึ่งคำตอบต่อเนื่อง (ไม่ต้องมีหัวข้อหรือคำนำ) เพื่อใช้ค้นคืนในระบบค้นหา`,
-              },
-              { type: "image_url", image_url: { url: dataUri } },
-            ],
-          },
-        ];
-        let caption = "";
-        let report: { input_tokens: number; output_tokens: number; cached_input_tokens: number } | null = null;
-        for await (const chunk of this.ai.complete({ action: "vlm_caption", model, messages })) {
-          if (chunk.type === "delta") caption += chunk.text;
-          else if (chunk.type === "finish" && chunk.usage !== null) {
-            report = {
-              input_tokens: chunk.usage.promptTokens,
-              output_tokens: chunk.usage.completionTokens,
-              cached_input_tokens: chunk.usage.cachedTokens,
-            };
-          }
-        }
-        await chargeQuota(this.db, claims.sub, report);
-        if (caption.trim() !== "") f.caption = caption.trim();
-      } catch (error) {
-        console.warn(`files: VLM caption failed (${f.fieldId}) — skip: ${String(error)}`);
       }
-    }
+      await chargeQuota(this.db, claims.sub, report);
+      return caption.trim() === "" ? null : caption.trim();
+    };
   }
 
   async list(

@@ -307,7 +307,6 @@ export const fileChunks = pgTable(
     chunkIndex: integer("chunk_index").notNull(),
     content: text("content").notNull(),
     headingPath: text("heading_path"),
-    meta: jsonb("meta"),
     embedding: real("embedding").array(),
     embeddingModel: varchar("embedding_model", { length: 127 }),
   },

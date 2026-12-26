@@ -1,22 +1,39 @@
-import { extractRawText, convertToHtml } from "mammoth";
-import type { DocxBlock } from "./chunking.js";
+import { convertToHtml, extractRawText } from "mammoth";
+import TurndownService from "turndown";
+import { gfm } from "turndown-plugin-gfm";
+import type { MammothElement } from "./checkbox.js";
 
 export function parseDocx(data: Buffer): Promise<string> {
   return extractRawText({ buffer: data }).then((r) => r.value);
 }
 
-export async function parseDocxBlocks(data: Buffer): Promise<DocxBlock[]> {
-  const { value: html } = await convertToHtml({ buffer: data });
-  const blocks: DocxBlock[] = [];
-  for (const match of html.matchAll(/<(h[1-3]|p)>(.*?)<\/\1>/gs)) {
-    const text = match[2].replace(/<[^>]+>/g, "").trim();
-    if (text.length === 0) continue;
-    const tag = match[1];
-    if (tag === "h1" || tag === "h2" || tag === "h3") {
-      blocks.push({ kind: "heading", level: Number(tag[1]) as 1 | 2 | 3, text });
-    } else {
-      blocks.push({ kind: "paragraph", text });
+export interface ParseMarkdownOptions {
+  /** mammoth transformDocument (เช่น checkbox injection จาก checkbox.ts) */
+  transformDocument?: (element: MammothElement) => MammothElement;
+  /** คืน caption ของรูป (data URI) หรือ null เพื่อข้าม — ถูกใส่เป็น alt ก่อนแปลงเป็น markdown */
+  captionImage?: (dataUri: string) => Promise<string | null>;
+}
+
+/** docx → markdown string (heading ATX, GFM tables) ผ่าน mammoth HTML → turndown(+gfm) */
+export async function parseDocxMarkdown(data: Buffer, opts: ParseMarkdownOptions = {}): Promise<string> {
+  const { value: html } = await convertToHtml(
+    { buffer: data },
+    opts.transformDocument === undefined ? undefined : { transformDocument: opts.transformDocument },
+  );
+  let withCaptions = html;
+  if (opts.captionImage !== undefined) {
+    for (const m of withCaptions.matchAll(/<img\b[^>]*src="(data:[^"]+)"/g)) {
+      try {
+        const alt = await opts.captionImage(m[1]);
+        if (alt !== null && alt.trim() !== "") {
+          withCaptions = withCaptions.replace(m[0], m[0].replace(/src="/, `alt="${alt.replaceAll('"', "&quot;")}" src="`));
+        }
+      } catch {
+        // caption fail = ใช้รูปต่อแบบไม่มี alt
+      }
     }
   }
-  return blocks;
+  const service = new TurndownService({ headingStyle: "atx", codeBlockStyle: "fenced" });
+  service.use(gfm);
+  return service.turndown(withCaptions);
 }
