@@ -1,4 +1,5 @@
-import { APICallError, RetryError, streamText, type LanguageModel, type LanguageModelUsage, type ModelMessage } from "ai";
+import { APICallError, NoObjectGeneratedError, NoOutputGeneratedError, Output, RetryError, streamText, type LanguageModel, type LanguageModelUsage, type ModelMessage } from "ai";
+import type { z } from "zod";
 import type { AiErrorDetail, AiErrorCode } from "@/shared/contracts/ai.js";
 
 export const AI_CLIENT = Symbol("AI_CLIENT");
@@ -38,6 +39,7 @@ export class AiError extends Error {
 
 /** SDK error → AiErrorCode ของ HTTP contract (contracts/ai.ts) — คงความหมายเดิมจาก open-router-client */
 export const toAiErrorCode = (e: unknown): AiErrorCode => {
+  if (NoObjectGeneratedError.isInstance(e) || NoOutputGeneratedError.isInstance(e)) return "ai_provider_error";
   if (e instanceof AiError) return e.detail.code;
   if (e instanceof Error && e.name === "AbortError") return "ai_aborted";
   if (APICallError.isInstance(e)) {
@@ -108,21 +110,35 @@ export interface ChatStreamParams {
   signal?: AbortSignal;
 }
 
-/** helper รวมศูนย์ defaults: model mapping ผ่าน factory, maxRetries 2, timeout 120s (รวมกับ signal ของ caller)
- *  system message ต้องแยกออกเป็น option `system` (v7 ห้าม system role ใน messages) */
-export const createChatStream = (factory: AiModelFactory, params: ChatStreamParams) => {
+/** defaults ร่วมของทุก helper: model mapping ผ่าน factory, maxRetries 2, timeout 120s (รวมกับ signal ของ caller)
+ *  system message ต้องแยกออกเป็น option `instructions` (v7 ห้าม system role ใน messages) */
+const chatCallOptions = (factory: AiModelFactory, params: ChatStreamParams) => {
   const timeout = AbortSignal.timeout(120_000);
   const abortSignal = params.signal !== undefined ? AbortSignal.any([params.signal, timeout]) : timeout;
   const system = params.messages.find((m) => m.role === "system");
   const rest = params.messages.filter((m) => m.role !== "system");
-  return streamText({
+  return {
     model: factory(params.action, params.model),
     instructions: system?.role === "system" ? system.content : undefined,
     messages: toModelMessages(rest),
     abortSignal,
     maxRetries: 2,
-  });
+  };
 };
+
+export const createChatStream = (factory: AiModelFactory, params: ChatStreamParams) => streamText(chatCallOptions(factory, params));
+
+export interface ChatObjectParams<S extends z.ZodType> {
+  action: string;
+  model?: string;
+  messages: AiMessage[];
+  schema: S;
+  signal?: AbortSignal;
+}
+
+/** structured output: streamText + Output.object(schema) — object สุดท้ายถูก SDK validate ตาม schema */
+export const createChatObjectStream = <S extends z.ZodType>(factory: AiModelFactory, params: ChatObjectParams<S>) =>
+  streamText({ ...chatCallOptions(factory, params), output: Output.object({ schema: params.schema, name: params.action }) });
 
 /** structural contract ที่ consumeChatStream ต้องการจากผลลัพธ์ของ streamText */
 export type ChatStreamPart = { type: string; text?: string; error?: unknown };
@@ -150,4 +166,27 @@ export const consumeChatStream = async (
     }
   }
   return { text, finishReason: toFinishReason(await result.finishReason), usage: toUsage(await result.usage) };
+};
+
+export interface ChatObjectResult<T> {
+  /** null เมื่อ objectError !== null (parse/validate ไม่ผ่าน หรือไม่มี output จาก step สุดท้าย) */
+  object: T | null;
+  objectError: AiError | null;
+  text: string;
+  finishReason: AiFinishReason;
+  usage: AiUsage | null;
+}
+
+/** consume fullStream เหมือน consumeChatStream แล้วอ่าน result.output (validated)
+ *  object ไม่ผ่าน → ไม่โยน แต่คืน objectError (caller เลือกได้ว่าจะ throw หรือ degrade เช่น SSE error event) */
+export const consumeChatObjectStream = async <T>(
+  result: ChatStreamLike & { output: PromiseLike<T> },
+  onDelta?: (text: string) => void | Promise<void>,
+): Promise<ChatObjectResult<T>> => {
+  const base = await consumeChatStream(result, onDelta);
+  try {
+    return { ...base, object: await result.output, objectError: null };
+  } catch (e) {
+    return { ...base, object: null, objectError: toAiError(e) };
+  }
 };

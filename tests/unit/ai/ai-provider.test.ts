@@ -1,9 +1,12 @@
 // unit — port ของฝั่ง AI SDK: error mapping, usage conversion, finishReason mapping, consumeChatStream, createChatStream defaults, factory ไร้ key
 import { describe, expect, it } from "vitest";
 import { APICallError, RetryError } from "ai";
+import { z } from "zod";
 import {
   AiError,
+  consumeChatObjectStream,
   consumeChatStream,
+  createChatObjectStream,
   createChatStream,
   toAiErrorCode,
   toFinishReason,
@@ -135,6 +138,56 @@ describe("createChatStream defaults", () => {
     });
     await consumeChatStream(result);
     expect(textOfPrompt(ai.state.lastPrompt)).toContain("อธิบายภาพ");
+  });
+});
+
+describe("structured output: createChatObjectStream + consumeChatObjectStream", () => {
+  const proposalSchema = z.record(z.string(), z.unknown());
+
+  it("JSON text ผ่าน schema → object + usage + finishReason + delta ยังไหล", async () => {
+    const ai = scriptedAi();
+    ai.answer('{"title":"แผน"}', { promptTokens: 7, completionTokens: 3, cachedTokens: 1 });
+    const deltas: string[] = [];
+    const result = await consumeChatObjectStream(
+      createChatObjectStream(ai, { action: "analyze_proposal", messages: [{ role: "user", content: "วิเคราะห์" }], schema: proposalSchema }),
+      (t) => {
+        deltas.push(t);
+      },
+    );
+    expect(result).toEqual({
+      object: { title: "แผน" },
+      objectError: null,
+      text: '{"title":"แผน"}',
+      finishReason: "stop",
+      usage: { promptTokens: 7, completionTokens: 3, totalTokens: 10, cachedTokens: 1 },
+    });
+    expect(deltas).toEqual(['{"title":"แผน"}']);
+    expect(ai.state.lastParams?.action).toBe("analyze_proposal");
+  });
+
+  it("text ไม่ใช่ JSON → object null + objectError ai_provider_error (usage/text ยังครบ)", async () => {
+    const ai = scriptedAi();
+    ai.answer("ตอบเป็นร้อยแก้ว", { promptTokens: 5, completionTokens: 2, cachedTokens: 0 });
+    const result = await consumeChatObjectStream(
+      createChatObjectStream(ai, { action: "analyze_proposal", messages: [{ role: "user", content: "วิเคราะห์" }], schema: proposalSchema }),
+    );
+    expect(result.object).toBeNull();
+    expect(result.objectError).toBeInstanceOf(AiError);
+    expect(result.objectError?.detail).toMatchObject({ code: "ai_provider_error", retryable: false });
+    expect(result.text).toBe("ตอบเป็นร้อยแก้ว");
+    expect(result.usage).toEqual({ promptTokens: 5, completionTokens: 2, totalTokens: 7, cachedTokens: 0 });
+  });
+
+  it("signal abort ก่อนเริ่ม → โยน ai_aborted เหมือน consumeChatStream", async () => {
+    const ai = scriptedAi();
+    ai.answer("{}", null);
+    const controller = new AbortController();
+    controller.abort();
+    const run = () =>
+      consumeChatObjectStream(
+        createChatObjectStream(ai, { action: "chat", messages: [{ role: "user", content: "x" }], schema: proposalSchema, signal: controller.signal }),
+      );
+    await expect(run).rejects.toMatchObject({ detail: { code: "ai_aborted" } });
   });
 });
 
