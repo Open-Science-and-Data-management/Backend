@@ -112,13 +112,13 @@ describe.skipIf(!dbReady)("rag pipeline (integration)", () => {
     expect(results[0].score).toBeGreaterThan(0);
   }, 300_000);
 
-  it("แทน proposal → superseded_at + chunks เก่าระเบิด", async () => {
+  it("แทน proposal → superseded_at + chunks เก่ายังอยู่ (SPEC-rag-chat: ไฟล์เก่า query ได้)", async () => {
     const v1 = await upload(await fixture("proposal-sample.docx"), "v1.docx");
     const v2 = await upload(await fixture("proposal-sample.docx"), "v2.docx");
     const [old] = await db.select().from(fileRecords).where(sql`file_id = ${v1.file_id}`);
     expect(old.supersededAt).not.toBeNull();
     const oldChunks = await db.select().from(fileChunks).where(sql`file_id = ${v1.file_id}`);
-    expect(oldChunks).toHaveLength(0); // CASCADE ตามไฟล์เดิม
+    expect(oldChunks.length).toBeGreaterThan(0); // SPEC-rag-chat: ไม่ลบ chunks ตอน supersede — proposal เก่ายังค้นได้
     const newChunks = await db.select().from(fileChunks).where(sql`file_id = ${v2.file_id}`);
     expect(newChunks.length).toBeGreaterThan(0);
     const [project] = await db.select().from(projects).where(sql`project_id = ${projectId}`);
@@ -140,5 +140,38 @@ describe.skipIf(!dbReady)("rag pipeline (integration)", () => {
       expect(c.embeddingModel).toBe(config().files.rag.embeddingModel);
       expect(c.embedding).not.toBeNull();
     }
+  }, 300_000);
+
+  it("retrieveProject: ข้ามไฟล์ + file_ids filter + topK cap + ไม่มี file_ids = ทุกไฟล์", async () => {
+    const proposal = await upload(await fixture("proposal-sample.docx"), "p1.docx");
+    const d1 = await fixture("proposal-sample.docx");
+    const deliverable = await files.upload(
+      { sub: userId, username: USERNAME, role: "researcher" },
+      projectId,
+      { buffer: d1, size: d1.byteLength, mimetype: DOCX_MIME, originalname: "d1.docx" },
+      "task_deliverable",
+    );
+    const claims = { sub: userId, username: USERNAME, role: "researcher" as const };
+
+    const all = await files.retrieveProject(claims, projectId, "sampling protocol timeline");
+    expect(all.length).toBeGreaterThan(0);
+    expect(all.length).toBeLessThanOrEqual(config().files.rag.topK);
+    const fileIds = new Set(all.map((r) => r.file_id));
+    expect(fileIds.has(proposal.file_id)).toBe(true);
+    expect(fileIds.has(deliverable.file_id)).toBe(true);
+    expect(all[0].filename).toBeDefined();
+    expect(all[0].score).toBeGreaterThan(0);
+
+    const one = await files.retrieveProject(claims, projectId, "sampling protocol timeline", [deliverable.file_id]);
+    expect(one.length).toBeGreaterThan(0);
+    expect(one.every((r) => r.file_id === deliverable.file_id)).toBe(true);
+
+    const claimsB = { sub: userId, username: USERNAME, role: "chief" as const };
+    await expect(files.retrieveProject(claimsB, projectId, "x")).resolves.toBeDefined();
+
+    const other = await db.insert(projects).values({ projectName: "RAG Other", createdBy: userId }).returning();
+    const claimsResearcherB = { sub: userId, username: USERNAME, role: "researcher" as const };
+    await expect(files.retrieveProject(claimsResearcherB, other[0].projectId, "x")).rejects.toThrow();
+    await db.delete(projects).where(sql`project_id = ${other[0].projectId}`);
   }, 300_000);
 });

@@ -1,5 +1,3 @@
-// AiCompletion — single-shot completion ครอบ AI_CLIENT: system + context + คำถาม → { text, usage, finishReason }
-// ผู้บริโภค: rag-chat (chat) และ analyze-single-shot (analyze-proposal) — ไม่มี tool-calling
 import { Inject, Injectable } from "@nestjs/common";
 import { AI_CLIENT } from "@/shared/ports/ai-client.js";
 import type { AiErrorDetail } from "@/shared/contracts/ai.js";

@@ -1,4 +1,3 @@
-// ai.gates — quota/idempotency gates แบบ db-first ฟังก์ชัน ดึงมาจาก AiService เพื่อให้ endpoint ใหม่ (rag-chat, analyze-single-shot) ใช้ซ้ำได้
 import * as aiRepo from "@/features/ai/ai.repository.js";
 import type { Db } from "@/features/projects/projects.repository.js";
 import type { AiSseEvent } from "@/shared/contracts/envelope.js";
