@@ -270,18 +270,19 @@ describe.skipIf(!dbReady)("files e2e — flow #18", () => {
 
     const ffChunks = await db.select().from(fileChunks).where(eq(fileChunks.fileId, ff.body.file_id)).orderBy(fileChunks.chunkIndex);
     expect(ffChunks.length).toBeGreaterThan(0);
-    // checkbox rescue: state จาก XML โผล่เป็น text
-    expect(ffChunks.some((c) => c.content.includes("[x]") || c.content.includes("[ ]"))).toBe(true);
+    // checkbox: state โผล่เป็นอักขระ ☒ (checked) / ☐ (unchecked) จาก docx-editor
+    expect(ffChunks.some((c) => c.content.includes("☒") || c.content.includes("☐"))).toBe(true);
     // ตารางถูกเก็บเป็น markdown pipe rows
     expect(ffChunks.some((c) => c.content.includes("| "))).toBe(true);
     // VLM caption: alt ของรูป 3 รูป (png) ไหลเข้า chunk — marker ของ MockAiClient
     const imgChunk = ffChunks.find((c) => c.content.includes("vlm_caption"));
     expect(imgChunk).toBeDefined();
 
-    // usage ของ caption นับโควตาผู้อัปโหลด (ADR-0023) — mock usage คงที่ 132/รูป × 3 รูป
+    // usage ของ caption นับโควตาผู้อัปโหลด (ADR-0023) — mock usage คงที่ 132/รูป; docx-editor เห็น unique image 1 รูป
+    // (อีก 2 เป็น decorative drawing ที่ถูก omitted — ต่างจาก mammoth ที่เห็น <img> ทุก occurrence)
     const quotaRows = await db.select({ used: users.aiTokenUsed }).from(users).where(eq(users.username, USER.username));
     expect(quotaRows).toHaveLength(1);
-    expect(quotaRows[0].used).toBe(396);
+    expect(quotaRows[0].used).toBe(132);
 
     // อัปโหลดแรกบน CPU อาจนานกว่าอายุ access token — sign in ใหม่ก่อน request ถัดไป
     token = await issueTestAccessToken(USER.username);

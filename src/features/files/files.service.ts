@@ -11,8 +11,7 @@ import { ProjectsService } from "@/features/projects/projects.service.js";
 import { DB } from "@/database/database.module.js";
 import { blocksToChunks } from "./chunking.js";
 import { markdownToBlocks } from "./docx-blocks.js";
-import { parseDocx, parseDocxMarkdown } from "./docx.js";
-import { checkboxTransform, readCheckboxParas } from "./checkbox.js";
+import { parseDocxMarkdown } from "./docx.js";
 import type { Db, FileRow } from "./files.repository.js";
 import * as repo from "./files.repository.js";
 
@@ -72,11 +71,9 @@ export class FilesService {
     const fileType = file.mimetype === DOCX_MIME ? "docx" : file.mimetype === "application/pdf" ? "pdf" : "other";
 
     stopIfCancelled(signal);
-    let extractedText: string | null = null;
     let buildChunks: (fileId: string) => repo.ChunkInsert[] = () => [];
     if (fileType === "docx") {
       try {
-        extractedText = await parseDocx(file.buffer);
         const rag = config().files.rag;
         const chunkConfig = {
           targetTokens: rag.chunkTargetTokens,
@@ -84,7 +81,6 @@ export class FilesService {
           tableMaxTokens: rag.chunkTableMaxTokens,
         };
         const markdown = await parseDocxMarkdown(file.buffer, {
-          transformDocument: checkboxTransform(await readCheckboxParas(file.buffer)),
           captionImage: this.captionImage(claims, signal),
         });
         const chunks = blocksToChunks(markdownToBlocks(markdown), chunkConfig);
@@ -115,7 +111,6 @@ export class FilesService {
         purpose: purpose as FileRow["purpose"],
         byteSize: file.size,
         mimeType: file.mimetype,
-        docxExtractedText: extractedText,
         storagePath: await this.storage.put(file.buffer),
       },
       buildChunks,

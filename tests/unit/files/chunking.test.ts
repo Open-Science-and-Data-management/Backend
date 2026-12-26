@@ -18,13 +18,15 @@ describe("blocksToChunks", () => {
     expect(chunks[0].content).toContain("Short body.");
   });
 
-  it("heading ซ้อน — heading_path เป็น H1 > H2, เปลี่ยนเมื่อเจอ heading ใหม่", () => {
+  it("heading ซ้อน — heading_path เป็น H1 > H2, เปลี่ยนเมื่อเจอ heading ใหม่, heading text อยู่ใน content", () => {
     const chunks = blocksToChunks([h(1, "A"), h(2, "B"), p("one"), h(2, "C"), p("two")], CFG);
-    expect(chunks).toHaveLength(2);
-    expect(chunks[0].heading_path).toBe("# A > ## B");
-    expect(chunks[0].content).toContain("one");
-    expect(chunks[1].heading_path).toBe("# A > ## C");
-    expect(chunks[1].content).toContain("two");
+    expect(chunks).toHaveLength(3); // A | B + one | C + two
+    expect(chunks[0]).toMatchObject({ heading_path: "# A", content: "A" });
+    expect(chunks[1].heading_path).toBe("# A > ## B");
+    expect(chunks[1].content).toContain("B");
+    expect(chunks[1].content).toContain("one");
+    expect(chunks[2].heading_path).toBe("# A > ## C");
+    expect(chunks[2].content).toContain("two");
   });
 
   it("ย่อหน้ายาวเกิน target — แยก chunk, overlap ~10% ท้ายก้อนก่อน, ทุก chunk ≤ target+overlap", () => {
@@ -53,14 +55,15 @@ describe("blocksToChunks", () => {
     expect(chunks[0].content.trim().length).toBeGreaterThan(0);
   });
 
-  it("table block สั้น — 1 chunk เป็น markdown, heading_path ตาม heading ล่าสุด", () => {
+  it("table block สั้น — heading chunk แยกจากตาราง, heading_path ตาม heading ล่าสุด", () => {
     const t: DocxBlock = { kind: "table", headers: ["ปี", "ผล"], rows: [["2568", "80%"], ["2569", "95%"]] };
     const chunks = blocksToChunks([h(1, "ผลงาน"), t], CFG);
-    expect(chunks).toHaveLength(1);
-    expect(chunks[0].content).toContain("| ปี | ผล |");
-    expect(chunks[0].content).toContain("| 2569 | 95% |");
-    expect(chunks[0].heading_path).toBe("# ผลงาน");
-    expect(chunks[0].content).not.toContain("[ตาราง");
+    expect(chunks).toHaveLength(2);
+    expect(chunks[0]).toMatchObject({ content: "ผลงาน", heading_path: "# ผลงาน" });
+    expect(chunks[1].content).toContain("| ปี | ผล |");
+    expect(chunks[1].content).toContain("| 2569 | 95% |");
+    expect(chunks[1].heading_path).toBe("# ผลงาน");
+    expect(chunks[1].content).not.toContain("[ตาราง");
   });
 
   it("table เกิน tableMaxTokens — row-split ปิดหัวตารางใหม่ + label (i/n)", () => {
@@ -91,9 +94,10 @@ describe("blocksToChunks", () => {
   it("table คนละ heading — flush ก่อนเข้าตาราง, chunk ของตารางแยกจากย่อหน้า", () => {
     const t: DocxBlock = { kind: "table", headers: ["A"], rows: [["1"]] };
     const chunks = blocksToChunks([p("ก่อนตาราง"), h(2, "T"), t], CFG);
-    expect(chunks).toHaveLength(2);
+    expect(chunks).toHaveLength(3); // ก่อนตาราง | T | ตาราง
     expect(chunks[0].content).toContain("ก่อนตาราง");
-    expect(chunks[1].content).toContain("| A |");
-    expect(chunks[1].heading_path).toBe("## T");
+    expect(chunks[1]).toMatchObject({ content: "T", heading_path: "## T" });
+    expect(chunks[2].content).toContain("| A |");
+    expect(chunks[2].heading_path).toBe("## T");
   });
 });

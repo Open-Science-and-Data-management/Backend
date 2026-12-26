@@ -113,6 +113,9 @@ export function blocksToChunks(blocks: DocxBlock[], config: ChunkConfig): Chunk[
       flush(false);
       while (stack.length > 0 && stack[stack.length - 1].level >= block.level) stack.pop();
       stack.push({ level: block.level, text: block.text });
+      // heading text ต้องอยู่ใน content ด้วย (heading เดี่ยวๆ เช่น title block ไม่งั้นหายจาก chunks ทั้ง marker)
+      paras.push(block.text);
+      count += tokens(block.text).length;
       continue;
     }
     const words = tokens(block.text);

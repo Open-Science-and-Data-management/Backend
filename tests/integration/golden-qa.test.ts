@@ -10,7 +10,7 @@ import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import { loadConfig } from "@/shared/config/index.js";
 import { createDb } from "@/database/client.js";
-import { fileRecords, projects } from "@/database/schema/index.js";
+import { projects } from "@/database/schema/index.js";
 import { AppModule } from "@/app.module.js";
 import { FilesService } from "@/features/files/files.service.js";
 import { AI_CLIENT } from "@/shared/ports/ai-provider.js";
@@ -147,13 +147,11 @@ describe.skipIf(!dbReady)("golden QA ff2569 (integration)", () => {
     await pool.end();
   });
 
-  it("fixture FF2569 ingest ผ่าน pipeline เดียว — ตาราง/checkbox เข้า chunks, raw text เก็บ (debug baseline)", async () => {
-    const row = (await db.select().from(fileRecords).where(sql`file_id = ${fileId}`)).at(0);
-    expect(row?.docxExtractedText).not.toBeNull();
+  it("fixture FF2569 ingest ผ่าน pipeline เดียว — ตาราง/checkbox ☒☐ เข้า chunks (debug baseline)", async () => {
     const chunks = await db.execute(sql`select content from file_chunks where file_id = ${fileId}`);
     const contents = chunks.rows.map((r) => String(r.content));
     expect(contents.length).toBeGreaterThan(0);
-    expect(contents.some((c) => c.includes("[x]") || c.includes("[ ]"))).toBe(true);
+    expect(contents.some((c) => c.includes("☒") || c.includes("☐"))).toBe(true);
     expect(contents.some((c) => c.includes("| "))).toBe(true);
     // chunks ที่วัดต่อคือของไฟล์ล่าสุด (proposal เดียวต่อโครงการ — supersede ในตัว)
   });

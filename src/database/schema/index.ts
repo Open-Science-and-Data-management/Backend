@@ -117,7 +117,6 @@ export const fileRecords = pgTable("file_records", {
   purpose: filePurposeEnum("purpose").notNull(),
   byteSize: integer("byte_size"),
   mimeType: varchar("mime_type", { length: 127 }),
-  docxExtractedText: text("docx_extracted_text"),
   storagePath: text("storage_path").notNull(),
   archivedAt: timestamp("archived_at", { withTimezone: true }),
   supersededAt: timestamp("superseded_at", { withTimezone: true }),

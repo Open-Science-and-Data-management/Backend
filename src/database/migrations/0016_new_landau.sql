@@ -1,0 +1,1 @@
+ALTER TABLE "file_records" DROP COLUMN "docx_extracted_text";
