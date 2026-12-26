@@ -136,6 +136,23 @@ export function blocksToChunks(blocks: DocxBlock[], config: ChunkConfig): Chunk[
   return chunks;
 }
 
+/**
+ * text ที่ส่งเข้า embedding — เติมบรรทัดบริบทหน้า content (contextual retrieval):
+ * ชื่อเอกสาร + หัวข้อปัจจุบัน เพื่อให้ chunk สั้นๆ ที่ตัดขาดจากหัวข้อยังค้นเจอ
+ * content ใน DB ยังเป็นข้อความเปล่า; prefix ถูกเติมเฉพาะตอน embed
+ */
+export function chunkEmbeddingText(content: string, headingPath: string | null, filename: string): string {
+  const name = filename.replace(/\.[^.]+$/, "");
+  const heading =
+    headingPath === null
+      ? null
+      : headingPath.split(" > ")
+          .map((s) => s.replace(/^#+\s*/, ""))
+          .join(" > ");
+  const prefix = heading === null ? `[เอกสาร: ${name}]` : `[เอกสาร: ${name} | หัวข้อ: ${heading}]`;
+  return `${prefix}\n${content}`;
+}
+
 function tableMarkdown(headers: string[], rows: string[][]): string {
   const lines = [`| ${headers.join(" | ")} |`];
   for (const row of rows) {

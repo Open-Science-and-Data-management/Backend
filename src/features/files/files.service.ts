@@ -9,7 +9,7 @@ import { chargeQuota } from "@/features/ai/ai.repository.js";
 import type { AccessClaims } from "@/features/auth/jwt.js";
 import { ProjectsService } from "@/features/projects/projects.service.js";
 import { DB } from "@/database/database.module.js";
-import { blocksToChunks } from "./chunking.js";
+import { blocksToChunks, chunkEmbeddingText } from "./chunking.js";
 import { markdownToBlocks } from "./docx-blocks.js";
 import { parseDocxMarkdown } from "./docx.js";
 import type { Db, FileRow } from "./files.repository.js";
@@ -85,7 +85,7 @@ export class FilesService {
         });
         const chunks = blocksToChunks(markdownToBlocks(markdown), chunkConfig);
         stopIfCancelled(signal);
-        const vectors = await this.embedding.embedPassages(chunks.map((c) => c.content));
+        const vectors = await this.embedding.embedPassages(chunks.map((c) => chunkEmbeddingText(c.content, c.heading_path, file.originalname)));
         buildChunks = (fileId) =>
           chunks.map((c, i) => ({
             fileId,
@@ -203,7 +203,7 @@ export class FilesService {
     if (chunks.length === 0) return [];
     const stale = chunks.some((c) => c.embedding === null || c.embeddingModel !== model);
     if (stale) {
-      const vectors = await this.embedding.embedPassages(chunks.map((c) => c.content));
+      const vectors = await this.embedding.embedPassages(chunks.map((c) => chunkEmbeddingText(c.content, c.headingPath, row.filename)));
       await repo.updateChunkEmbeddings(
         this.db,
         chunks.map((c, i) => ({ chunkId: c.chunkId, embedding: vectors[i], embeddingModel: model })),
@@ -258,7 +258,7 @@ export class FilesService {
       if (chunks.length === 0) continue;
       const stale = chunks.some((c) => c.embedding === null || c.embeddingModel !== model);
       if (stale) {
-        const vectors = await this.embedding.embedPassages(chunks.map((c) => c.content));
+        const vectors = await this.embedding.embedPassages(chunks.map((c) => chunkEmbeddingText(c.content, c.headingPath, row.filename)));
         await repo.updateChunkEmbeddings(
           this.db,
           chunks.map((c, i) => ({ chunkId: c.chunkId, embedding: vectors[i], embeddingModel: model })),

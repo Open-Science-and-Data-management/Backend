@@ -1,9 +1,25 @@
 // unit — chunking: ตัดตาม heading/ย่อหน้า pack ถึง ~450 token (overlap 10%)
 import { describe, expect, it } from "vitest";
 import { type DocxBlock } from "@/features/files/docx-blocks.js";
-import { blocksToChunks } from "@/features/files/chunking.js";
+import { blocksToChunks, chunkEmbeddingText } from "@/features/files/chunking.js";
 
 const CFG = { targetTokens: 450, overlapPercent: 10, tableMaxTokens: 4096 };
+
+describe("chunkEmbeddingText", () => {
+  it("เติมบรรทัดบริบท [เอกสาร: … | หัวข้อ: …] หน้า content เสมอ — ตัด # และนามสกุลไฟล์ออก", () => {
+    const text = chunkEmbeddingText("ชำระภายใน 30 วัน", "# สัญญา > ## เงื่อนไขการชำระเงิน", "สัญญาบริการปี2026.docx");
+    expect(text).toBe("[เอกสาร: สัญญาบริการปี2026 | หัวข้อ: สัญญา > เงื่อนไขการชำระเงิน]\nชำระภายใน 30 วัน");
+  });
+
+  it("heading_path เป็น null — บรรทัดบริบทเหลือแค่ชื่อเอกสาร", () => {
+    const text = chunkEmbeddingText("abc", null, "report.docx");
+    expect(text).toBe("[เอกสาร: report]\nabc");
+  });
+
+  it("content ต้นฉบับไม่ถูกแก้", () => {
+    expect(chunkEmbeddingText("หลาย\n\nบรรทัด", "### ลึก > ## ซ้อน", "f.pdf")).toContain("\nหลาย\n\nบรรทัด");
+  });
+});
 
 const h = (level: 1 | 2 | 3, text: string): DocxBlock => ({ kind: "heading", level, text });
 const p = (text: string): DocxBlock => ({ kind: "paragraph", text });
