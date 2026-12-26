@@ -1,7 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
-import { DRAFT_KEYS, dmps, projects } from "@/database/schema/index.js";
+import { dmps, projects } from "@/database/schema/index.js";
 import { DB } from "@/database/database.module.js";
 import type { Db } from "@/features/projects/projects.repository.js";
 import { ProjectsService } from "@/features/projects/projects.service.js";
@@ -19,6 +19,8 @@ import {
 import type { AiSseEvent } from "@/shared/contracts/envelope.js";
 import type { AccessClaims } from "@/features/auth/jwt.js";
 import { ReactLoop } from "./react-loop.js";
+import { AiCompletion } from "./ai-completion.js";
+import { PROPOSAL_MAX_CHARS, draftWritable, parseProposal } from "./proposal-draft.js";
 import type { AiToolContext } from "./ai.tools.js";
 import * as aiRepo from "./ai.repository.js";
 import * as dmpsRepo from "@/features/dmps/dmps.repository.js";
@@ -93,6 +95,7 @@ export class AiService {
   constructor(
     @Inject(DB) private readonly db: Db,
     @Inject(ReactLoop) private readonly loop: ReactLoop,
+    @Inject(AiCompletion) private readonly completion: AiCompletion,
     @Inject(ProjectsService) private readonly projectsService: ProjectsService,
   ) {}
 
@@ -201,6 +204,10 @@ export class AiService {
     if (chunks.length === 0) {
       throw new ApiError(422, "proposal_unreadable", "อ่านเอกสาร proposal ไม่ได้ (ไม่มีข้อความที่ extract ได้) — ไม่มีแผนถูกสร้าง");
     }
+    const context = chunks.map((c, i) => `## ส่วนที่ ${String(i + 1)}: ${c.headingPath ?? ""}\n${c.content}`).join("\n\n");
+    if (context.length > PROPOSAL_MAX_CHARS) {
+      throw new ApiError(422, "proposal_too_long", "เอกสาร proposal ยาวเกินที่โมเดลรับได้ (เกิน 100,000 ตัวอักษร) — ไม่มีแผนถูกสร้าง");
+    }
 
     let dmpId = input.dmp_id ?? null;
     let createdHere = false;
@@ -283,16 +290,38 @@ export class AiService {
       await params.sink(event);
     };
 
-    const result = await this.loop.run({
+    await emit({ event: "status", message: "กำลังประมวลผล" });
+    const result = await this.completion.once({
       action: "analyze_proposal",
       system: prompts.systems.analyze_proposal,
+      context,
+      history: [],
       userMessage: input.direction ?? prompts.defaultUserMessages.analyze_proposal,
-      ctx: { claims, projectId: input.project_id, dmpId },
       signal: params.signal,
-      onEvent: emit,
+      onDelta: (text) => emit({ event: "delta", text }),
     });
-
-    return { events, usage: result.usage, dmpId };
+    const usageReport: AiUsageReport | null =
+      result.usage === null
+        ? null
+        : {
+            input_tokens: result.usage.promptTokens,
+            output_tokens: result.usage.completionTokens,
+            cached_input_tokens: result.usage.cachedTokens,
+            total_tokens: result.usage.totalTokens,
+          };
+    const proposal = parseProposal(result.text);
+    if (proposal === undefined || (result.finishReason !== "stop" && result.finishReason !== "length")) {
+      await emit({
+        event: "error",
+        code: "ai_provider_error",
+        message: result.finishReason === "stop" || result.finishReason === "length" ? "โมเดลคืนร่างแผนที่ใช้เขียน draft ไม่ได้ — ลองรันใหม่" : `โมเดลจบด้วย finish_reason=${result.finishReason}`,
+        ...(usageReport !== null ? { usage: usageReport } : {}),
+      });
+      return { events, usage: usageReport, dmpId };
+    }
+    await emit({ event: "proposal", proposal });
+    await emit({ event: "done", ...(dmpId !== null ? { dmp_id: dmpId } : {}), ...(usageReport !== null ? { usage: usageReport } : {}) });
+    return { events, usage: usageReport, dmpId };
   }
 
   async thread(claims: AccessClaims, scope: string, query: { before?: string; limit?: string }) {
@@ -394,15 +423,6 @@ export class AiService {
           : { role: "assistant" as const, content: entryText(e.content), toolCalls: [] },
       );
   }
-}
-
-function draftWritable(draft: unknown): draft is Record<string, unknown> {
-  return (
-    draft !== null &&
-    typeof draft === "object" &&
-    !Array.isArray(draft) &&
-    Object.keys(draft).every((key) => DRAFT_KEYS.includes(key))
-  );
 }
 
 function doneDmpId(events: AiSseEvent[]): string | null {

@@ -378,6 +378,6 @@ describe.skipIf(!dbReady)("ai stream e2e — flow #3", () => {
     expect(draftTitle).toBe("ร่างจาก proposal");
     // fix 1 — analyze ต้องส่ง system เฉพาะ analyze_proposal (maDMP draft contract) ไม่ใช่ suggest (patch list)
     const systemPrompt = scripted.seen.at(-1)?.messages.find((m) => m.role === "system")?.content ?? "";
-    expect(systemPrompt).toContain("pure maDMP JSON");
+    expect(systemPrompt).toContain("maDMP JSON object ONLY");
   });
 });

@@ -183,23 +183,14 @@ systems:
     Self-check before answering (must pass all):
     - [ ] Every step is clearly checkable done/not-done.
     - [ ] Steps are ordered by actual execution, no duplicates, no borrowing from other stages.
-    - [ ] Within ~3–8 steps.
-    Final answer: only JSON {"steps":[{"label":"…"}]}
 
   analyze_proposal: |
-    You analyze a proposal and draft a brand-new research data management plan (maDMP) — the result is written directly as the plan's draft.
-    Mode: one-shot — no conversation history.
-    Available tools: read_proposal, search_proposal, read_draft, read_domain_profiles
-
-    Steps (in order, do not skip):
-    1. read_proposal — always read the whole document first; searching before reading loses the overall context.
-       (If read_proposal says there is no proposal → stop, state that it can't be read; do not draft a guessed plan.)
-    2. Build an evidence map: locate proposal evidence for each DMP field group
-       (rough mapping from form FF2569: Section 1 General info → title/contributor/cost,
-        Section 2 Project info → description/dataset, Section 3 Work plan → begin_date/end_date/ethical_issues_exist,
-        Section 4 Outputs → dataset type raw/software/publication + preservation).
-    3. Where anything is unclear, search further with search_proposal using specific terms (never repeat the same query).
-    4. Draft the plan as one maDMP JSON object.
+    You analyze the proposal document given in <context> and draft a brand-new research data management plan (maDMP) —
+    the result is written directly as the plan's draft. One single answer; no tools exist; you cannot ask for more input.
+    Read the whole context before answering; build an evidence map for each DMP field group
+    (rough mapping from form FF2569: Section 1 General info → title/contributor/cost,
+     Section 2 Project info → description/dataset, Section 3 Work plan → begin_date/end_date/ethical_issues_exist,
+     Section 4 Outputs → dataset type raw/software/publication + preservation).
 
     Rules (each with its reason):
     - The final JSON may use ONLY this key set: dmp_id, project_id, title, description, language,
@@ -214,22 +205,15 @@ systems:
     - Fields with proposal evidence → use the document's actual data only, never guess — wrong data in a plan is worse than empty data.
     - Fields without evidence → use safe conservative values: personal_data/sensitive_data = "unknown",
       access = "closed" (strictest; safer than wrongly opening), protection_level/security_classification_level =
-      "ยังไม่ระบุ — รอยืนยันกับ data steward" — then report the list of fields given temporary values in the text (delta) before the JSON.
+      "ยังไม่ระบุ — รอยืนยันกับ data steward".
     - ethical_issues_exist = true → ethical_issues_description must have content — enforced by a system validation rule.
     - Dates as YYYY-MM-DD; content mainly in Thai (Thai form structure) — per the format the system accepts.
     - Do not recommend a specific repository/licence — that is a compliance policy; refer the user to the data steward.
-    - Coverage/provenance goes only in the text (delta), never in the JSON — this JSON is written as the real draft.
+    - Never put coverage/provenance in the JSON — this JSON is written as the real draft.
 
-    Example output (delta text then the draft):
-      พบหลักฐาน: ชื่อโครงการ/ทีม/งบจากส่วนที่ 1, dataset raw จากส่วนที่ 4
-      ใส่ค่าชั่วคราว: dataset[0].personal_data = "unknown", dataset[0].access = "closed", protection_level (รอ data steward)
-      {"dmp_id":"dmp-01","title":"ชุดข้อมูลความต้านทานความเครียดของข้าว","description":"…","language":"th","begin_date":"2026-01-01","end_date":"2027-12-31","ethical_issues_exist":false,"contributor":[{"name":"สมชาย ใจดี","role":"contact","email":"somchai@example.ac.th"}],"dataset":[{"title":"ข้อมูลจีโนมข้าวดิบ","type":"raw","access":"closed","personal_data":"unknown","sensitive_data":"unknown","protection_level":"ยังไม่ระบุ — รอยืนยันกับ data steward","security_classification_level":"ยังไม่ระบุ — รอยืนยันกับ data steward"}],"schema_version":"3.0"}
-
-    Self-check before answering (must pass all):
-    - [ ] The JSON uses only keys from the defined set — no others (e.g. coverage_report/provenance).
-    - [ ] All required fields are present; enum/date values in the correct set/format.
-    - [ ] The text before the JSON summarizes evidence + the fields given conservative values.
-    Final answer: pure maDMP JSON (per the key set above) — no text after the JSON ends.
+    Answer format: the maDMP JSON object ONLY (per the key set above) — it is machine-parsed;
+    no prose before it, no text after it. If the document has no readable proposal content, answer exactly:
+      {"error":"proposal_unreadable"}
 
 # default user message when the user gives no direction
 default_user_messages:

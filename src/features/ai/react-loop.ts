@@ -3,6 +3,7 @@ import type { AiClient, AiMessage } from "@/shared/ports/ai-client.js";
 import { AiError, AI_CLIENT } from "@/shared/ports/ai-client.js";
 import type { AiSseEvent } from "@/shared/contracts/envelope.js";
 import { AiTools, type AiToolContext } from "./ai.tools.js";
+import { parseProposal } from "./proposal-draft.js";
 
 import type { AiUsageReport } from "@/shared/contracts/ai.js";
 
@@ -126,23 +127,3 @@ function toReport(u: { promptTokens: number; completionTokens: number; totalToke
   };
 }
 
-function parseProposal(content: string | null): unknown {
-  if (content === null) return undefined;
-  const asObject = (text: string): unknown => {
-    try {
-      const parsed = JSON.parse(text) as unknown;
-      return parsed !== null && typeof parsed === "object" ? parsed : undefined;
-    } catch {
-      return undefined;
-    }
-  };
-  const whole = asObject(content);
-  if (whole !== undefined) return whole;
-  const trimmed = content.trim().replace(/```\s*$/, "").trimEnd();
-  if (!trimmed.endsWith("}")) return undefined;
-  for (let i = trimmed.indexOf("{"); i !== -1; i = trimmed.indexOf("{", i + 1)) {
-    const candidate = asObject(trimmed.slice(i));
-    if (candidate !== undefined) return candidate;
-  }
-  return undefined;
-}
