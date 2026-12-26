@@ -1,5 +1,6 @@
 // unit — AiCompletion.once(): รวม text-delta เป็น text, ดึง usage จาก finish part, abort → ai_aborted
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { AiCompletion } from "@/features/ai/ai-completion.js";
 import { AiError } from "@/shared/ports/ai-provider.js";
 import { scriptedAi, textOfPrompt, type ScriptedAi } from "../../helpers/scripted-ai.js";
@@ -14,6 +15,41 @@ function once(ai: ScriptedAi, overrides: Partial<Parameters<AiCompletion["once"]
     ...overrides,
   });
 }
+
+describe("AiCompletion.onceStructured", () => {
+  const schema = z.record(z.string(), z.unknown());
+
+  it("คืน object ที่ validate แล้ว + usage/finishReason, onDelta ยังทำงาน", async () => {
+    const ai = scriptedAi();
+    ai.answer('{"title":"แผนงาน"}', { promptTokens: 3, completionTokens: 2, cachedTokens: 0 });
+    const deltas: string[] = [];
+    const completion = new AiCompletion(ai);
+    const result = await completion.onceStructured({
+      action: "analyze_proposal",
+      system: "sys",
+      userMessage: "วิเคราะห์",
+      schema,
+      onDelta: (t) => {
+        deltas.push(t);
+      },
+    });
+    expect(result.object).toEqual({ title: "แผนงาน" });
+    expect(result.objectError).toBeNull();
+    expect(result.finishReason).toBe("stop");
+    expect(result.usage).toEqual({ promptTokens: 3, completionTokens: 2, totalTokens: 5, cachedTokens: 0 });
+    expect(deltas).toEqual(['{"title":"แผนงาน"}']);
+    expect(ai.state.lastPrompt[0]).toEqual({ role: "system", content: "sys" });
+  });
+
+  it("โมเดลตอบไม่เป็น JSON → object null + objectError ai_provider_error (ไม่โยน)", async () => {
+    const ai = scriptedAi();
+    ai.answer("ร้อยแก้วล้วน ๆ", null);
+    const completion = new AiCompletion(ai);
+    const result = await completion.onceStructured({ action: "analyze_proposal", system: "sys", userMessage: "x", schema });
+    expect(result.object).toBeNull();
+    expect(result.objectError?.detail.code).toBe("ai_provider_error");
+  });
+});
 
 describe("AiCompletion.once", () => {
   it("รวม text-delta เป็น text และคืน usage + finishReason จาก finish part", async () => {

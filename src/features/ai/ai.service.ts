@@ -16,7 +16,7 @@ import {
 import type { AiSseEvent } from "@/shared/contracts/envelope.js";
 import type { AccessClaims } from "@/features/auth/jwt.js";
 import { AiCompletion } from "./ai-completion.js";
-import { PROPOSAL_MAX_CHARS, draftWritable, parseProposal } from "./proposal-draft.js";
+import { PROPOSAL_MAX_CHARS, draftWritable, proposalDraftSchema } from "./proposal-draft.js";
 import * as aiRepo from "./ai.repository.js";
 import * as dmpsRepo from "@/features/dmps/dmps.repository.js";
 import * as filesRepo from "@/features/files/files.repository.js";
@@ -183,7 +183,7 @@ export class AiService {
     };
 
     await emit({ event: "status", message: "กำลังประมวลผล" });
-    const result = await this.completion.once({
+    const result = await this.completion.onceStructured({
       action: "analyze_proposal",
       system: prompts.systems.analyze_proposal,
       context,
@@ -191,6 +191,7 @@ export class AiService {
       userMessage: input.direction ?? prompts.defaultUserMessages.analyze_proposal,
       signal: params.signal,
       onDelta: (text) => emit({ event: "delta", text }),
+      schema: proposalDraftSchema,
     });
     const usageReport: AiUsageReport | null =
       result.usage === null
@@ -201,8 +202,8 @@ export class AiService {
             cached_input_tokens: result.usage.cachedTokens,
             total_tokens: result.usage.totalTokens,
           };
-    const proposal = parseProposal(result.text);
-    if (proposal === undefined || (result.finishReason !== "stop" && result.finishReason !== "length")) {
+    const proposal = result.object;
+    if (proposal === null || (result.finishReason !== "stop" && result.finishReason !== "length")) {
       await emit({
         event: "error",
         code: "ai_provider_error",
