@@ -1,5 +1,9 @@
 # Repository Guidelines
 
+## NO COMMENTS IN .TS FILES — ABSOLUTE RULE
+
+NEVER write any comments in any `.ts` file — no single-line (`//`), no block (`/* */`), no JSDoc, no exception. Comments go stale when code changes and then lie. If code is hard to read, fix it instead: rename variables/functions, or move the logic into a clearly named function. Do not move explanations into docs either — nothing outside the code.
+
 ## Project Overview
 
 uni-backend: NestJS + PostgreSQL backend for a university Research Data Management platform. Researchers author DMP drafts (maDMP v3.0), submit versions for committee review, approved plans auto-generate lifecycle tasks; files are uploaded/extracted (docx)/embedded for RAG; notifications via SSE. Serves a separate React 19 frontend; the API contract lives in `docs/frontend-api/dmps.md`.
@@ -50,7 +54,6 @@ GPU embedding: `TransformersEmbedding` ใช้ CUDA/fp16 ก่อน แล�
 - **DI**: Nest constructor injection; DB provided via `@Inject(DB)` symbol token from the `@Global` `DatabaseModule`; repositories are DI-free plain functions taking `Db`.
 - **Async**: plain async/await; no RxJS streams except SSE (discriminated union in `src/shared/contracts/envelope.ts`).
 - **Domain logic**: keep deterministic logic in `shared/domain-engine/` as pure functions; services orchestrate, repositories query.
-- **ไม่มีคอมเมนต์ในโค้ด**: ห้ามเขียนคอมเมนต์ (บรรทัดเดียว, block, JSDoc) ในไฟล์ `.ts` ทุกประเภท เพราะโค้ดอัปเดตแล้วคอมเมนต์ไม่ตาม เกิดคอมเมนต์ล้าสมัยหลอกใจ ถ้าโค้ดอ่านเข้าใจยาก ให้แก้ชื่อตัวแปร/ฟังก์ชัน หรือย้ายตรรกะไปฟังก์ชันที่ตั้งชื่อชัด ส่วนเหตุผลเชิงสถาปัตยกรรม (ADR, arc42) ให้เขียนใน `docs/decisions/` และ `docs/architecture/` แทน
 
 ## Important Files
 
