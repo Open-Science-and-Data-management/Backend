@@ -7,7 +7,8 @@ import type { INestApplication } from "@nestjs/common";
 import { AppModule } from "@/app.module.js";
 import { createDb } from "@/database/client.js";
 import { loadConfig } from "@/shared/config/index.js";
-import { AI_CLIENT, type AiClient, type AiCompleteParams, type AiStreamChunk } from "@/shared/ports/ai-client.js";
+import { AI_CLIENT } from "@/shared/ports/ai-provider.js";
+import { scriptedAi, type ScriptedAi } from "../helpers/scripted-ai.js";
 import type { AiSseEvent } from "@/shared/contracts/envelope.js";
 
 const DATABASE_URL = process.env.DATABASE_URL ?? "postgres://postgres:postgres@localhost:5432/uni";
@@ -35,27 +36,7 @@ const REGISTER = (username: string) => ({
 const GOOD_DRAFT =
   '{"title":"ชุดข้อมูลความต้านทานความเครียดของข้าว","description":"ศึกษาความต้านทานความเครียด","language":"th","begin_date":"2026-01-01","end_date":"2027-12-31","ethical_issues_exist":false,"contributor":[{"name":"สมชาย ใจดี","role":"contact","email":"somchai@example.ac.th"}],"dataset":[{"title":"ข้อมูลจีโนมข้าวดิบ","type":"raw","access":"closed","personal_data":"unknown","sensitive_data":"unknown","protection_level":"ยังไม่ระบุ","security_classification_level":"ยังไม่ระบุ"}]}';
 
-class ScriptedClient implements AiClient {
-  calls = 0;
-  responses: (() => AiStreamChunk[])[] = [];
-  lastParams: AiCompleteParams | null = null;
-  async *complete(params: AiCompleteParams): AsyncIterable<AiStreamChunk> {
-    this.calls += 1;
-    this.lastParams = params;
-    const chunks = this.responses.length > 0 ? this.responses.shift() : () => [];
-    const produced = (chunks ?? (() => []))();
-    for (const chunk of produced) yield chunk;
-  }
-}
-
-const finish = (usage: AiStreamChunk extends never ? never : { promptTokens: number; completionTokens: number; totalTokens: number; cachedTokens: number } | null): AiStreamChunk[] => [
-  { type: "finish", finishReason: "stop", usage },
-];
-const jsonAnswer = (text: string): AiStreamChunk[] => [
-  { type: "delta", text },
-  { type: "assistant_message", content: text},
-  ...finish({ promptTokens: 900, completionTokens: 700, totalTokens: 1600, cachedTokens: 100 }),
-];
+const JSON_USAGE = { promptTokens: 900, completionTokens: 700, cachedTokens: 100 };
 
 async function cleanup() {
   const userIds = (await db.select({ userId: users.userId }).from(users).where(inArray(users.username, usernames))).map((r) => r.userId);
@@ -79,7 +60,7 @@ function parseSse(text: string): AiSseEvent[] {
 
 describe.skipIf(!dbReady)("ai-analyze-shot (integration)", () => {
   let app: INestApplication;
-  let scripted: ScriptedClient;
+  let scripted: ScriptedAi;
   let ownerToken: string;
   let projectId: string;
   let fileId: string;
@@ -95,7 +76,7 @@ describe.skipIf(!dbReady)("ai-analyze-shot (integration)", () => {
   beforeAll(async () => {
     process.env.JWT_SECRET ??= "analyze-shot-secret";
     await loadConfig();
-    scripted = new ScriptedClient();
+    scripted = scriptedAi();
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(AI_CLIENT)
       .useValue(scripted)
@@ -143,7 +124,7 @@ describe.skipIf(!dbReady)("ai-analyze-shot (integration)", () => {
   });
 
   it("happy path: status → delta* → proposal → done{dmp_id}; draft + revision+1 + title ถูกเขียน; context คือ proposal เต็ม", async () => {
-    scripted.responses = [() => jsonAnswer(GOOD_DRAFT)];
+    scripted.answer(GOOD_DRAFT, JSON_USAGE);
     const before = scripted.calls;
     const res = await analyze(ownerToken, "as-key-1", { project_id: projectId, file_id: fileId });
     expect(res.status).toBe(200);
@@ -172,7 +153,7 @@ describe.skipIf(!dbReady)("ai-analyze-shot (integration)", () => {
   }, 120_000);
 
   it("ไม่ส่ง dmp_id → auto-create; โมเดลคืนขยะ → error + DMP โดนลบ; usage ยังถูก charge", async () => {
-    scripted.responses = [() => jsonAnswer("ตอบธรรมดา ไม่ใช่ JSON")];
+    scripted.answer("ตอบธรรมดา ไม่ใช่ JSON", JSON_USAGE);
     const beforeCount = (await db.select().from(dmps).where(sql`created_by = ${userId}`)).length;
     const res = await analyze(ownerToken, "as-key-2", { project_id: projectId, file_id: fileId });
     expect(res.status).toBe(200);
@@ -186,12 +167,7 @@ describe.skipIf(!dbReady)("ai-analyze-shot (integration)", () => {
   }, 120_000);
 
   it("finish_reason ผิด → ai_provider_error อธิบาย finish_reason", async () => {
-    scripted.responses = [
-      () => [
-        { type: "assistant_message", content: GOOD_DRAFT},
-        { type: "finish", finishReason: "error", usage: null },
-      ],
-    ];
+    scripted.answer(GOOD_DRAFT, null, "error");
     const res = await analyze(ownerToken, "as-key-3", { project_id: projectId, file_id: fileId });
     const events = parseSse(res.text);
     expect(events.at(-1)).toMatchObject({ event: "error", code: "ai_provider_error" });
@@ -222,7 +198,7 @@ describe.skipIf(!dbReady)("ai-analyze-shot (integration)", () => {
   }, 120_000);
 
   it("replay: key เดิม → events ชุดเดิม โมเดลไม่ถูกเรียกซ้ำ ไม่ charge ซ้ำ", async () => {
-    scripted.responses = [() => jsonAnswer(GOOD_DRAFT)];
+    scripted.answer(GOOD_DRAFT, JSON_USAGE);
     const first = await analyze(ownerToken, "as-key-5", { project_id: projectId, file_id: fileId });
     const callsAfterFirst = scripted.calls;
     const second = await analyze(ownerToken, "as-key-5", { project_id: projectId, file_id: fileId });
@@ -255,7 +231,7 @@ describe.skipIf(!dbReady)("ai-analyze-shot (integration)", () => {
     expect(res.body.error.code).toBe("file_not_found");
 
     await db.execute(sql`update users set ai_token_limit = 4800, ai_token_used = 4800 where username = 'analyze-shot-a'`);
-    scripted.responses = [() => jsonAnswer(GOOD_DRAFT)];
+    scripted.answer(GOOD_DRAFT, JSON_USAGE);
     const out = await analyze(ownerToken, "as-key-6b", { project_id: projectId, file_id: fileId });
     expect(out.status).toBe(429);
     expect(out.body.error.code).toBe("quota_exceeded");

@@ -19,7 +19,9 @@ beforeAll(async () => {
 const service = (embed: () => Promise<number[][]>) => {
   const storage = { put: vi.fn(() => Promise.resolve("path")), get: vi.fn(), delete: vi.fn() };
   const embedding = { model: "test", embedPassages: vi.fn(embed), embedQuery: vi.fn() };
-  const ai = { complete: vi.fn() };
+  const ai = vi.fn(() => {
+    throw new Error("caption ต้องไม่ถูกเรียกเมื่อ upload ถูกยกเลิก");
+  });
   const projects = { assertVisible: vi.fn(() => Promise.resolve()) };
   const db = { transaction: vi.fn(), insert: vi.fn(), update: vi.fn(), select: vi.fn() };
   const files = new FilesService(db as never, storage, embedding as never, ai, projects as never);

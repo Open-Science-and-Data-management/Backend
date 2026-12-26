@@ -7,7 +7,8 @@ import type { INestApplication } from "@nestjs/common";
 import { AppModule } from "@/app.module.js";
 import { createDb } from "@/database/client.js";
 import { loadConfig } from "@/shared/config/index.js";
-import { AI_CLIENT, type AiClient, type AiCompleteParams, type AiStreamChunk } from "@/shared/ports/ai-client.js";
+import { AI_CLIENT } from "@/shared/ports/ai-provider.js";
+import { scriptedAi, type ScriptedAi } from "../helpers/scripted-ai.js";
 import type { AiSseEvent } from "@/shared/contracts/envelope.js";
 
 const DATABASE_URL = process.env.DATABASE_URL ?? "postgres://postgres:postgres@localhost:5432/uni";
@@ -32,16 +33,6 @@ const REGISTER = (username: string) => ({
   confirm_password: "passw0rd8",
 });
 
-class ScriptedClient implements AiClient {
-  calls = 0;
-  async *complete(_params: AiCompleteParams): AsyncIterable<AiStreamChunk> {
-    this.calls += 1;
-    yield { type: "delta", text: "จากเอกสาร: " };
-    yield { type: "delta", text: "sampling ทุก 2 สัปดาห์" };
-    yield { type: "assistant_message", content: "จากเอกสาร: sampling ทุก 2 สัปดาห์" };
-    yield { type: "finish", finishReason: "stop", usage: { promptTokens: 100, completionTokens: 20, totalTokens: 120, cachedTokens: 40 } };
-  }
-}
 
 async function cleanup() {
   const userIds = (await db.select({ userId: users.userId }).from(users).where(inArray(users.username, usernames))).map((r) => r.userId);
@@ -64,7 +55,7 @@ function parseSse(text: string): AiSseEvent[] {
 
 describe.skipIf(!dbReady)("rag-chat (integration)", () => {
   let app: INestApplication;
-  let scripted: ScriptedClient;
+  let scripted: ScriptedAi;
   let ownerToken: string;
   let otherToken: string;
   let projectId: string;
@@ -81,7 +72,8 @@ describe.skipIf(!dbReady)("rag-chat (integration)", () => {
   beforeAll(async () => {
     process.env.JWT_SECRET ??= "rag-chat-secret";
     await loadConfig();
-    scripted = new ScriptedClient();
+    scripted = scriptedAi();
+    scripted.answer("จากเอกสาร: sampling ทุก 2 สัปดาห์", { promptTokens: 100, completionTokens: 20, cachedTokens: 40 });
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(AI_CLIENT)
       .useValue(scripted)

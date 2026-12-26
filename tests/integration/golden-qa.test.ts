@@ -13,8 +13,8 @@ import { createDb } from "@/database/client.js";
 import { fileRecords, projects } from "@/database/schema/index.js";
 import { AppModule } from "@/app.module.js";
 import { FilesService } from "@/features/files/files.service.js";
-import { AI_CLIENT } from "@/shared/ports/ai-client.js";
-import { MockAiClient } from "@/shared/adapters/mock-ai/mock-ai-client.js";
+import { AI_CLIENT } from "@/shared/ports/ai-provider.js";
+import { createMockModelFactory } from "@/shared/adapters/mock-ai/mock-language-model.js";
 import { registrationSchema } from "@/shared/contracts/registration.js";
 import * as usersRepo from "@/features/users/users.repository.js";
 import { hashPassword } from "@/features/users/argon2.js";
@@ -97,7 +97,7 @@ describe.skipIf(!dbReady)("golden QA ff2569 (integration)", () => {
     await loadConfig();
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(AI_CLIENT)
-      .useValue(new MockAiClient())
+      .useValue(createMockModelFactory())
       .compile();
     app = moduleRef.createNestApplication();
     await app.init();

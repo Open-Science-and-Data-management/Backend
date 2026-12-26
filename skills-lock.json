@@ -1,5 +1,12 @@
 {
   "skills": {
+    "ai-sdk": {
+      "commit": "731e76e439cce73d988f1bfee2e9ceea47f5e802",
+      "computedHash": "dc62304b7b4f4def3be201f2e9b066c1e5f47420b38cef82c2b06b14c267dd84",
+      "skillPath": "skills/ai-sdk/SKILL.md",
+      "source": "vercel/ai",
+      "sourceType": "github"
+    },
     "archify": {
       "computedHash": "a165a9da2d3ed84b4fa51b3a15fc26540490cc249c1b0a0eafe371749ab0738e",
       "installMode": "copy",
@@ -20,6 +27,13 @@
       "computedHash": "21f40a83c0e3046d82e17cc28f58c6b57246ec7b996bc3cc24384a09282df8b7",
       "skillPath": "skills/diagram-design/SKILL.md",
       "source": "cathrynlavery/diagram-design",
+      "sourceType": "github"
+    },
+    "migrate-ai-sdk-v6-to-v7": {
+      "commit": "731e76e439cce73d988f1bfee2e9ceea47f5e802",
+      "computedHash": "1b2e1de680feb538876987eaa8bbbb137c697a6eb841e38f8bd0d6a7dd5b19d3",
+      "skillPath": "skills/migrate-ai-sdk-v6-to-v7/SKILL.md",
+      "source": "vercel/ai",
       "sourceType": "github"
     }
   },

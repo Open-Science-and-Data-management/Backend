@@ -7,7 +7,8 @@ import { loadConfig } from "@/shared/config/index.js";
 import { createDb } from "@/database/client.js";
 import { users } from "@/database/schema/index.js";
 import { AppModule } from "@/app.module.js";
-import { AI_CLIENT, AiError, type AiClient, type AiCompleteParams, type AiStreamChunk } from "@/shared/ports/ai-client.js";
+import { AI_CLIENT, AiError } from "@/shared/ports/ai-provider.js";
+import { scriptedAi, type ScriptedAi } from "../helpers/scripted-ai.js";
 import { RagChatService } from "@/features/ai/rag-chat.service.js";
 import { AiService } from "@/features/ai/ai.service.js";
 import { registrationSchema } from "@/shared/contracts/registration.js";
@@ -26,22 +27,10 @@ const dbReady = await db
 
 const USERNAME = "ai-quota";
 
-class ScriptedClient implements AiClient {
-  calls = 0;
-  constructor(private script: AiStreamChunk[][]) {}
-
-  async *complete(_params: AiCompleteParams): AsyncIterable<AiStreamChunk> {
-    this.calls += 1;
-    for (const chunk of this.script[this.calls - 1] ?? []) yield chunk;
-  }
-}
-
-function answer(text: string, usage: { promptTokens: number; completionTokens: number; totalTokens: number; cachedTokens: number }): AiStreamChunk[] {
-  return [
-    { type: "delta", text },
-    { type: "assistant_message", content: text },
-    { type: "finish", finishReason: "stop", usage },
-  ];
+function failingAi(): ScriptedAi {
+  const ai = scriptedAi();
+  ai.error(new AiError({ code: "ai_provider_error", message: "บั๊คกลางทาง", retryable: true }));
+  return ai;
 }
 
 async function usedOf(userId: string): Promise<number> {
@@ -71,7 +60,7 @@ describe.skipIf(!dbReady)("ai quota + idempotency (integration)", () => {
     await loadConfig();
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(AI_CLIENT)
-      .useValue(new ScriptedClient([]))
+      .useValue(scriptedAi())
       .compile();
     app = moduleRef.createNestApplication();
     await app.init();
@@ -114,9 +103,8 @@ describe.skipIf(!dbReady)("ai quota + idempotency (integration)", () => {
 
   it("reconcile = output + uncached input + cached×10% (cached 10%)", async () => {
     await db.update(users).set({ aiTokenLimit: 10000, aiTokenUsed: 0 }).where(eq(users.userId, userId));
-    const client = new ScriptedClient([
-      answer("ทำได้", { promptTokens: 100, completionTokens: 50, totalTokens: 150, cachedTokens: 40 }),
-    ]);
+    const client = scriptedAi();
+    client.answer("ทำได้", { promptTokens: 100, completionTokens: 50, cachedTokens: 40 });
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(AI_CLIENT)
       .useValue(client)
@@ -133,7 +121,8 @@ describe.skipIf(!dbReady)("ai quota + idempotency (integration)", () => {
 
   it("replay ด้วย key เดิม — โมเดลถูกเรียกครั้งเดียว โควตาไม่ถูกหักซ้ำ", async () => {
     await db.update(users).set({ aiTokenLimit: 10000, aiTokenUsed: 0 }).where(eq(users.userId, userId));
-    const client = new ScriptedClient([answer("ครั้งเดียว", { promptTokens: 20, completionTokens: 10, totalTokens: 30, cachedTokens: 0 })]);
+    const client = scriptedAi();
+    client.answer("ครั้งเดียว", { promptTokens: 20, completionTokens: 10, cachedTokens: 0 });
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(AI_CLIENT)
       .useValue(client)
@@ -165,7 +154,8 @@ describe.skipIf(!dbReady)("ai quota + idempotency (integration)", () => {
 
   it("usage รายงานแยกส่วนใน done event", async () => {
     await db.update(users).set({ aiTokenLimit: 10000, aiTokenUsed: 0 }).where(eq(users.userId, userId));
-    const client = new ScriptedClient([answer("รายงาน", { promptTokens: 10, completionTokens: 4, totalTokens: 14, cachedTokens: 6 })]);
+    const client = scriptedAi();
+    client.answer("รายงาน", { promptTokens: 10, completionTokens: 4, cachedTokens: 6 });
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(AI_CLIENT)
       .useValue(client)
@@ -186,12 +176,7 @@ describe.skipIf(!dbReady)("ai quota + idempotency (integration)", () => {
     await db.update(users).set({ aiTokenLimit: 10000, aiTokenUsed: 0 }).where(eq(users.userId, userId));
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(AI_CLIENT)
-      .useValue({
-        async *complete(): AsyncIterable<AiStreamChunk> {
-          yield { type: "delta", text: "บางส่วน" };
-          throw new AiError({ code: "ai_provider_error", message: "บั๊คกลางทาง", retryable: true });
-        },
-      })
+      .useValue(failingAi())
       .compile();
     const scoped = moduleRef.createNestApplication();
     await scoped.init();

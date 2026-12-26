@@ -8,8 +8,8 @@ import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import { AppModule } from "@/app.module.js";
 import { createDb } from "@/database/client.js";
-import { AI_CLIENT } from "@/shared/ports/ai-client.js";
-import { MockAiClient } from "@/shared/adapters/mock-ai/mock-ai-client.js";
+import { AI_CLIENT } from "@/shared/ports/ai-provider.js";
+import { createMockModelFactory } from "@/shared/adapters/mock-ai/mock-language-model.js";
 import { credentials, dmps, fileChunks, fileRecords, projects, users } from "@/database/schema/index.js";
 
 const DATABASE_URL = process.env.DATABASE_URL ?? "postgres://postgres:postgres@localhost:5432/uni";
@@ -52,7 +52,7 @@ describe.skipIf(!dbReady)("files e2e — flow #18", () => {
     // caption ของ fast path ต้อง deterministic — AI_CLIENT เป็น mock (ไม่ยิง OpenRouter; usage canned 132/call)
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(AI_CLIENT)
-      .useValue(new MockAiClient())
+      .useValue(createMockModelFactory())
       .compile();
     app = moduleRef.createNestApplication();
     await app.init();

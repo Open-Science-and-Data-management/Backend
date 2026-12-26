@@ -126,8 +126,8 @@ async function warnIfNotReadyForRealAi(): Promise<void> {
   } catch {
     console.warn("⚠ อ่าน config.toml ไม่สำเร็จ — ข้ามการตรวจ ai.mock (script ต้องรันจาก root ของ repo)");
   }
-  if (process.env.OPENROUTER_KEY === undefined || process.env.OPENROUTER_KEY === "") {
-    console.warn("⚠ ไม่มี OPENROUTER_KEY ใน .env — upload/embed ยังใช้ได้ แต่ AI action ทุกตัวจะ error ตอนเรียกจริง");
+  if (process.env.AI_API_KEY === undefined || process.env.AI_API_KEY === "") {
+    console.warn("⚠ ไม่มี AI_API_KEY ใน .env — upload/embed ยังใช้ได้ แต่ AI action ทุกตัวจะ error ตอนเรียกจริง");
   }
 }
 

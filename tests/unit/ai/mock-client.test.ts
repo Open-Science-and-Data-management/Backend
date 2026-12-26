@@ -1,45 +1,58 @@
+// unit — mock model factory (ai.mock = true): canned JSON + usage คงที่, multipart ตัดเอา text part
 import { describe, expect, it } from "vitest";
-import { MockAiClient } from "@/shared/adapters/mock-ai/mock-ai-client.js";
-import type { AiStreamChunk } from "@/shared/ports/ai-client.js";
+import { streamText } from "ai";
+import { createMockModelFactory } from "@/shared/adapters/mock-ai/mock-language-model.js";
 
-describe("MockAiClient", () => {
-  it("ตอบ canned JSON (delta หลายชิ้น) + usage คงที่", async () => {
-    const chunks = await collect(new MockAiClient().complete({ action: "rag_chat", messages: [{ role: "user", content: "สวัสดี" }] }));
-    const deltas = chunks.filter((c) => c.type === "delta");
+const collect = async (params: Parameters<typeof streamText>[0]) => {
+  const result = streamText(params);
+  let text = "";
+  const deltas: string[] = [];
+  for await (const part of result.stream) {
+    if (part.type === "text-delta") {
+      text += part.text;
+      deltas.push(part.text);
+    }
+  }
+  return { text, deltas, usage: await result.usage, finishReason: await result.finishReason };
+};
+
+describe("mock-language-model factory", () => {
+  it("ตอบ canned JSON (delta หลายชิ้น) + usage คงที่ (100/50/150, cached 20)", async () => {
+    const { text, deltas, usage, finishReason } = await collect({
+      model: createMockModelFactory()("rag_chat"),
+      messages: [{ role: "user", content: "สวัสดี" }],
+    });
     expect(deltas.length).toBeGreaterThanOrEqual(2);
-    const final = chunks.find((c): c is Extract<AiStreamChunk, { type: "assistant_message" }> => c.type === "assistant_message");
-    if (final === undefined) throw new Error("mock ไม่คืนคำตอบสุดท้าย");
-    let parsed: unknown;
-    expect(() => {
-      parsed = JSON.parse(final.content ?? "null");
-    }).not.toThrow();
+    const parsed: unknown = JSON.parse(text);
     expect(parsed).toBeTypeOf("object");
-    expect(chunks.at(-1)).toMatchObject({ type: "finish", finishReason: "stop", usage: { promptTokens: 100, completionTokens: 50, totalTokens: 150, cachedTokens: 20 } });
+    if (parsed === null || typeof parsed !== "object" || !("action" in parsed) || !("question" in parsed)) {
+      throw new Error(`mock canned JSON ไม่ตรงรูป: ${text}`);
+    }
+    expect(parsed.action).toBe("rag_chat");
+    expect(parsed.question).toBe("สวัสดี");
+    expect(usage).toMatchObject({ inputTokens: 100, outputTokens: 50, totalTokens: 150 });
+    expect(usage.inputTokenDetails.cacheReadTokens).toBe(20);
+    expect(finishReason).toBe("stop");
   });
 
   it("user content เป็น multipart (VLM caption) — canned ตัดเอา text part", async () => {
-    const chunks = await collect(
-      new MockAiClient().complete({
-        action: "vlm_caption",
-        messages: [
-          {
-            role: "user",
-            content: [
-              { type: "text", text: "อธิบายภาพกรอบการวิจัย" },
-              { type: "image_url", image_url: { url: "data:image/png;base64,iVBOR" } },
-            ],
-          },
-        ],
-      }),
-    );
-    const final = chunks.find((c): c is Extract<AiStreamChunk, { type: "assistant_message" }> => c.type === "assistant_message");
-    expect(final?.content).toContain("อธิบายภาพกรอบการวิจัย");
-    expect(chunks.at(-1)).toMatchObject({ type: "finish", finishReason: "stop", usage: { promptTokens: 100 } });
+    const { text } = await collect({
+      model: createMockModelFactory()("vlm_caption"),
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: "อธิบายภาพกรอบการวิจัย" },
+            { type: "image", image: "data:image/png;base64,iVBORw0KGgo=" },
+          ],
+        },
+      ],
+    });
+    const parsed: unknown = JSON.parse(text);
+    if (parsed === null || typeof parsed !== "object" || !("action" in parsed) || !("question" in parsed)) {
+      throw new Error(`mock canned JSON ไม่ตรงรูป: ${text}`);
+    }
+    expect(parsed.action).toBe("vlm_caption");
+    expect(parsed.question).toContain("อธิบายภาพกรอบการวิจัย");
   });
 });
-
-async function collect(iterable: AsyncIterable<AiStreamChunk>): Promise<AiStreamChunk[]> {
-  const chunks: AiStreamChunk[] = [];
-  for await (const c of iterable) chunks.push(c);
-  return chunks;
-}

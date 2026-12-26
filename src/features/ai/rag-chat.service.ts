@@ -1,6 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { projectChatInputSchema, type RagSource } from "@/shared/contracts/ai.js";
-import type { AiUsage } from "@/shared/ports/ai-client.js";
+import type { AiUsage } from "@/shared/ports/ai-provider.js";
 import type { AiSseEvent } from "@/shared/contracts/envelope.js";
 import { ApiError, fieldInvalid } from "@/shared/http/error-envelope.js";
 import type { AccessClaims } from "@/features/auth/jwt.js";

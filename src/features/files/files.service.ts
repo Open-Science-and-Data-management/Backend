@@ -4,7 +4,7 @@ import { listOf, type ListEnvelope } from "@/shared/contracts/envelope.js";
 import { config } from "@/shared/config/index.js";
 import { FILE_STORAGE, type FileStorage } from "@/shared/ports/file-storage.js";
 import { EMBEDDING, type Embedding } from "@/shared/ports/embedding.js";
-import { AI_CLIENT, type AiClient, type AiMessage } from "@/shared/ports/ai-client.js";
+import { AI_CLIENT, consumeChatStream, createChatStream, type AiMessage, type AiModelFactory } from "@/shared/ports/ai-provider.js";
 import { chargeQuota } from "@/features/ai/ai.repository.js";
 import type { AccessClaims } from "@/features/auth/jwt.js";
 import { ProjectsService } from "@/features/projects/projects.service.js";
@@ -44,7 +44,7 @@ export class FilesService {
     @Inject(DB) private readonly db: Db,
     @Inject(FILE_STORAGE) private readonly storage: FileStorage,
     @Inject(EMBEDDING) private readonly embedding: Embedding,
-    @Inject(AI_CLIENT) private readonly ai: AiClient,
+    @Inject(AI_CLIENT) private readonly ai: AiModelFactory,
     @Inject(ProjectsService) private readonly projectsService: ProjectsService,
   ) {}
 
@@ -149,18 +149,13 @@ export class FilesService {
           ],
         },
       ];
-      let caption = "";
-      let report: { input_tokens: number; output_tokens: number; cached_input_tokens: number } | null = null;
-      for await (const chunk of this.ai.complete({ action: "vlm_caption", model, messages })) {
-        if (chunk.type === "delta") caption += chunk.text;
-        else if (chunk.type === "finish" && chunk.usage !== null) {
-          report = {
-            input_tokens: chunk.usage.promptTokens,
-            output_tokens: chunk.usage.completionTokens,
-            cached_input_tokens: chunk.usage.cachedTokens,
-          };
-        }
-      }
+      const { text: caption, usage } = await consumeChatStream(
+        createChatStream(this.ai, { action: "vlm_caption", model, messages }),
+      );
+      const report =
+        usage === null
+          ? null
+          : { input_tokens: usage.promptTokens, output_tokens: usage.completionTokens, cached_input_tokens: usage.cachedTokens };
       await chargeQuota(this.db, claims.sub, report);
       return caption.trim() === "" ? null : caption.trim();
     };
