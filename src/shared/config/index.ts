@@ -24,7 +24,10 @@ const configSchema = z.object({
       topK: z.number().int().positive(),
       embeddingModel: z.string(),
 
-      embeddingMaxTokens: z.number().int().positive().default(1024),
+      embeddingDims: z.number().int().positive().default(1024),
+      queryInstruction: z.string().default(
+        "Given a user question, retrieve relevant passages from a university research proposal document that answer the question",
+      ),
       formFastPath: z.boolean().default(true),
 
       vlmModel: z.string().default(""),

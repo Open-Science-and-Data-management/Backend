@@ -25,8 +25,9 @@ chunkTargetTokens = 450
 chunkOverlapPercent = 10            # 0 = ไม่ทับซ้อน
 chunkTableMaxTokens = 4096          # เกิน → ตารางแตก part i/n (Rev 2, D7)
 topK = 5
-embeddingModel = "onnx-community/Qwen3-Embedding-0.6B-ONNX" # ADR-0031, 1024 dims; เปลี่ยนรุ่น = re-embed ทุกไฟล์
-embeddingMaxTokens = 1024           # cap tokenizer — RAM น้อย = ลดค่านี้
+embeddingModel = "qwen/qwen3-embedding-8b" # OpenRouter embeddings API; เปลี่ยนรุ่น = re-embed ทุกไฟล์
+# embeddingDims = 1024              # MRL output size — default 1024
+# queryInstruction = ""             # prefix ฝั่ง query — ว่าง = ไม่ prefix
 formFastPath = true                 # SPEC ff2569 — false = generic path เสมอ
 vlmModel = "qwen/qwen3-vl-30b-a3b-instruct" # caption รูปตอน fast path; "" = ปิด
 
