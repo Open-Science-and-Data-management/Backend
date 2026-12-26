@@ -7,8 +7,6 @@ import {
   type AiFinishReason,
   type AiMessage,
   type AiStreamChunk,
-  type AiToolCall,
-  type AiToolDef,
   type AiUsage,
 } from "@/shared/ports/ai-client.js";
 import type { AiErrorCode } from "@/shared/contracts/ai.js";
@@ -35,12 +33,6 @@ export class OpenRouterClient implements AiClient {
       model,
       stream: true,
       messages: params.messages.map(toWireMessage),
-      ...(params.tools !== undefined && params.tools.length > 0
-        ? {
-            tools: params.tools.map(toWireTool),
-            tool_choice: "auto" as const,
-          }
-        : {}),
     };
 
     let response: Response;
@@ -68,7 +60,6 @@ export class OpenRouterClient implements AiClient {
       throw new AiError({ code: "ai_provider_error", message: "Empty response body", retryable: true });
     }
 
-    const toolCalls = new Map<number, { id: string; name: string; args: string }>();
     let content = "";
     let finishReason: AiFinishReason | null = null;
     let usage: AiUsage | null = null;
@@ -97,13 +88,6 @@ export class OpenRouterClient implements AiClient {
         content += text;
         yield { type: "delta", text };
       }
-      for (const d of choice.delta?.tool_calls ?? []) {
-        const acc = toolCalls.get(d.index) ?? { id: "", name: "", args: "" };
-        acc.id ||= d.id ?? "";
-        acc.name += d.function?.name ?? "";
-        acc.args += d.function?.arguments ?? "";
-        toolCalls.set(d.index, acc);
-      }
       if (choice.finish_reason !== null) {
         finishReason = normalizeFinish(choice.finish_reason);
       }
@@ -122,11 +106,7 @@ export class OpenRouterClient implements AiClient {
       throw new AiError({ code: "ai_aborted", message: "Stream aborted", retryable: false });
     }
 
-    const calls: AiToolCall[] = [...toolCalls.entries()]
-      .sort(([a], [b]) => a - b)
-      .map(([, c]) => ({ id: c.id, name: c.name, argumentsJson: c.args === "" ? "{}" : c.args }));
-
-    yield { type: "assistant_message", content: content === "" ? null : content, toolCalls: calls };
+    yield { type: "assistant_message", content: content === "" ? null : content, toolCalls: [] };
     yield { type: "finish", finishReason: finishReason ?? "error", usage };
   }
 }
@@ -173,16 +153,9 @@ function toWireMessage(m: AiMessage): WireMessage {
   }
 }
 
-function toWireTool(t: AiToolDef) {
-  return { type: "function" as const, function: { name: t.name, description: t.description, parameters: t.parametersJsonSchema } };
-}
-
 type WireChunk = {
   choices: {
-    delta?: {
-      content?: string | null;
-      tool_calls?: { index: number; id?: string; function?: { name?: string; arguments?: string } }[];
-    };
+    delta?: { content?: string | null };
     finish_reason: string | null;
   }[];
   usage?: WireUsage;

@@ -5,6 +5,7 @@ import { AI_CLIENT } from "@/shared/ports/ai-client.js";
 import { OpenRouterClient } from "@/shared/adapters/open-router/open-router-client.js";
 import { MockAiClient } from "@/shared/adapters/mock-ai/mock-ai-client.js";
 import { config } from "@/shared/config/index.js";
+import { AiCompletion } from "./ai-completion.js";
 import { AiTools } from "./ai.tools.js";
 import { ReactLoop } from "./react-loop.js";
 import { AiService } from "./ai.service.js";
@@ -14,6 +15,7 @@ import { AiController, AiDmpController, AiThreadController } from "./ai.controll
   imports: [FilesModule, ProjectsModule],
   controllers: [AiController, AiThreadController, AiDmpController],
   providers: [
+    AiCompletion,
     AiTools,
     ReactLoop,
     AiService,

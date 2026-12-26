@@ -62,7 +62,7 @@ describe("open-router adapter (integration)", () => {
     { name: "read_draft", description: "d", parametersJsonSchema: { type: "object", properties: {} } },
   ];
 
-  it("stream → delta + tool_calls รวมจากทอนๆ + usage chunk + finish", async () => {
+  it("stream → delta + usage chunk + finish — slim client: ไม่ส่ง tools, ไม่ parse tool_calls", async () => {
     reset([
       (_b, res) => {
         res.writeHead(200, { "Content-Type": "text/event-stream" });
@@ -70,16 +70,16 @@ describe("open-router adapter (integration)", () => {
           sse([
             chunk({ role: "assistant", content: "สวัส" }),
             chunk({ content: "ดี้" }),
+            // ฝั่ง provider ยังยิง tool_calls มาได้ — client ต้องเมิน
             chunk({ tool_calls: [{ index: 0, id: "call_1", function: { name: "read_dr", arguments: "{\"d" } }] }),
-            chunk({ tool_calls: [{ index: 0, function: { name: "aft", arguments: "raft_id\":\x20\"d1\"}" } }] }),
-            chunk({ content: "", finish_reason: "tool_calls" }),
+            chunk({ content: "", finish_reason: "stop" }),
             // usage chunk — choices ไม่ว่าง (OpenRouter เจตนาไม่ตรง spec OpenAI) + usage
             JSON.stringify({
               id: "gen-1",
               object: "chat.completion.chunk",
               created: 1,
               model: "test/model",
-              choices: [{ index: 0, delta: { content: "", role: "assistant" }, finish_reason: "tool_calls" }],
+              choices: [{ index: 0, delta: { content: "", role: "assistant" }, finish_reason: "stop" }],
               usage: {
                 prompt_tokens: 100,
                 completion_tokens: 20,
@@ -95,29 +95,27 @@ describe("open-router adapter (integration)", () => {
     const messages: AiMessage[] = [{ role: "user", content: "hello" }];
     const chunks = await collect(client.complete({ action: "analyze_proposal", messages, tools: TOOLS }));
 
-    // request แปลถูกที่ adapter
+    // request แปลถูกที่ adapter — body ไม่มี tools/tool_choice แม้ caller ส่ง tools มา
     expect(requests[0].headers.authorization).toBe("Bearer test-key");
-    const body = requests[0].body as { model: string; stream: boolean; messages: unknown[]; tools: unknown[]; tool_choice: string };
+    const body = requests[0].body as { model: string; stream: boolean; messages: unknown[]; tools?: unknown; tool_choice?: string };
     expect(body.model).toBe(config().ai.models.analyze_proposal); // จาก config.toml [ai.models] — action analyze_proposal
     expect(body.stream).toBe(true);
     expect(body.messages).toEqual([{ role: "user", content: "hello" }]);
-    expect(body.tools).toEqual([
-      { type: "function", function: { name: "read_draft", description: "d", parameters: { type: "object", properties: {} } } },
-    ]);
-    expect(body.tool_choice).toBe("auto");
+    expect("tools" in body).toBe(false);
+    expect("tool_choice" in body).toBe(false);
 
-    // stream → delta ไล่ตามทอน
+    // stream → delta ไล่ตามทอน; tool_calls ถูกเมิน
     expect(chunks.filter((c) => c.type === "delta").map((c) => c.text)).toEqual(["สวัส", "ดี้"]);
     const msg = chunks.find((c) => c.type === "assistant_message");
     expect(msg).toBeDefined();
     if (msg === undefined) throw new Error("no assistant_message");
     expect(msg.content).toBe("สวัสดี้");
-    expect(msg.toolCalls).toEqual([{ id: "call_1", name: "read_draft", argumentsJson: '{"draft_id": "d1"}' }]);
+    expect(msg.toolCalls).toEqual([]);
     const fin = chunks.at(-1);
     expect(fin).toBeDefined();
     if (fin === undefined) throw new Error("no finish chunk");
     expect(fin.type).toBe("finish");
-    expect(fin.finishReason).toBe("tool_calls");
+    expect(fin.finishReason).toBe("stop");
     expect(fin.usage).toEqual({ promptTokens: 100, completionTokens: 20, totalTokens: 120, cachedTokens: 40 });
   });
 

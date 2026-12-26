@@ -24,6 +24,7 @@ import * as aiRepo from "./ai.repository.js";
 import * as dmpsRepo from "@/features/dmps/dmps.repository.js";
 import * as filesRepo from "@/features/files/files.repository.js";
 
+import { idempotencyGate, quotaGate, requireIdempotencyKey } from "./ai.gates.js";
 import { AI_ACTIONS, type AiAction } from "./actions.js";
 import { prompts } from "./prompts/prompts.js";
 
@@ -119,13 +120,13 @@ export class AiService {
     }
     const body = this.parseBody(action, params.body);
 
-    const { idem, snapshot } = await this.idempotencyGate(claims, idempotencyKey, action);
+    const { idem, snapshot } = await idempotencyGate(this.db, claims, idempotencyKey, action);
     if (snapshot !== null) {
       for (const event of snapshot) await params.sink(event);
       return { events: snapshot, usage: null, dmpId: doneDmpId(snapshot) ?? dmpId };
     }
 
-    const q = await this.quotaGate(claims);
+    const q = await quotaGate(this.db, claims);
     const hint = quotaHint(q.limit, q.used);
 
     let lastText: string | null = null;
@@ -184,7 +185,7 @@ export class AiService {
     if (!parsed.success) throw fieldInvalid(parsed.error);
     const input = parsed.data;
 
-    const { idem, snapshot } = await this.idempotencyGate(claims, idempotencyKey, "analyze-proposal");
+    const { idem, snapshot } = await idempotencyGate(this.db, claims, idempotencyKey, "analyze-proposal");
     if (snapshot !== null) {
       for (const event of snapshot) await params.sink(event);
       return { events: snapshot, usage: null, dmpId: doneDmpId(snapshot) };
@@ -211,7 +212,7 @@ export class AiService {
     }
     await this.db.update(projects).set({ proposalFileId: input.file_id }).where(eq(projects.projectId, input.project_id));
 
-    const q = await this.quotaGate(claims);
+    const q = await quotaGate(this.db, claims);
     const hint = quotaHint(q.limit, q.used);
 
     const events: AiSseEvent[] = [];
@@ -353,24 +354,6 @@ export class AiService {
     return parsed.data;
   }
 
-  private async idempotencyGate(claims: AccessClaims, key: string, action: string): Promise<{ idem: aiRepo.IdempotencyRow | null; snapshot: AiSseEvent[] | null }> {
-    const existing = await aiRepo.findIdempotencyKey(this.db, claims.sub, key, action);
-    if (existing === null) {
-      return { idem: await aiRepo.insertIdempotencyKey(this.db, { key, userId: claims.sub, action }), snapshot: null };
-    }
-    if (existing.responseSnapshot !== null) return { idem: existing, snapshot: existing.responseSnapshot as AiSseEvent[] };
-
-    return { idem: existing, snapshot: null };
-  }
-
-  private async quotaGate(claims: AccessClaims): Promise<aiRepo.QuotaRow> {
-    const q = await aiRepo.getQuota(this.db, claims.sub);
-    if (q.limit > 0 && q.used >= q.limit) {
-      throw new ApiError(429, "quota_exceeded", "โควตา AI ของเดือนนี้หมดแล้ว", undefined, { resets_at: q.resetsAt.toISOString() });
-    }
-    return q;
-  }
-
   private async history(ownerId: string, dmpId: string | null) {
     const page = await aiRepo.listEntries(this.db, ownerId, dmpId, { limit: 10 });
     return page.data
@@ -381,11 +364,6 @@ export class AiService {
           : { role: "assistant" as const, content: entryText(e.content), toolCalls: [] },
       );
   }
-}
-
-function requireIdempotencyKey(header: string): string {
-  if (header === "") throw new ApiError(400, "field_invalid", "Idempotency-Key header is required for AI actions", "/idempotency-key");
-  return header;
 }
 
 function draftWritable(draft: unknown): draft is Record<string, unknown> {
