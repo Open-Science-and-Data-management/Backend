@@ -1,4 +1,4 @@
-import { Controller, Get, Inject, Param, Post, Body, Headers, Query, Res, Put } from "@nestjs/common";
+import { Controller, Get, Inject, Param, Post, Body, Headers, Put, Query, Res } from "@nestjs/common";
 import type { Response } from "express";
 import type { AccessClaims } from "@/features/auth/jwt.js";
 import { CurrentUser } from "@/features/auth/session.js";
@@ -41,53 +41,6 @@ export class AiController {
     const result = await this.ai.analyze({ claims: user, body, idempotencyKey: idempotencyKey ?? "", signal: abort.signal, sink: sseSink(res) });
     res.end();
     return result;
-  }
-}
-
-@Controller("ai-thread")
-export class AiThreadController {
-  constructor(@Inject(AiService) private readonly ai: AiService) {}
-
-  @Post("adopt")
-  adopt(@CurrentUser() user: AccessClaims, @Body() body: unknown) {
-    return this.ai.adopt(user, body);
-  }
-}
-
-@Controller("dmps")
-export class AiDmpController {
-  constructor(@Inject(AiService) private readonly ai: AiService) {}
-
-  @Post(":scope/ai/:action")
-  async stream(
-    @CurrentUser() user: AccessClaims,
-    @Param("scope") scope: string,
-    @Param("action") action: string,
-    @Headers("idempotency-key") idempotencyKey: string | undefined,
-    @Res() res: Response,
-    @Body() body: unknown,
-  ) {
-    const abort = new AbortController();
-    res.on("close", () => {
-      if (!res.writableEnded) abort.abort();
-    });
-    await this.ai.stream({ claims: user, scope, action, body, idempotencyKey: idempotencyKey ?? "", signal: abort.signal, sink: sseSink(res) });
-    res.end();
-  }
-
-  @Get(":scope/ai-thread")
-  thread(@CurrentUser() user: AccessClaims, @Param("scope") scope: string, @Query() query: { before?: string; limit?: string }) {
-    return this.ai.thread(user, scope, query);
-  }
-
-  @Put(":scope/ai-thread/:entry_id")
-  updateEntry(@CurrentUser() user: AccessClaims, @Param("scope") scope: string, @Param("entry_id") entryId: string, @Body() body: unknown) {
-    return this.ai.updateEntry(user, scope, entryId, body);
-  }
-
-  @Post(":scope/ai-thread/clear")
-  clear(@CurrentUser() user: AccessClaims, @Param("scope") scope: string) {
-    return this.ai.clear(user, scope);
   }
 }
 

@@ -41,8 +41,7 @@ export const aiThreadEntryKindSchema = z.enum(["user", "event", "assistant"]);
 export const aiThreadEntrySchema = z.object({
   object: z.literal("ai_thread_entry"),
   entry_id: z.string().uuid(),
-  dmp_id: z.string().uuid().nullable(),
-  project_id: z.string().uuid().nullable(),
+  project_id: z.string().uuid(),
   kind: aiThreadEntryKindSchema,
   content: z.unknown(),
   token_count: z.number().int().nonnegative(),
@@ -54,21 +53,12 @@ export type AiThreadEntry = z.infer<typeof aiThreadEntrySchema>;
 
 export const threadDecisionSchema = z.enum(["accepted", "rejected", "stale"]);
 
-export const chatInputSchema = z.object({
-  message: z.string().min(1),
-  section: z.string().optional(),
-});
-
 export const analyzeProposalInputSchema = z.object({
   project_id: z.string().uuid(),
   file_id: z.string().uuid(),
   dmp_id: z.string().uuid().optional(),
   direction: z.string().optional(),
 });
-
-export const genericActionInputSchema = z.object({
-  direction: z.string().optional(),
-}).passthrough();
 
 export const projectChatInputSchema = z.object({
   message: z.string().min(1),

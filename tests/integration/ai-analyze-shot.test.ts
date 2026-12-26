@@ -53,7 +53,7 @@ const finish = (usage: AiStreamChunk extends never ? never : { promptTokens: num
 ];
 const jsonAnswer = (text: string): AiStreamChunk[] => [
   { type: "delta", text },
-  { type: "assistant_message", content: text, toolCalls: [] },
+  { type: "assistant_message", content: text},
   ...finish({ promptTokens: 900, completionTokens: 700, totalTokens: 1600, cachedTokens: 100 }),
 ];
 
@@ -163,6 +163,10 @@ describe.skipIf(!dbReady)("ai-analyze-shot (integration)", () => {
     expect(row?.draftRevision).toBe(1);
     expect((row?.draft as { title?: string }).title).toBe("ชุดข้อมูลความต้านทานความเครียดของข้าว");
 
+    const thread = await request(app.getHttpServer()).get(`/projects/${projectId}/ai/thread`).set("Authorization", `Bearer ${ownerToken}`);
+    const eventEntry = (thread.body.data as { kind: string; content: { action?: string } }[]).find((e) => e.kind === "event");
+    expect(eventEntry?.content.action).toBe("analyze-proposal");
+
     const quota = await request(app.getHttpServer()).get("/ai/quota").set("Authorization", `Bearer ${ownerToken}`);
     expect(quota.body.used).toBe(1510);
   }, 120_000);
@@ -184,7 +188,7 @@ describe.skipIf(!dbReady)("ai-analyze-shot (integration)", () => {
   it("finish_reason ผิด → ai_provider_error อธิบาย finish_reason", async () => {
     scripted.responses = [
       () => [
-        { type: "assistant_message", content: GOOD_DRAFT, toolCalls: [] },
+        { type: "assistant_message", content: GOOD_DRAFT},
         { type: "finish", finishReason: "error", usage: null },
       ],
     ];

@@ -106,20 +106,17 @@ export class OpenRouterClient implements AiClient {
       throw new AiError({ code: "ai_aborted", message: "Stream aborted", retryable: false });
     }
 
-    yield { type: "assistant_message", content: content === "" ? null : content, toolCalls: [] };
+    yield { type: "assistant_message", content: content === "" ? null : content };
     yield { type: "finish", finishReason: finishReason ?? "error", usage };
   }
 }
-
-type WireToolCall = { id: string; type: "function"; function: { name: string; arguments: string } };
 
 type WireContentPart = { type: "text"; text: string } | { type: "image_url"; image_url: { url: string } };
 
 type WireMessage =
   | { role: "system"; content: string }
   | { role: "user"; content: string | WireContentPart[] }
-  | { role: "assistant"; content: string | null; tool_calls?: WireToolCall[] }
-  | { role: "tool"; content: string; tool_call_id: string };
+  | { role: "assistant"; content: string | null };
 
 function toWireMessage(m: AiMessage): WireMessage {
   switch (m.role) {
@@ -135,21 +132,7 @@ function toWireMessage(m: AiMessage): WireMessage {
             : m.content.map((p) => (p.type === "text" ? { type: p.type, text: p.text } : { type: p.type, image_url: p.image_url })),
       };
     case "assistant":
-      return {
-        role: "assistant",
-        content: m.content,
-        ...(m.toolCalls.length > 0
-          ? {
-              tool_calls: m.toolCalls.map((c) => ({
-                id: c.id,
-                type: "function" as const,
-                function: { name: c.name, arguments: c.argumentsJson },
-              })),
-            }
-          : {}),
-      };
-    case "tool":
-      return { role: "tool", content: m.content, tool_call_id: m.toolCallId };
+      return { role: "assistant", content: m.content };
   }
 }
 

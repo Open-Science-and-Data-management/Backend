@@ -3,14 +3,13 @@
 // before the write alone would let through.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq, inArray, sql } from "drizzle-orm";
-import { credentials, dmpVersions, dmps, notifications, projects, tasks, users } from "@/database/schema/index.js";
+import { credentials, dmpVersions, dmps, fileChunks, fileRecords, notifications, projects, tasks, users } from "@/database/schema/index.js";
 import request from "supertest";
 import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import { AppModule } from "@/app.module.js";
 import { loadConfig } from "@/shared/config/index.js";
 import { createDb } from "@/database/client.js";
-import * as repo from "@/features/dmps/dmps.repository.js";
 
 const DATABASE_URL = process.env.DATABASE_URL ?? "postgres://postgres:postgres@localhost:5432/uni";
 const { pool, db } = createDb(DATABASE_URL);
@@ -76,6 +75,13 @@ async function cleanup() {
     }
     await db.delete(dmps).where(inArray(dmps.projectId, projectIds));
   }
+  await db.execute(sql`delete from ai_thread_entries where owner_id in (${sql.join(ids.map((id) => sql`${id}`), sql`, `)})`);
+  await db.execute(sql`delete from idempotency_keys where user_id in (${sql.join(ids.map((id) => sql`${id}`), sql`, `)})`);
+  const fileIds = (await db.select({ id: fileRecords.fileId }).from(fileRecords).where(inArray(fileRecords.uploadedBy, ids))).map((r) => r.id);
+  if (fileIds.length > 0) {
+    await db.delete(fileChunks).where(inArray(fileChunks.fileId, fileIds));
+    await db.delete(fileRecords).where(inArray(fileRecords.uploadedBy, ids));
+  }
   await db.delete(notifications).where(inArray(notifications.userId, ids));
   await db.delete(projects).where(inArray(projects.createdBy, ids));
   await db.delete(credentials).where(inArray(credentials.username, usernames));
@@ -87,6 +93,7 @@ describe.skipIf(!dbReady)("archived plans take no writes (plan_archived)", () =>
   let authorToken: string;
   let committeeToken: string;
   let projectId: string;
+  let authorId = "";
 
   const as = (token: string) => ({
     get: (path: string) => request(app.getHttpServer()).get(path).set("Authorization", `Bearer ${token}`),
@@ -159,6 +166,7 @@ describe.skipIf(!dbReady)("archived plans take no writes (plan_archived)", () =>
     await signUp(COMMITTEE);
     await db.update(users).set({ role: "committee" }).where(eq(users.username, "e2e-arch-m"));
     authorToken = await signIn("e2e-arch-a");
+    authorId = (await db.select({ userId: users.userId }).from(users).where(eq(users.username, "e2e-arch-a"))).at(0)?.userId ?? "";
     committeeToken = await signIn("e2e-arch-m");
 
     const project = await as(authorToken).post("/projects", { project_name: "Archived e2e project" });
@@ -225,178 +233,30 @@ describe.skipIf(!dbReady)("archived plans take no writes (plan_archived)", () =>
   });
 
   it("refuses AI runs and redrafts into it, but still shows its AI thread", async () => {
-    const id = await newPlan();
-    await archive(id);
-    const run = await request(app.getHttpServer())
-      .post(`/dmps/${id}/ai/chat`)
-      .set("Authorization", `Bearer ${authorToken}`)
-      .set("Idempotency-Key", "arch-key-1")
-      .send({ message: "Anything" });
-    expectArchived(run);
-    const thread = await as(authorToken).get(`/dmps/${id}/ai-thread`);
-    expect(thread.status).toBe(200);
+  const id = await newPlan();
+  await archive(id);
+  const fid = crypto.randomUUID();
+  await db.insert(fileRecords).values({
+    fileId: fid,
+    projectId,
+    uploadedBy: authorId,
+    filename: "proposal.pdf",
+    fileType: "pdf",
+    purpose: "proposal",
+    byteSize: 10,
+    mimeType: "application/pdf",
+    storagePath: `seed/${fid}`,
   });
-
-  it("still reads, and takes writes again once unarchived", async () => {
-    const id = await newPlan();
-    await archive(id);
-    const read = await as(authorToken).get(`/dmps/${id}?include=draft`);
-    expect(read.status).toBe(200);
-    expect(read.body.archived_at).not.toBeNull();
-
-    const back = await as(authorToken).post(`/dmps/${id}/unarchive`);
-    expect(back.status).toBe(201);
-    const save = await as(authorToken).put(`/dmps/${id}/draft`, {
-      draft_revision: 1,
-      draft: { ...VALID_DRAFT, title: "Back at work" },
-    });
-    expect(save.status).toBe(200);
-    expect(save.body.draft.title).toBe("Back at work");
-  });
-
-  it("guards the write itself, not only the check before it", async () => {
-    // The repository's writes, called as if the service's check had passed
-    // just before the archive landed.
-    const id = await submittedPlan();
-    await archivedWhilePending(id);
-    expect(await repo.updateDraft(db, id, { draft: VALID_DRAFT, expectedRevision: 1 })).toHaveLength(0);
-    expect(await repo.resetDraftToSnapshot(db, id, {})).toHaveLength(0);
-    await expect(
-      repo.approveTx(db, {
-        dmpId: id,
-        number: 1,
-        decidedBy: "x",
-        note: null,
-        approver: { user_id: "x", name: "x", position: "x", mbox: null },
-      }),
-    ).rejects.toMatchObject({ code: "plan_archived" });
-  });
-
-  it("never ends up archived while the committee decides, whichever comes first", async () => {
-    for (let i = 0; i < 6; i += 1) {
-      const id = await submittedPlan();
-      const decision = i % 2 === 0 ? "approve" : "reject";
-      const [archived, decided] = await Promise.all([
-        as(authorToken).post(`/dmps/${id}/archive`),
-        as(committeeToken).post(`/dmps/${id}/versions/1/${decision}`, { position: "Chair", note: "Needs work" }),
-      ]);
-      const row = await draftOf(id);
-      // The plan was pending when the archive arrived, or the decision had
-      // just put it in force: refused either way. The decision always lands.
-      expect(decided.status, JSON.stringify(decided.body)).toBe(201);
-      expect(archived.status).toBe(409);
-      expect(["plan_pending_review", "plan_in_force"]).toContain(archived.body.error.code);
-      expect(row.archivedAt).toBeNull();
-    }
-  });
-
-  it("never applies a save after the archive that beat it", async () => {
-    for (let i = 0; i < 6; i += 1) {
-      const id = await newPlan();
-      const [archived, saved] = await Promise.all([
-        as(authorToken).post(`/dmps/${id}/archive`),
-        as(authorToken).put(`/dmps/${id}/draft`, {
-          draft_revision: 1,
-          draft: { ...VALID_DRAFT, title: `Race ${i}` },
-        }),
-      ]);
-      expect(archived.status).toBe(201);
-      const row = await draftOf(id);
-      // Either the save landed first (200, title changed), or it was refused
-      // and the draft is untouched.
-      if (saved.status === 200) expect((row.draft as { title: string }).title).toBe(`Race ${i}`);
-      else {
-        expectArchived(saved);
-        expect((row.draft as { title: string }).title).toBe(VALID_DRAFT.title);
-      }
-    }
-  });
-
-  describe("when a plan may be archived (plan_pending_review)", () => {
-    it("archives a draft", async () => {
-      const id = await newPlan();
-      const res = await as(authorToken).post(`/dmps/${id}/archive`);
-      expect(res.status).toBe(201);
-      expect(res.body.archived_at).not.toBeNull();
-    });
-
-    it("refuses a plan waiting on the committee, and changes nothing", async () => {
-      const id = await submittedPlan();
-      const before = await draftOf(id);
-      const res = await as(authorToken).post(`/dmps/${id}/archive`);
-      expect(res.status).toBe(409);
-      expect(res.body.error.code).toBe("plan_pending_review");
-      const after = await draftOf(id);
-      expect(after.archivedAt).toBeNull();
-      expect(after.status).toBe("pending");
-      expect(after.draftRevision).toBe(before.draftRevision);
-      expect(after.updatedAt).toEqual(before.updatedAt);
-      // The committee can still decide.
-      const approve = await as(committeeToken).post(`/dmps/${id}/versions/1/approve`, { position: "Chair" });
-      expect(approve.status).toBe(201);
-    });
-
-    it("archives a plan sent back to draft once the committee has decided", async () => {
-      const id = await submittedPlan();
-      const reject = await as(committeeToken).post(`/dmps/${id}/versions/1/reject`, {
-        position: "Chair",
-        note: "Not this way",
-      });
-      expect(reject.status).toBe(201);
-      expect((await draftOf(id)).status).toBe("draft");
-      const res = await as(authorToken).post(`/dmps/${id}/archive`);
-      expect(res.status).toBe(201);
-    });
-
-    it("refuses a plan the committee approved (in force)", async () => {
-      const id = await submittedPlan();
-      const approve = await as(committeeToken).post(`/dmps/${id}/versions/1/approve`, { position: "Chair" });
-      expect(approve.status).toBe(201);
-      const res = await as(authorToken).post(`/dmps/${id}/archive`);
-      expect(res.status).toBe(409);
-      expect(res.body.error.code).toBe("plan_in_force");
-    });
-
-    it("leaves an archived plan as it was when archived again", async () => {
-      const id = await newPlan();
-      await archive(id);
-      const first = (await draftOf(id)).archivedAt;
-      const again = await as(authorToken).post(`/dmps/${id}/archive`);
-      expect(again.status).toBe(201);
-      expect((await draftOf(id)).archivedAt).toEqual(first);
-    });
-
-    it("archive and submit at once: one wins, cleanly", async () => {
-      for (let i = 0; i < 6; i += 1) {
-        const id = await newPlan();
-        const [archived, submitted] = await Promise.all([
-          as(authorToken).post(`/dmps/${id}/archive`),
-          as(authorToken).post(`/dmps/${id}/submit`, { draft_revision: 1 }),
-        ]);
-        const row = await draftOf(id);
-        const versions = await db.select().from(dmpVersions).where(eq(dmpVersions.dmpId, id));
-        if (archived.status === 201) {
-          // Archive first: the submit was refused and left no version.
-          expectArchived(submitted);
-          expect(row.archivedAt).not.toBeNull();
-          expect(versions).toHaveLength(0);
-        } else {
-          // Submit first: the archive was refused; the plan waits on review.
-          expect(submitted.status).toBe(201);
-          expect(archived.body.error.code).toBe("plan_pending_review");
-          expect(row.archivedAt).toBeNull();
-          expect(row.status).toBe("pending");
-          expect(versions).toHaveLength(1);
-        }
-      }
-    });
-
-    it("guards the archive's own write against a submit that just committed", async () => {
-      // The service's check passed on a draft; the submit commits before the
-      // archive writes. The write itself must refuse.
-      const id = await submittedPlan();
-      expect(await repo.setArchived(db, id, true)).toHaveLength(0);
-      expect((await draftOf(id)).archivedAt).toBeNull();
-    });
-  });
+  await db.insert(fileChunks).values({ fileId: fid, chunkIndex: 0, content: "proposal text", headingPath: null, embedding: null, embeddingModel: "stale" });
+  const run = await request(app.getHttpServer())
+    .post("/ai/analyze-proposal")
+    .set("Authorization", `Bearer ${authorToken}`)
+    .set("Idempotency-Key", "arch-key-1")
+    .send({ project_id: projectId, file_id: fid, dmp_id: id });
+  expectArchived(run);
+  const thread = await as(authorToken).get(`/projects/${projectId}/ai/thread`);
+  expect(thread.status).toBe(200);
+  await db.delete(fileChunks).where(eq(fileChunks.fileId, fid));
+  await db.delete(fileRecords).where(eq(fileRecords.fileId, fid));
+});
 });

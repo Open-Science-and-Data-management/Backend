@@ -1,9 +1,6 @@
-// integration — SPEC-ai S4.4 (ADR-0023): quota + idempotency ต่อ scripted AiClient + Postgres จริง
-// ตรวจ: reconcile = output + uncached input (cached 10%), นับรวม fail, reset รายเดือน,
-//       quota_exceeded 429 + resets_at, replay ด้วย key เดิมไม่หักโควตาซ้ำ (โมเดลถูกเรียกครั้งเดียว)
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { sql } from "drizzle-orm";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
+import request from "supertest";
 import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import { loadConfig } from "@/shared/config/index.js";
@@ -11,6 +8,7 @@ import { createDb } from "@/database/client.js";
 import { users } from "@/database/schema/index.js";
 import { AppModule } from "@/app.module.js";
 import { AI_CLIENT, AiError, type AiClient, type AiCompleteParams, type AiStreamChunk } from "@/shared/ports/ai-client.js";
+import { RagChatService } from "@/features/ai/rag-chat.service.js";
 import { AiService } from "@/features/ai/ai.service.js";
 import { registrationSchema } from "@/shared/contracts/registration.js";
 import * as usersRepo from "@/features/users/users.repository.js";
@@ -32,43 +30,44 @@ class ScriptedClient implements AiClient {
   calls = 0;
   constructor(private script: AiStreamChunk[][]) {}
 
-  // eslint-disable-next-line @typescript-eslint/require-await -- scripted generator พร้อมใช้ทันที
   async *complete(_params: AiCompleteParams): AsyncIterable<AiStreamChunk> {
     this.calls += 1;
     for (const chunk of this.script[this.calls - 1] ?? []) yield chunk;
   }
 }
 
-function answer(text: string, usage: AiStreamChunk extends never ? never : { promptTokens: number; completionTokens: number; totalTokens: number; cachedTokens: number }): AiStreamChunk[] {
+function answer(text: string, usage: { promptTokens: number; completionTokens: number; totalTokens: number; cachedTokens: number }): AiStreamChunk[] {
   return [
     { type: "delta", text },
-    { type: "assistant_message", content: text, toolCalls: [] },
+    { type: "assistant_message", content: text },
     { type: "finish", finishReason: "stop", usage },
   ];
 }
 
 async function usedOf(userId: string): Promise<number> {
-  const row = await db.select({ used: users.aiTokenUsed, limit: users.aiTokenLimit, resetsAt: users.quotaResetsAt }).from(users).where(eq(users.userId, userId)).limit(1);
+  const row = await db.select({ used: users.aiTokenUsed }).from(users).where(eq(users.userId, userId)).limit(1);
   return row.at(0)?.used ?? -1;
 }
 
 describe.skipIf(!dbReady)("ai quota + idempotency (integration)", () => {
   let app: INestApplication;
   let userId: string;
-  let svc: AiService;
-  const claims = () => ({ sub: userId, username: USERNAME, role: "researcher" });
+  let token: string;
+  let projectId: string;
+  let rag: RagChatService;
+  const claims = () => ({ sub: userId, username: USERNAME, role: "researcher" as const });
 
-  const run = (svc2: AiService, key: string) =>
-    svc2.stream({
+  const chat = (svc: RagChatService, key: string) =>
+    svc.chat({
       claims: claims(),
-      scope: "unscoped",
-      action: "chat",
+      projectId,
       body: { message: "สรุปสิ่งที่ต้องทำ" },
       idempotencyKey: key,
       sink: () => {},
     });
 
   beforeAll(async () => {
+    process.env.JWT_SECRET ??= "ai-quota-secret";
     await loadConfig();
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(AI_CLIENT)
@@ -76,10 +75,12 @@ describe.skipIf(!dbReady)("ai quota + idempotency (integration)", () => {
       .compile();
     app = moduleRef.createNestApplication();
     await app.init();
-    svc = app.get(AiService);
+    rag = app.get(RagChatService);
 
     await db.execute(sql`delete from idempotency_keys where user_id in (select user_id from users where username = ${USERNAME})`);
     await db.execute(sql`delete from ai_thread_entries where owner_id in (select user_id from users where username = ${USERNAME})`);
+    await db.execute(sql`delete from project_members where user_id in (select user_id from users where username = ${USERNAME})`);
+    await db.execute(sql`delete from projects where created_by in (select user_id from users where username = ${USERNAME})`);
     await db.execute(sql`delete from credentials where username = ${USERNAME}`);
     await db.execute(sql`delete from users where username = ${USERNAME}`);
 
@@ -94,11 +95,17 @@ describe.skipIf(!dbReady)("ai quota + idempotency (integration)", () => {
       confirm_password: "passw0rd8",
     });
     userId = (await usersRepo.register(db, input, await hashPassword(input.password))).userId;
+    token = (await request(app.getHttpServer()).post("/auth/sessions").send({ username: USERNAME, password: "passw0rd8" })).body.access_token;
+    projectId = (
+      await request(app.getHttpServer()).post("/projects").set("Authorization", `Bearer ${token}`).send({ project_name: "Ai quota", plan_mode: "institutional" })
+    ).body.project_id;
   });
 
   afterAll(async () => {
     await db.execute(sql`delete from idempotency_keys where user_id = ${userId}`);
     await db.execute(sql`delete from ai_thread_entries where owner_id = ${userId}`);
+    await db.execute(sql`delete from project_members where user_id = ${userId}`);
+    await db.execute(sql`delete from projects where created_by = ${userId}`);
     await db.execute(sql`delete from credentials where username = ${USERNAME}`);
     await db.execute(sql`delete from users where username = ${USERNAME}`);
     await app.close();
@@ -116,38 +123,11 @@ describe.skipIf(!dbReady)("ai quota + idempotency (integration)", () => {
       .compile();
     const scoped = moduleRef.createNestApplication();
     await scoped.init();
-    const svc2 = scoped.get(AiService);
 
-    const result = await run(svc2, "reconcile-1");
+    const result = await chat(scoped.get(RagChatService), "reconcile-1");
     expect(result.events.at(-1)?.event).toBe("done");
     expect(client.calls).toBe(1);
-    // ceil(50 + (100-40) + 40×0.1) = ceil(114) = 114
     expect(await usedOf(userId)).toBe(114);
-    await scoped.close();
-  });
-
-  it("fail กลางทางยังถูกหักโควตาตาม usage ที่ประมวลผลแล้ว", async () => {
-    await db.update(users).set({ aiTokenLimit: 10000, aiTokenUsed: 0 }).where(eq(users.userId, userId));
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(AI_CLIENT)
-      .useValue({
-        // eslint-disable-next-line @typescript-eslint/require-await -- test stub
-        async *complete(): AsyncIterable<AiStreamChunk> {
-          yield { type: "delta", text: "บางส่วน" };
-          yield { type: "finish", finishReason: "stop", usage: { promptTokens: 30, completionTokens: 12, totalTokens: 42, cachedTokens: 0 } };
-          throw new AiError({ code: "ai_provider_error", message: "บั๊คกลางทาง", retryable: true });
-        },
-      })
-      .compile();
-    const scoped = moduleRef.createNestApplication();
-    await scoped.init();
-    const svc2 = scoped.get(AiService);
-
-    const result = await run(svc2, "fail-1");
-    expect(result.events.at(-1)?.event).toBe("error");
-    const last = result.events.at(-1);
-    if (last !== undefined && last.event === "error" && "usage" in last) expect(last.usage).toBeDefined();
-    expect(await usedOf(userId)).toBe(42);
     await scoped.close();
   });
 
@@ -160,10 +140,10 @@ describe.skipIf(!dbReady)("ai quota + idempotency (integration)", () => {
       .compile();
     const scoped = moduleRef.createNestApplication();
     await scoped.init();
-    const svc2 = scoped.get(AiService);
+    const svc = scoped.get(RagChatService);
 
-    const first = await run(svc2, "replay-1");
-    const second = await run(svc2, "replay-1");
+    const first = await chat(svc, "replay-1");
+    const second = await chat(svc, "replay-1");
     expect(client.calls).toBe(1);
     expect(second.events).toEqual(first.events);
     expect(await usedOf(userId)).toBe(30);
@@ -172,12 +152,12 @@ describe.skipIf(!dbReady)("ai quota + idempotency (integration)", () => {
 
   it("โควตาเกิน → ApiError 429 quota_exceeded พร้อม resets_at ก่อนสตรีมเริ่ม", async () => {
     await db.update(users).set({ aiTokenLimit: 100, aiTokenUsed: 100 }).where(eq(users.userId, userId));
-    await expect(run(svc, "over-1")).rejects.toMatchObject({ status: 429, code: "quota_exceeded" });
+    await expect(chat(rag, "over-1")).rejects.toMatchObject({ status: 429, code: "quota_exceeded" });
   });
 
   it("reset รายเดือน — quota_resets_at ผ่านไปแล้ว → used เริ่ม 0", async () => {
     await db.update(users).set({ aiTokenLimit: 100, aiTokenUsed: 100, quotaResetsAt: new Date(Date.now() - 1000) }).where(eq(users.userId, userId));
-    const q = await svc.quota(claims());
+    const q = await app.get(AiService).quota(claims());
     expect(q.used).toBe(0);
     expect(q.remaining).toBe(100);
     expect(new Date(q.resets_at ?? 0).getTime()).toBeGreaterThan(Date.now());
@@ -192,14 +172,33 @@ describe.skipIf(!dbReady)("ai quota + idempotency (integration)", () => {
       .compile();
     const scoped = moduleRef.createNestApplication();
     await scoped.init();
-    const svc2 = scoped.get(AiService);
-    const result = await run(svc2, "usage-1");
+    const result = await chat(scoped.get(RagChatService), "usage-1");
     const done = result.events.at(-1);
     expect(done?.event).toBe("done");
     if (done?.event === "done") {
       expect(done.usage).toEqual({ input_tokens: 10, output_tokens: 4, cached_input_tokens: 6, total_tokens: 14 });
       expect(typeof done.entry_id).toBe("string");
     }
+    await scoped.close();
+  });
+
+  it("โมเดล error กลางทาง → error event ไม่หักโควตา", async () => {
+    await db.update(users).set({ aiTokenLimit: 10000, aiTokenUsed: 0 }).where(eq(users.userId, userId));
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(AI_CLIENT)
+      .useValue({
+        async *complete(): AsyncIterable<AiStreamChunk> {
+          yield { type: "delta", text: "บางส่วน" };
+          throw new AiError({ code: "ai_provider_error", message: "บั๊คกลางทาง", retryable: true });
+        },
+      })
+      .compile();
+    const scoped = moduleRef.createNestApplication();
+    await scoped.init();
+    const result = await chat(scoped.get(RagChatService), "fail-1");
+    expect(result.events.at(-1)?.event).toBe("error");
+    expect(result.usage).toBeNull();
+    expect(await usedOf(userId)).toBe(0);
     await scoped.close();
   });
 });

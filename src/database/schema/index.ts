@@ -331,16 +331,17 @@ export const notifications = pgTable("notifications", {
   index("notifications_user_idx").on(t.userId, t.createdAt),
 ]);
 
-export const USER_CONTENT_KEYS = [["text", "section"], ["action", "direction"]] as const;
-export const ASSISTANT_CONTENT_KEYS = ["action", "text", "proposal", "stale_reason", "sources"] as const;
+export const USER_CONTENT_KEYS = ["text"] as const;
+export const ASSISTANT_CONTENT_KEYS = ["action", "text", "stale_reason", "sources"] as const;
 export const EVENT_CONTENT_KEYS = ["action", "usage", "dmp_id"] as const;
 
 const keySet = (keys: readonly string[]) => `[${keys.map((k) => `"${k}"`).join(",")}]`;
 
 export const aiThreadEntries = pgTable("ai_thread_entries", {
   entryId: uuid("entry_id").primaryKey().defaultRandom(),
-  dmpId: uuid("dmp_id").references(() => dmps.dmpId, { onDelete: "cascade" }),
-  projectId: uuid("project_id").references(() => projects.projectId, { onDelete: "cascade" }),
+  projectId: uuid("project_id")
+    .notNull()
+    .references(() => projects.projectId, { onDelete: "cascade" }),
   ownerId: uuid("owner_id")
     .notNull()
     .references(() => users.userId, { onDelete: "cascade" }),
@@ -351,12 +352,11 @@ export const aiThreadEntries = pgTable("ai_thread_entries", {
   hiddenAt: timestamp("hidden_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [
-  index("ai_thread_scope_idx").on(t.dmpId, t.ownerId, t.createdAt),
   index("ai_thread_project_scope_idx").on(t.projectId, t.ownerId, t.createdAt),
 
   check("ai_thread_entries_content_by_kind", sql`
     jsonb_typeof(${t.content}) = 'object' and case ${t.kind}
-      when 'user' then jsonb_path_exists(${t.content}, '$ ? (exists(@.keyvalue()) && !exists(@.keyvalue() ? (!(@.key == $ks1))) || exists(@.keyvalue()) && !exists(@.keyvalue() ? (!(@.key == $ks2))))', ${`'{"ks1":${keySet(USER_CONTENT_KEYS[0])},"ks2":${keySet(USER_CONTENT_KEYS[1])}}'`}, true)
+      when 'user' then jsonb_path_exists(${t.content}, '$ ? (exists(@.keyvalue()) && !exists(@.keyvalue() ? (!(@.key == $ks))))', ${`'{"ks":${keySet(USER_CONTENT_KEYS)}}'`}, true)
       when 'assistant' then jsonb_path_exists(${t.content}, '$ ? (exists(@.action))', '{}', true) and not jsonb_path_exists(${t.content}, '$.keyvalue() ? (!(@.key == $ks))', ${`'{"ks":${keySet(ASSISTANT_CONTENT_KEYS)}}'`}, true)
       when 'event' then jsonb_path_exists(${t.content}, '$ ? (exists(@.action))', '{}', true) and not jsonb_path_exists(${t.content}, '$.keyvalue() ? (!(@.key == $ks))', ${`'{"ks":${keySet(EVENT_CONTENT_KEYS)}}'`}, true)
     end

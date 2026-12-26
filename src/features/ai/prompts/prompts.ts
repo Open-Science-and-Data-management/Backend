@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { parse } from "yaml";
-import { AI_ACTIONS } from "../actions.js";
 
 const raw: unknown = parse(readFileSync(new URL("./prompts.yaml", import.meta.url), "utf8"));
 
@@ -11,7 +10,7 @@ const shape = raw as {
 
 const systems = shape.systems ?? {};
 
-const PROMPT_KEYS = [...AI_ACTIONS, "analyze_proposal", "rag_chat"] as const;
+const PROMPT_KEYS = ["analyze_proposal", "rag_chat"] as const;
 type PromptKey = (typeof PROMPT_KEYS)[number];
 for (const key of PROMPT_KEYS) {
   const text = systems[key];

@@ -172,8 +172,8 @@ export class RagChatService {
       .filter((e) => e.kind === "user" || e.kind === "assistant")
       .map((e) =>
         e.kind === "user"
-          ? { role: "user" as const, content: entryText(e.content), toolCalls: [] }
-          : { role: "assistant" as const, content: entryText(e.content), toolCalls: [] },
+          ? { role: "user" as const, content: entryText(e.content) }
+          : { role: "assistant" as const, content: entryText(e.content) },
       );
   }
 }

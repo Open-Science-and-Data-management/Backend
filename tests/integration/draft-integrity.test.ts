@@ -7,6 +7,7 @@ import {
   aiThreadEntries,
   dmpVersions,
   dmps,
+  projects,
   users,
 } from "@/database/schema/index.js";
 
@@ -24,6 +25,7 @@ const dbReady = await db
 
 const uid = "44444444-4444-7444-8444-444444444444";
 const dmpId = "44444444-4444-7444-8444-444444444445";
+const projectId = "44444444-4444-7444-8444-444444444446";
 
 function violation<T>(p: Promise<T>) {
   return p.then(
@@ -43,13 +45,16 @@ function violation<T>(p: Promise<T>) {
 describe.skipIf(!dbReady)("draft integrity constraints (integration, ADR-0031)", () => {
   beforeAll(async () => {
     await db.delete(dmps).where(sql`dmp_id = ${dmpId} or created_by = ${uid}`); // กันรันค้างเก่า
+    await db.delete(projects).where(sql`created_by = ${uid}`);
     await db.delete(users).where(sql`user_id = ${uid}`);
     await db.insert(users).values({ userId: uid, username: "draft-integrity", email: "di@x.edu", name: "A", surname: "B" });
+    await db.insert(projects).values({ projectId, projectName: "DI", createdBy: uid, planMode: "institutional" });
     await db.insert(dmps).values({ dmpId, title: "DI", draft: {}, createdBy: uid });
   });
 
   afterAll(async () => {
     await db.delete(dmps).where(sql`dmp_id = ${dmpId}`); // version/entry cascade ตาม
+    await db.delete(projects).where(sql`created_by = ${uid}`);
     await db.delete(users).where(sql`user_id = ${uid}`);
     await pool.end();
   });
@@ -128,23 +133,22 @@ describe.skipIf(!dbReady)("draft integrity constraints (integration, ADR-0031)",
 
   describe("D5 — ai_thread_entries.content แยกตาม kind", () => {
     const entry = (kind: "user" | "assistant" | "event", content: unknown) =>
-      db.insert(aiThreadEntries).values({ dmpId, ownerId: uid, kind, content: content });
+      db.insert(aiThreadEntries).values({ projectId, ownerId: uid, kind, content: content });
 
     it("ฐานร่วม — content ไม่ใช่ object → โดน", async () => {
       expect(await violation(entry("user", "plain string"))).toContain("ai_thread_entries_content_by_kind");
     });
 
-    it("user ผสม {text,action} → โดน; 2 รูปจริง → ผ่าน", async () => {
-      expect(await violation(entry("user", { text: "hi", action: "extract" })))
+    it("user มี key อื่นนอกจาก text → โดน; {text} → ผ่าน", async () => {
+      expect(await violation(entry("user", { text: "hi", section: "3" })))
         .toContain("ai_thread_entries_content_by_kind");
-      await entry("user", { text: "ช่วยดูหัวข้อ 3", section: "3. Data summary" });
-      await entry("user", { action: "extract", direction: "สกัดหัวข้อ 3" });
+      await entry("user", { text: "ช่วยดูหัวข้อ 3" });
     });
 
-    it("assistant ไม่มี action → โดน; ครบ action/text/proposal → ผ่าน", async () => {
+    it("assistant ไม่มี action → โดน; {action,text,sources} → ผ่าน", async () => {
       expect(await violation(entry("assistant", { text: "hi" })))
         .toContain("ai_thread_entries_content_by_kind");
-      await entry("assistant", { action: "extract", text: "ทำแล้ว", proposal: {} });
+      await entry("assistant", { action: "rag_chat", text: "ทำแล้ว", sources: [] });
     });
 
     it("event ไม่มี action → โดน; {action,usage} และ {action,usage,dmp_id} → ผ่าน", async () => {

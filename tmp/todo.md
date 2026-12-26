@@ -1,5 +1,15 @@
 # Todo — ai-core (module 1/4)
 
+# Phase: agent-removal (module 4/4)
+
+- [X] Task 1: ถอด dmp-thread surface (routes + service + repo + tests) — plan-agent-removal.md
+- [X] Task 2: ลบ ReactLoop/AiTools/stream/dead actions/prompts + rework ai-quota
+- [X] Checkpoint A
+- [X] Task 3: ลบ tool types (port + clients + contracts)
+- [X] Task 4: Migration (drop dmp_id, project_id NOT NULL) + analyze → project thread
+- [X] Task 5: seed cheat sheet + final sweep
+- [X] Checkpoint B: full suite + commit
+
 - [X] Task 1: `AiCompletion.once()` service
   - Acceptance: `src/features/ai/ai-completion.ts` exists; `once({action, system, context?, userMessage, signal?})` returns `{text, usage}`; abort → throws/propagates `ai_aborted`; registered in `AiModule` providers.
   - Verify: `pnpm test -- tests/unit/ai/ai-completion.test.ts` (new, scripted client); `pnpm typecheck`

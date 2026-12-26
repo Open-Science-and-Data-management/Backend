@@ -45,20 +45,15 @@ describe("draft-integrity drift guard", () => {
     expect(sorted(literalKeys(literal))).toEqual(sorted(APPROVER_KEYS));
   });
 
-  it("D5 — content key-set ต่อ kind ตรงกับ literal ที่ ai.service.ts เขียน", () => {
-    const source = src("../../src/features/ai/ai.service.ts");
+  it("D5 — content key-set ต่อ kind ตรงกับ literal ที่ ai.service.ts / rag-chat.service.ts เขียน", () => {
+    const source = src("../../src/features/ai/ai.service.ts") + src("../../src/features/ai/rag-chat.service.ts");
     const shapes: Record<string, string[][]> = { user: [], assistant: [], event: [] };
-    // assistant/event — content literal ต่อท้าย kind ตรง ๆ (insertEntry ทั้ง 3 จุด)
-    for (const m of source.matchAll(/kind: "(assistant|event)",\s*content: (\{[^{}]*\})/g)) {
+    for (const m of source.matchAll(/kind: "(user|assistant|event)",\s*content: (\{[^{}]*\})/g)) {
       shapes[m[1]].push(literalKeys(m[2]));
     }
-    // user — chat ให้ {text,section} / action อื่นให้ {action,direction} (ternary เดียว)
-    const userTernary = source.match(/content: action === "chat" \? (\{[^{}]*\}) : (\{[^{}]*\})/);
-    if (userTernary === null) throw new Error("user content ternary ไม่เจอใน ai.service.ts");
-    shapes.user.push(literalKeys(userTernary[1]), literalKeys(userTernary[2]));
 
     const allowed = {
-      user: USER_CONTENT_KEYS.map((ks) => sorted(ks)),
+      user: [sorted(USER_CONTENT_KEYS)],
       assistant: [sorted(ASSISTANT_CONTENT_KEYS)],
       event: [sorted(EVENT_CONTENT_KEYS)],
     };
@@ -72,8 +67,7 @@ describe("draft-integrity drift guard", () => {
         ).toBe(true);
       }
     }
-    // ชุด user ต้องมี 2 รูป — ป้องกัน constraint หายรูปใดรูปหนึ่ง
-    expect(allowed.user).toHaveLength(2);
+    expect(allowed.user).toHaveLength(1);
     expect(shapes.assistant.length + shapes.event.length).toBe(3);
   });
 });

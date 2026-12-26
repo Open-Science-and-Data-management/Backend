@@ -5,7 +5,7 @@ import { createServer, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { config, loadConfig } from "@/shared/config/index.js";
 import { OpenRouterClient } from "@/shared/adapters/open-router/open-router-client.js";
-import { AiError, type AiMessage, type AiToolDef } from "@/shared/ports/ai-client.js";
+import { AiError, type AiMessage } from "@/shared/ports/ai-client.js";
 
 async function collect(iter: AsyncIterable<{ type: string; [k: string]: unknown }>) {
   const chunks: { type: string; [k: string]: unknown }[] = [];
@@ -58,10 +58,6 @@ describe("open-router adapter (integration)", () => {
     script = scripted;
   }
 
-  const TOOLS: AiToolDef[] = [
-    { name: "read_draft", description: "d", parametersJsonSchema: { type: "object", properties: {} } },
-  ];
-
   it("stream → delta + usage chunk + finish — slim client: ไม่ส่ง tools, ไม่ parse tool_calls", async () => {
     reset([
       (_b, res) => {
@@ -93,24 +89,19 @@ describe("open-router adapter (integration)", () => {
     ]);
     const client = new OpenRouterClient(baseUrl, "test-key");
     const messages: AiMessage[] = [{ role: "user", content: "hello" }];
-    const chunks = await collect(client.complete({ action: "analyze_proposal", messages, tools: TOOLS }));
+    const chunks = await collect(client.complete({ action: "analyze_proposal", messages }));
 
-    // request แปลถูกที่ adapter — body ไม่มี tools/tool_choice แม้ caller ส่ง tools มา
     expect(requests[0].headers.authorization).toBe("Bearer test-key");
     const body = requests[0].body as { model: string; stream: boolean; messages: unknown[]; tools?: unknown; tool_choice?: string };
     expect(body.model).toBe(config().ai.models.analyze_proposal); // จาก config.toml [ai.models] — action analyze_proposal
     expect(body.stream).toBe(true);
     expect(body.messages).toEqual([{ role: "user", content: "hello" }]);
-    expect("tools" in body).toBe(false);
-    expect("tool_choice" in body).toBe(false);
 
-    // stream → delta ไล่ตามทอน; tool_calls ถูกเมิน
     expect(chunks.filter((c) => c.type === "delta").map((c) => c.text)).toEqual(["สวัส", "ดี้"]);
     const msg = chunks.find((c) => c.type === "assistant_message");
     expect(msg).toBeDefined();
     if (msg === undefined) throw new Error("no assistant_message");
     expect(msg.content).toBe("สวัสดี้");
-    expect(msg.toolCalls).toEqual([]);
     const fin = chunks.at(-1);
     expect(fin).toBeDefined();
     if (fin === undefined) throw new Error("no finish chunk");

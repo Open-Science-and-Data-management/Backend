@@ -6,14 +6,6 @@ const MOCK_USAGE = { promptTokens: 100, completionTokens: 50, totalTokens: 150, 
 @Injectable()
 export class MockAiClient implements AiClient {
   async *complete(params: AiCompleteParams): AsyncIterable<AiStreamChunk> {
-    const firstTool = params.tools?.at(0);
-    const hasToolResult = params.messages.some((m) => m.role === "tool");
-
-    if (!hasToolResult && firstTool !== undefined) {
-      yield { type: "assistant_message", content: null, toolCalls: [{ id: "mock-call-1", name: firstTool.name, argumentsJson: "{}" }] };
-      yield { type: "finish", finishReason: "tool_calls", usage: null };
-      return;
-    }
     const lastUser = [...params.messages].reverse().find((m) => m.role === "user");
 
     const lastUserText =
@@ -27,7 +19,7 @@ export class MockAiClient implements AiClient {
     });
     yield { type: "delta", text: text.slice(0, 40) };
     yield { type: "delta", text: text.slice(40) };
-    yield { type: "assistant_message", content: text, toolCalls: [] };
+    yield { type: "assistant_message", content: text };
     yield { type: "finish", finishReason: "stop", usage: MOCK_USAGE };
   }
 }

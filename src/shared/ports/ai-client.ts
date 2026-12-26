@@ -1,14 +1,5 @@
 import type { AiErrorDetail } from "@/shared/contracts/ai.js";
 
-export interface AiToolCall {
-  id: string;
-  name: string;
-
-  argumentsJson: string;
-}
-
-export type AiRole = "system" | "user" | "assistant" | "tool";
-
 export type AiContentPart =
   | { type: "text"; text: string }
   | { type: "image_url"; image_url: { url: string } };
@@ -16,15 +7,7 @@ export type AiContentPart =
 export type AiMessage =
   | { role: "system"; content: string }
   | { role: "user"; content: string | AiContentPart[] }
-  | { role: "assistant"; content: string | null; toolCalls: AiToolCall[] }
-  | { role: "tool"; toolCallId: string; name: string; content: string };
-
-export interface AiToolDef {
-  name: string;
-  description: string;
-
-  parametersJsonSchema: object;
-}
+  | { role: "assistant"; content: string | null };
 
 export interface AiUsage {
   promptTokens: number;
@@ -38,7 +21,7 @@ export type AiFinishReason = "stop" | "tool_calls" | "length" | "content_filter"
 
 export type AiStreamChunk =
   | { type: "delta"; text: string }
-  | { type: "assistant_message"; content: string | null; toolCalls: AiToolCall[] }
+  | { type: "assistant_message"; content: string | null }
   | { type: "finish"; finishReason: AiFinishReason; usage: AiUsage | null };
 
 export interface AiCompleteParams {
@@ -46,7 +29,6 @@ export interface AiCompleteParams {
 
   model?: string;
   messages: AiMessage[];
-  tools?: AiToolDef[];
   signal?: AbortSignal;
 }
 

@@ -27,11 +27,6 @@ export function listOf<T>(data: T[], hasMore: boolean, totalCount: number): List
 
 export const aiSseEventSchema = z.discriminatedUnion("event", [
   z.object({ event: z.literal("status"), message: z.string() }),
-  z.object({
-    event: z.literal("tool"),
-    name: z.string(),
-    detail: z.string().optional(),
-  }),
   z.object({ event: z.literal("delta"), text: z.string() }),
   z.object({ event: z.literal("proposal"), proposal: z.unknown() }),
   z.object({

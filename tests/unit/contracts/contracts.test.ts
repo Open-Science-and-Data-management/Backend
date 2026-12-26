@@ -212,7 +212,6 @@ describe("listOf (ADR-0015 — Stripe v1 shape)", () => {
 describe("aiSseEventSchema (ADR-0018)", () => {
   it.each([
     [{ event: "status", message: "reading draft" }],
-    [{ event: "tool", name: "read_draft" }],
     [{ event: "delta", text: "hello" }],
     [{ event: "proposal", proposal: { title: "x" } }],
     [{ event: "done" }],

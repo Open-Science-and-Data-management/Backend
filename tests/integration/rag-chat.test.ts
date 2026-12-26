@@ -38,7 +38,7 @@ class ScriptedClient implements AiClient {
     this.calls += 1;
     yield { type: "delta", text: "จากเอกสาร: " };
     yield { type: "delta", text: "sampling ทุก 2 สัปดาห์" };
-    yield { type: "assistant_message", content: "จากเอกสาร: sampling ทุก 2 สัปดาห์", toolCalls: [] };
+    yield { type: "assistant_message", content: "จากเอกสาร: sampling ทุก 2 สัปดาห์" };
     yield { type: "finish", finishReason: "stop", usage: { promptTokens: 100, completionTokens: 20, totalTokens: 120, cachedTokens: 40 } };
   }
 }
